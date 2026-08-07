@@ -101,6 +101,19 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - the engine is credential-free and persistence-agnostic; repository/service
   integration remains a later phase.
 
+## Phase 7C local recurrence foundation
+
+- Gregorian `NONE`, monthly-day, annual-date, and custom-interval rules are
+  generated without external services;
+- Panchangam Amavasya, Nakshatra, and Tithi matching consumes only verified,
+  active curated source rows and never calculates or invents dates;
+- generation uses `<series-id>|<local-date>` keys, carries series-version
+  provenance, and preserves overridden occurrences;
+- effective horizons and source coverage produce `HEALTHY`, `WARNING`, or
+  `ERROR` Series Health results;
+- import/reconciliation persistence and destructive preview/approval flows are
+  intentionally still outside this credential-free seam.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.
