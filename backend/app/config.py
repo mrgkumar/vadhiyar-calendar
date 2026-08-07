@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     environment: Literal["local", "test", "production"] = "local"
+    auth_mode: Literal["unavailable", "google"] = "unavailable"
     app_origin: str = "http://localhost:5173"
     api_origin: str = "http://localhost:8000"
     google_oauth_client_id: str = Field(..., validation_alias="GOOGLE_OAUTH_CLIENT_ID")

@@ -420,3 +420,4 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The route/dependency seam is covered with fictional identities: exchange produces an HttpOnly session cookie plus a readable CSRF cookie, session resolution is cookie-based, logout requires same-origin plus the matching CSRF token, and revoked sessions cannot authenticate.
 - `require_admin_session` rejects valid ASSISTANT sessions, and `SheetsUserDirectory` ignores inactive, deleted, or malformed authorization rows rather than granting access.
 - `current_session` receives typed settings through FastAPI dependency injection, keeping configuration testable and avoiding hidden global settings reads.
+- `compose_google_auth_service` provides the explicit `AUTH_MODE=google` composition: server-side Google ID-token verification plus the protected Google Sheets `Users` directory. The default `AUTH_MODE=unavailable` path rejects all credentials, including fictional development tokens.

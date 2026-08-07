@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from functools import lru_cache
-
 from fastapi import Depends, Header, HTTPException, Request
 
 from app.auth.interfaces import InMemoryUserDirectory, UnavailableIdentityVerifier
+from app.auth.composition import compose_google_auth_service
 from app.auth.models import AuthenticatedSession
 from app.auth.service import AuthService, AuthenticationError
 from app.auth.sessions import SessionManager
@@ -12,9 +11,24 @@ from app.config import Settings, get_settings
 from app.models.enums import Role
 
 
-@lru_cache
+_AUTH_SERVICE_CACHE: dict[tuple[str, str, str, str], AuthService] = {}
+
+
 def get_auth_service(settings: Settings = Depends(get_settings)) -> AuthService:
-    return AuthService(UnavailableIdentityVerifier(), InMemoryUserDirectory(), SessionManager(settings.session_secret))
+    key = (settings.auth_mode, settings.session_secret, settings.google_oauth_client_id, settings.operational_spreadsheet_id)
+    service = _AUTH_SERVICE_CACHE.get(key)
+    if service is None:
+        if settings.auth_mode == "google":
+            service = compose_google_auth_service(settings)
+        else:
+            service = AuthService(UnavailableIdentityVerifier(), InMemoryUserDirectory(), SessionManager(settings.session_secret))
+        _AUTH_SERVICE_CACHE[key] = service
+    return service
+
+
+def clear_auth_service_cache() -> None:
+    """Clear composed sessions during process/test lifecycle boundaries."""
+    _AUTH_SERVICE_CACHE.clear()
 
 
 def current_session(
