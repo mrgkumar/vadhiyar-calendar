@@ -321,6 +321,13 @@ paths:
       responses: {"201": {description: Assignment created}}
 
   /events/{eventId}:
+    get:
+      operationId: getEvent
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+      responses:
+        "200": {description: Authorized event detail with assignments, tasks, and operational risks}
+        "404": {description: Not found}
     patch:
       operationId: updateEvent
       parameters:
@@ -337,6 +344,17 @@ paths:
         "200": {description: Updated event plus recalculated state}
         "409": {description: VERSION_CONFLICT}
         "422": {description: Validation error}
+    delete:
+      operationId: archiveEvent
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      responses:
+        "204": {description: Event archived as a tombstone}
+        "404": {description: Not found}
+        "409": {description: VERSION_CONFLICT}
 
   /assignments/{assignmentId}:
     patch:
