@@ -49,3 +49,18 @@ def test_transactional_adapter_preflights_and_emits_one_batch_update() -> None:
     assert result.version == 1
     assert sheets.batch is not None
     assert len(sheets.batch["body"]["requests"]) == 4
+
+
+def test_transactional_adapter_exposes_sync_read_seam() -> None:
+    schema = SheetSchema({
+        "SyncChanges": ["ChangeSeq", "AudienceKind", "AudienceID", "EntityType", "EntityID", "Operation", "RecordVersion", "DetailVersion", "PayloadJSON", "ChangedAt", "RequestID"],
+        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "ProcessedAt", "ExpiresAt"],
+    })
+    values = {
+        "SyncChanges": [schema.worksheets["SyncChanges"], ["3", "ALL", "", "Clients", str(uuid4()), "UPSERT", "1", "1", "{}", "now", str(uuid4())]],
+        "ProcessedRequests": [schema.worksheets["ProcessedRequests"]],
+    }
+    repo = GoogleSheetsTransactionalRepository("fixture", Service(Sheets(values, list(schema.worksheets))), schema)
+    assert len(repo.list_changes(after_sequence=2)) == 1
+    assert repo.list_changes(after_sequence=3) == []
+    assert repo.get_processed(uuid4()) is None

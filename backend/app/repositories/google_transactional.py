@@ -22,6 +22,38 @@ class GoogleSheetsTransactionalRepository(GoogleSheetsRepository):
     def apply(self, request: MutationRequest, *, now=None) -> MutationResult:
         return self.apply_batch([request], now=now)[0]
 
+    def list_changes(self, after_sequence: int = 0) -> list[dict[str, Any]]:
+        """Read deltas from the authoritative SyncChanges worksheet."""
+        return [
+            row for row in self.list_rows("SyncChanges")
+            if int(row["ChangeSeq"]) > after_sequence
+        ]
+
+    def get_row(self, sheet: str, entity_id: UUID) -> dict[str, Any] | None:
+        """Read one authoritative row without exposing worksheet coordinates."""
+        id_column = TransactionalInMemorySheetsRepository.ID_COLUMNS.get(sheet)
+        if not id_column:
+            raise ValueError(f"mutation identity is not configured for {sheet}")
+        for row in self.list_rows(sheet):
+            if str(row.get(id_column)) == str(entity_id):
+                return dict(row)
+        return None
+
+    def get_processed(self, request_id: UUID) -> MutationResult | None:
+        """Return a previously accepted mutation for idempotent replay."""
+        snapshot = self.workbook_snapshot()
+        row = next(
+            (item for item in snapshot["ProcessedRequests"]["rows"]
+             if str(item.get("RequestID")) == str(request_id)),
+            None,
+        )
+        if row is None:
+            return None
+        try:
+            return MutationResult.model_validate_json(str(row["ResultJSON"]))
+        except (KeyError, ValueError, json.JSONDecodeError) as error:
+            raise IdempotencyConflict("stored idempotency result is malformed") from error
+
     def apply_batch(self, requests: list[MutationRequest], *, now=None) -> list[MutationResult]:
         if not requests:
             return []

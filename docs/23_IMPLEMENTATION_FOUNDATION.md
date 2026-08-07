@@ -397,6 +397,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 - `GoogleSheetsTransactionalRepository` preflights mutations through the same transactional in-memory model used by local tests, then emits one Google Sheets `batchUpdate` containing changed entity rows and audit/sync/idempotency evidence.
 - Existing worksheet coordinates remain behind the adapter; rows are written in authoritative schema order and optimistic versions are checked before the network mutation is sent.
+- The adapter now exposes the same `list_changes`, `get_row`, and `get_processed` read seam used by synchronization and domain services; these reads remain backend-only and schema-validated.
+- Google Sheets `batchUpdate` is atomic for the submitted request, but this adapter does not yet provide a compare-and-swap primitive across concurrent external editors. Production mutation composition therefore remains disabled until the concurrency strategy is explicitly verified and documented.
 - The adapter is credential-free to import and tested with an injected fake Google service. It is not reported as live-proven until service identity/workbook setup exists.
 
 ## Local service composition
