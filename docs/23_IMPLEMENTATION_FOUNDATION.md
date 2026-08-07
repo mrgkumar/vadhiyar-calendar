@@ -63,6 +63,19 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - `SyncClient` uses a transport interface and does not perform network work
   while rendering a screen.
 
+## Phase 6 local mutation foundation
+
+- pending mutations persist RequestID/idempotency key, base version, payload,
+  retry count, next attempt, and review error;
+- duplicate RequestIDs are idempotent only when the request body matches;
+- safe optimistic writes are optional and remain pending until canonical server
+  data is applied;
+- network/429/5xx failures use bounded exponential backoff; auth, validation,
+  version, and reconciliation failures require review;
+- accepted canonical responses reconcile through the delta path;
+- BroadcastChannel coordination is available without making it a correctness
+  dependency.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.

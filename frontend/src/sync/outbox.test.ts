@@ -1,0 +1,59 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { VadhiyarDatabase } from "../db/database";
+import { applyBootstrap } from "./apply";
+import { enqueueMutation, flushOutbox, IdempotencyMismatchError, MutationError, retryDelayMs } from "./outbox";
+import type { MutationTransport } from "./outbox";
+
+const identity = { environment: "test", googleSubject: "outbox-user", datasetGeneration: "one" };
+function database() { return new VadhiyarDatabase(identity); }
+
+describe("offline mutation outbox", () => {
+  let db: VadhiyarDatabase | undefined;
+  afterEach(async () => { if (db) await db.delete(); });
+
+  it("deduplicates the same request ID and rejects a mismatched retry", async () => {
+    db = database();
+    const request = { requestId: "request-1", entityType: "events" as const, entityId: "event-1", operation: "UPDATE" as const, baseVersion: 4, payload: { title: "Fictional update" } };
+    const first = await enqueueMutation(db, request);
+    expect(await enqueueMutation(db, request)).toMatchObject({ requestId: first.requestId });
+    await expect(enqueueMutation(db, { ...request, payload: { title: "Different" } })).rejects.toBeInstanceOf(IdempotencyMismatchError);
+  });
+
+  it("supports safe optimistic state while retaining the outbox record", async () => {
+    db = database();
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Before", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" }] } }, { environment: "test", subject: "outbox-user" });
+    await enqueueMutation(db, { requestId: "request-1", entityType: "events", entityId: "event-1", operation: "UPDATE", baseVersion: 1, payload: { title: "Optimistic" } }, true);
+    expect((await db.events.get("event-1"))?.title).toBe("Optimistic");
+    expect(await db.pendingMutations.count()).toBe(1);
+  });
+
+  it("retries transient failures and does not retry version conflicts", async () => {
+    db = database();
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "outbox-user" });
+    await enqueueMutation(db, { requestId: "transient", entityType: "events", entityId: "event-1", operation: "CREATE", payload: { title: "Fictional" } });
+    await enqueueMutation(db, { requestId: "conflict", entityType: "events", entityId: "event-2", operation: "UPDATE", baseVersion: 1, payload: { title: "Fictional" } });
+    const transport: MutationTransport = { send: vi.fn(async (request) => { if (request.requestId === "transient") throw new MutationError("RATE_LIMITED", 429); throw new MutationError("VERSION_CONFLICT", 409); }) };
+    const summary = await flushOutbox(db, transport, new Date("2026-08-07T10:00:00Z"), () => 0.5);
+    expect(summary.retried).toBe(1);
+    expect(summary.needsReview).toBe(1);
+    expect((await db.pendingMutations.get("conflict"))?.status).toBe("NEEDS_REVIEW");
+    expect((await db.pendingMutations.get("transient"))?.retryCount).toBe(1);
+  });
+
+  it("reconciles an accepted canonical response and removes the mutation", async () => {
+    db = database();
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "outbox-user" });
+    await enqueueMutation(db, { requestId: "accepted", entityType: "events", entityId: "event-1", operation: "CREATE", payload: { title: "Local" } });
+    const transport: MutationTransport = { send: vi.fn(async () => ({ cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", time: "06:30", title: "Canonical", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } } })) };
+    expect((await flushOutbox(db, transport)).succeeded).toBe(1);
+    expect(await db.pendingMutations.count()).toBe(0);
+    expect((await db.events.get("event-1"))?.title).toBe("Canonical");
+    expect((await db.syncState.get("current"))?.cursor).toBe(2);
+  });
+
+  it("uses capped exponential backoff with injected jitter", () => {
+    expect(retryDelayMs(1, () => 0.5)).toBe(1000);
+    expect(retryDelayMs(2, () => 0.5)).toBe(2000);
+    expect(retryDelayMs(20, () => 0.5)).toBe(60000);
+  });
+});

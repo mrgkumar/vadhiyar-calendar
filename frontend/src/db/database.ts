@@ -3,7 +3,8 @@ import type { EventSummary, Role } from "../domain/enums";
 
 export interface ClientRecord { id: string; displayName: string; familyName?: string; version: number; }
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
-export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; }
+export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
+export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
 
 export class VadhiyarDatabase extends Dexie {

@@ -12,5 +12,5 @@ export default [
     plugins: { "@typescript-eslint": tseslint, "react-hooks": reactHooks },
     rules: { ...tseslint.configs.recommended.rules, ...reactHooks.configs.recommended.rules },
   },
-  { files: ["**/*.{ts,tsx}"], languageOptions: { globals: { console: "readonly", document: "readonly", window: "readonly", process: "readonly" } } },
+  { files: ["**/*.{ts,tsx}"], languageOptions: { globals: { BroadcastChannel: "readonly", MessageEvent: "readonly", console: "readonly", document: "readonly", window: "readonly", process: "readonly" } } },
 ];

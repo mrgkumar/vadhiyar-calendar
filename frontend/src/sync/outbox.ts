@@ -1,0 +1,117 @@
+import type { PendingMutation, VadhiyarDatabase } from "../db/database";
+import { applyDelta } from "./apply";
+import type { DeltaChange, SyncEntity } from "./types";
+
+export type MutationOperation = "CREATE" | "UPDATE" | "DELETE";
+
+export interface MutationRequest {
+  requestId: string;
+  entityType: SyncEntity;
+  entityId: string;
+  operation: MutationOperation;
+  baseVersion?: number;
+  payload: unknown;
+}
+
+export interface MutationResponse {
+  cursor: number;
+  datasetGeneration: string;
+  change: DeltaChange;
+}
+
+export interface MutationTransport {
+  send(request: MutationRequest & { idempotencyKey: string }): Promise<MutationResponse>;
+}
+
+export class IdempotencyMismatchError extends Error {
+  constructor() { super("IDEMPOTENCY_MISMATCH"); this.name = "IdempotencyMismatchError"; }
+}
+
+export class MutationError extends Error {
+  constructor(public readonly code: string, public readonly status?: number) { super(code); this.name = "MutationError"; }
+}
+
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") return `{${Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+
+function sameMutation(existing: PendingMutation, request: MutationRequest): boolean {
+  return existing.entityType === request.entityType && existing.entityId === request.entityId && existing.operation === request.operation && existing.baseVersion === request.baseVersion && canonical(existing.payload) === canonical(request.payload);
+}
+
+function toRecord(request: MutationRequest): PendingMutation {
+  return { ...request, createdAt: new Date().toISOString(), retryCount: 0, status: "PENDING" };
+}
+
+export async function enqueueMutation(db: VadhiyarDatabase, request: MutationRequest, optimistic = false): Promise<PendingMutation> {
+  if ((request.operation === "UPDATE" || request.operation === "DELETE") && request.baseVersion === undefined) throw new MutationError("VERSION_REQUIRED");
+  const existing = await db.pendingMutations.get(request.requestId);
+  if (existing) {
+    if (!sameMutation(existing, request)) throw new IdempotencyMismatchError();
+    return existing;
+  }
+  const record = toRecord(request);
+  const table = db.table(request.entityType);
+  await db.transaction("rw", db.pendingMutations, table, async () => {
+    await db.pendingMutations.add(record);
+    if (optimistic) {
+      if (request.operation === "DELETE") await table.delete(request.entityId);
+      else if (request.payload && typeof request.payload === "object" && !Array.isArray(request.payload)) await table.put({ ...(request.payload as Record<string, unknown>), id: request.entityId });
+    }
+  });
+  return record;
+}
+
+export function isRetryable(error: unknown): boolean {
+  if (error instanceof MutationError) return [429, 500, 502, 503, 504].includes(error.status ?? 0);
+  return error instanceof TypeError;
+}
+
+export function retryDelayMs(retryCount: number, random = Math.random): number {
+  const capped = Math.min(60_000, 1_000 * 2 ** Math.max(0, retryCount - 1));
+  return Math.round(capped * (0.5 + random()));
+}
+
+export interface FlushSummary { succeeded: number; retried: number; needsReview: number; skipped: boolean; }
+
+const activeFlushes = new WeakSet<VadhiyarDatabase>();
+
+export async function flushOutbox(db: VadhiyarDatabase, transport: MutationTransport, now = new Date(), random = Math.random): Promise<FlushSummary> {
+  if (activeFlushes.has(db)) return { succeeded: 0, retried: 0, needsReview: 0, skipped: true };
+  activeFlushes.add(db);
+  const summary: FlushSummary = { succeeded: 0, retried: 0, needsReview: 0, skipped: false };
+  try {
+    const records = (await db.pendingMutations.toArray()).filter((record) => record.status === "PENDING" && (!record.nextAttemptAt || new Date(record.nextAttemptAt) <= now)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    for (const record of records) {
+      const request = record as unknown as MutationRequest;
+      try {
+        const response = await transport.send({ ...request, idempotencyKey: record.requestId });
+        await applyDelta(db, { cursor: response.cursor, datasetGeneration: response.datasetGeneration, changes: [response.change] });
+        await db.pendingMutations.delete(record.requestId);
+        summary.succeeded += 1;
+      } catch (error) {
+        const retry = isRetryable(error);
+        if (retry) {
+          await db.pendingMutations.put({ ...record, retryCount: record.retryCount + 1, nextAttemptAt: new Date(now.getTime() + retryDelayMs(record.retryCount + 1, random)).toISOString(), lastError: error instanceof Error ? error.message : "TRANSIENT_ERROR", status: "PENDING" });
+          summary.retried += 1;
+        } else {
+          await db.pendingMutations.put({ ...record, lastError: error instanceof Error ? error.message : "MUTATION_FAILED", status: "NEEDS_REVIEW" });
+          summary.needsReview += 1;
+        }
+      }
+    }
+    return summary;
+  } finally { activeFlushes.delete(db); }
+}
+
+export type OutboxSignal = { type: "MUTATION_ENQUEUED" | "OUTBOX_FLUSHED"; requestId?: string };
+
+export class OutboxCoordinator {
+  private readonly channel?: BroadcastChannel;
+  constructor(name = "vadhiyar-outbox") { if (typeof BroadcastChannel !== "undefined") this.channel = new BroadcastChannel(name); }
+  announce(signal: OutboxSignal): void { this.channel?.postMessage(signal); }
+  subscribe(listener: (signal: OutboxSignal) => void): () => void { if (!this.channel) return () => undefined; const handler = (event: MessageEvent<OutboxSignal>) => listener(event.data); this.channel.addEventListener("message", handler); return () => this.channel?.removeEventListener("message", handler); }
+  close(): void { this.channel?.close(); }
+}
