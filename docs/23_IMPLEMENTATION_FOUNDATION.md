@@ -786,3 +786,5 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The credential-free migration CLI remains a local preview/apply harness;
   authoritative Google Sheets apply and production verification remain
   external-setup work.
+- `scripts/verify_migration.py` now combines the workbook schema/data verifier
+  with migration-report count checks for a reproducible local verify step.

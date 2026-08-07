@@ -46,6 +46,18 @@ python scripts/import_legacy_data.py verify
 
 Exact CLI may differ, but preview/apply/verify separation is mandatory.
 
+Credential-free harness currently provided by this repository:
+
+```bash
+python scripts/migrate_legacy.py --input legacy.json --output migration-preview.json
+python scripts/migrate_legacy.py --input legacy.json --output migration-apply-report.json --apply
+python scripts/verify_migration.py --workbook workbook-export.json --report migration-apply-report.json
+```
+
+The harness does not connect to or mutate Google Sheets. Its `--apply` mode
+exercises the in-memory repository seam; live authoritative apply and
+verification remain Phase 0B/production setup work.
+
 ## Supported source forms
 
 At least one practical structured format:
