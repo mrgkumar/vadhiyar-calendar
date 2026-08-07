@@ -6,7 +6,7 @@ export interface ClientContactRecord { id: string; clientId: string; contactType
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
 export interface AssignmentRecord { id: string; eventId: string; colleagueId: string; assignedRole: string; assignmentStatus: AssignmentStatus; assistantNote?: string; version: number; }
 export interface TaskRecord { id: string; title: string; status: TaskStatus; relatedEntityType: "EVENT" | "CLIENT" | "ASSIGNMENT" | "INTAKE" | "NONE"; relatedEntityId?: string; assignedUserId?: string; isBlocking: boolean; waitingOn?: string; note?: string; version: number; }
-export interface IntakeRequestRecord { id: string; requestType: string; submitterName?: string; clientName?: string; requestedDate?: string; intakeStatus: string; notes?: string; version: number; }
+export interface IntakeRequestRecord { id: string; requestType: string; submitterName?: string; clientName?: string; requestedDate?: string; requestedTime?: string; intakeStatus: string; notes?: string; version: number; }
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }

@@ -18,7 +18,7 @@ export type SyncRecord = {
   tasks: TaskRecord;
   eventTypes: { id: string; name: string };
   detectedConflicts: { id: string; eventId: string; reason: string };
-  intakeRequests: { id: string; requestType: string; submitterName?: string; clientName?: string; requestedDate?: string; intakeStatus: string; notes?: string; version: number };
+  intakeRequests: { id: string; requestType: string; submitterName?: string; clientName?: string; requestedDate?: string; requestedTime?: string; intakeStatus: string; notes?: string; version: number };
 };
 
 export interface DeltaChange {

@@ -549,3 +549,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   waits for the authoritative delta.
 - Promotion remains unavailable until mapped-field validation is presented
   in the UI, so a review action cannot silently create a client or event.
+- The intake detail now provides explicit mapping forms for `NEW_CLIENT` and
+  `NEW_EVENT`. Client promotion requires a display/family name plus a usable
+  phone; event promotion requires an existing cached client, title, date, and
+  time. `UPDATE_REQUEST` remains blocked pending a domain-specific mapping.
+- Valid mappings are sent as an explicit `PROMOTE` review mutation through the
+  outbox. Missing values fail locally before any request is queued, and the
+  authoritative promotion response remains responsible for creating records.

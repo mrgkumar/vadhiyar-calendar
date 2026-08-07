@@ -114,6 +114,8 @@ describe("cache-first role views", () => {
     fireEvent.click(await screen.findByText("Fictional Intake Family"));
     expect(await screen.findByText("Quarantined intake · cached")).toBeInTheDocument();
     expect(screen.getByText(/does not create a client or event/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Promote with mapped fields"));
+    expect(await screen.findByText("A display or family name and a usable phone are required.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Mark in review"));
     expect(await screen.findByText("Saved locally and queued for review.")).toBeInTheDocument();
   });

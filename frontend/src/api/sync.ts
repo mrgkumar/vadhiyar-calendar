@@ -94,7 +94,7 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
     return { id, title: String(row.Title ?? ""), status: row.TaskStatus, relatedEntityType: row.RelatedEntityType ?? "NONE", ...(typeof row.RelatedEntityID === "string" ? { relatedEntityId: row.RelatedEntityID } : {}), ...(typeof row.AssignedUserID === "string" ? { assignedUserId: row.AssignedUserID } : {}), isBlocking: asBool(row.IsBlocking), ...(typeof row.WaitingOn === "string" ? { waitingOn: row.WaitingOn } : {}), ...(typeof row.Note === "string" ? { note: row.Note } : {}), version: Number(row.Version ?? 1) };
   }
   if (entity === "intakeRequests") {
-    return { id, requestType: String(row.RequestType ?? ""), ...(typeof row.SubmitterName === "string" ? { submitterName: row.SubmitterName } : {}), ...(typeof row.ClientName === "string" ? { clientName: row.ClientName } : {}), ...(typeof row.RequestedDate === "string" ? { requestedDate: row.RequestedDate } : {}), intakeStatus: String(row.IntakeStatus ?? "NEW"), ...(typeof row.Notes === "string" ? { notes: row.Notes } : {}), version: Number(row.Version ?? 1) };
+    return { id, requestType: String(row.RequestType ?? ""), ...(typeof row.SubmitterName === "string" ? { submitterName: row.SubmitterName } : {}), ...(typeof row.ClientName === "string" ? { clientName: row.ClientName } : {}), ...(typeof row.RequestedDate === "string" ? { requestedDate: row.RequestedDate } : {}), ...(typeof row.RequestedTime === "string" ? { requestedTime: row.RequestedTime } : {}), intakeStatus: String(row.IntakeStatus ?? "NEW"), ...(typeof row.Notes === "string" ? { notes: row.Notes } : {}), version: Number(row.Version ?? 1) };
   }
   return { id, version: row.Version ?? 1, ...row };
 }
