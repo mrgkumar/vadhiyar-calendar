@@ -493,3 +493,18 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Ceremony edits use the cached event version and outbox idempotency; the UI
   reports local queue acceptance and preserves the derived state until a
   canonical delta arrives.
+
+## Assignment and coverage UX slice
+
+- `EventAssignments` rows are mapped into typed IndexedDB records with event,
+  colleague, role, assignment status, note, and version fields. Derived
+  coverage/readiness fields are intentionally absent from the assignment
+  record.
+- Ceremony detail displays assignment status independently from the event
+  coverage and readiness badges. ADMIN users can update any authorized
+  assignment; assistants can update only the assignment matching their
+  colleague identity.
+- Assignment changes use the cached assignment version and the existing
+  idempotent outbox. The browser does not recompute coverage; the backend
+  assignment service recalculates the affected event atomically and the next
+  authorized delta replaces the cached derived state.

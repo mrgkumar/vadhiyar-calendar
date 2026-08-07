@@ -74,6 +74,17 @@ describe("cache-first role views", () => {
     expect(screen.queryByText("Edit ceremony")).not.toBeInTheDocument();
   });
 
+  it("shows assignment state separately and lets an assistant edit only the assigned record", async () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
+    fireEvent.click(screen.getByText("Today"));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByText("Assignments")).toBeInTheDocument();
+    expect(screen.getByText("CONFIRMED · Fictional fixture assignment.")).toBeInTheDocument();
+    expect(screen.getByText("Save assignment")).toBeInTheDocument();
+    expect(screen.getByText("Assistant coverage: CONFIRMED")).toBeInTheDocument();
+  });
+
   it("queues an admin client edit optimistically and reports it as pending", async () => {
     render(<App />);
     fireEvent.click(screen.getByText("Clients"));

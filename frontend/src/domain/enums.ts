@@ -7,6 +7,7 @@ export const LIFECYCLE_STATUSES = contractEnums.eventLifecycleStatuses;
 export type LifecycleStatus = (typeof LIFECYCLE_STATUSES)[number];
 export const CLIENT_CONFIRMATION_STATUSES = contractEnums.clientConfirmationStatuses;
 export const ASSIGNMENT_STATUSES = contractEnums.assignmentStatuses;
+export type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number];
 export const COVERAGE_STATUSES = contractEnums.assistantCoverageStatuses;
 export const READINESS_STATUSES = contractEnums.eventReadinessStatuses;
 export type ReadinessStatus = (typeof READINESS_STATUSES)[number];

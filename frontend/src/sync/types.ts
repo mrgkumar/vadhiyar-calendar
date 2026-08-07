@@ -1,4 +1,5 @@
 import type { EventSummary } from "../domain/enums";
+import type { AssignmentRecord } from "../db/database";
 import type { VadhiyarDatabase } from "../db/database";
 
 export const SYNC_OPERATIONS = ["UPSERT", "DELETE", "REVOKE", "RESET"] as const;
@@ -13,7 +14,7 @@ export type SyncRecord = {
   events: EventSummary;
   eventDetails: { id: string; version: number; [key: string]: unknown };
   eventSeries: { id: string; title: string; health: string };
-  assignments: { id: string; eventId: string; status: string };
+  assignments: AssignmentRecord;
   tasks: { id: string; title: string; status: string };
   eventTypes: { id: string; name: string };
   detectedConflicts: { id: string; eventId: string; reason: string };

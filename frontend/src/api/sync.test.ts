@@ -34,4 +34,14 @@ describe("HttpSyncTransport", () => {
     expect(payload.records.clients?.[0]).toMatchObject({ id, displayName: "Fictional Family", locality: "Whitefield", version: 3 });
     expect(payload.records.clientDetails?.[0]).toMatchObject({ clientId: id, contactType: "PHONE", isPrimary: true, whatsAppEnabled: false });
   });
+
+  it("maps assignment projections without turning derived coverage into writable assignment state", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-8", cursor: 8,
+      records: { EventAssignments: [{ AssignmentID: id, EventID: "00000000-0000-4000-8000-000000000003", ColleagueID: "00000000-0000-4000-8000-000000000004", AssignedRole: "ASSISTANT", AssignmentStatus: "PENDING", AssistantNote: "Awaiting confirmation", Version: 2 }] },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.assignments?.[0]).toMatchObject({ id, eventId: "00000000-0000-4000-8000-000000000003", assignmentStatus: "PENDING", assistantNote: "Awaiting confirmation", version: 2 });
+    expect(payload.records.assignments?.[0]).not.toHaveProperty("coverageStatus");
+  });
 });

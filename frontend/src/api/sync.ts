@@ -87,6 +87,9 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   if (entity === "clientDetails") {
     return { id, clientId: String(row.ClientID ?? ""), contactType: row.ContactType === "EMAIL" ? "EMAIL" : "PHONE", contactValue: String(row.ContactValue ?? ""), label: typeof row.Label === "string" ? row.Label : undefined, isPrimary: asBool(row.IsPrimary), whatsAppEnabled: asBool(row.WhatsAppEnabled), version: Number(row.Version ?? 1) };
   }
+  if (entity === "assignments") {
+    return { id, eventId: String(row.EventID ?? ""), colleagueId: String(row.ColleagueID ?? ""), assignedRole: String(row.AssignedRole ?? ""), assignmentStatus: row.AssignmentStatus, ...(typeof row.AssistantNote === "string" ? { assistantNote: row.AssistantNote } : {}), version: Number(row.Version ?? 1) };
+  }
   return { id, version: row.Version ?? 1, ...row };
 }
 

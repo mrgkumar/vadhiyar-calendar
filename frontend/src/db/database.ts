@@ -1,9 +1,10 @@
 import Dexie, { type Table } from "dexie";
-import type { EventSummary, Role } from "../domain/enums";
+import type { AssignmentStatus, EventSummary, Role } from "../domain/enums";
 
 export interface ClientRecord { id: string; displayName: string; familyName?: string; locality?: string; city?: string; recordState?: string; version: number; }
 export interface ClientContactRecord { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
+export interface AssignmentRecord { id: string; eventId: string; colleagueId: string; assignedRole: string; assignmentStatus: AssignmentStatus; assistantNote?: string; version: number; }
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
@@ -13,7 +14,7 @@ export class VadhiyarDatabase extends Dexie {
   colleagues!: Table<{ id: string; displayName: string }, string>;
   events!: Table<EventSummary, string>; eventDetails!: Table<EventDetailRecord, string>;
   eventSeries!: Table<{ id: string; title: string; health: string }, string>;
-  assignments!: Table<{ id: string; eventId: string; status: string }, string>;
+  assignments!: Table<AssignmentRecord, string>;
   tasks!: Table<{ id: string; title: string; status: string }, string>;
   eventTypes!: Table<{ id: string; name: string }, string>;
   detectedConflicts!: Table<{ id: string; eventId: string; reason: string }, string>;
@@ -37,6 +38,8 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   await db.events.clear();
   await db.clients.clear();
   await db.clientDetails.clear();
+  await db.assignments.clear();
+  await db.colleagues.clear();
   await db.clients.bulkPut(role === "ASSISTANT" ? [{ id: "client-1", displayName: "Fictional Srinivasan Family", locality: "Whitefield", version: 1 }] : [
     { id: "client-1", displayName: "Fictional Srinivasan Family", locality: "Whitefield", version: 1 },
     { id: "client-2", displayName: "Fictional Narayan Family", locality: "Varthur", version: 1 },
@@ -49,5 +52,8 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
     { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", location: "Whitefield", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", version: 1 },
     { id: "fixture-2", time: "10:30", title: "Upanayanam", client: "Fictional Narayan Family", location: "Varthur", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "PENDING", readinessStatus: "AT_RISK", reason: "Assistant confirmation is pending.", version: 1 },
   ]);
+  await db.colleagues.put({ id: "colleague-ramesh", displayName: "Fictional Ramesh" });
+  await db.assignments.put({ id: "assignment-1", eventId: "fixture-1", colleagueId: "colleague-ramesh", assignedRole: "ASSISTANT", assignmentStatus: "CONFIRMED", assistantNote: "Fictional fixture assignment.", version: 1 });
+  if (role === "ADMIN") await db.assignments.put({ id: "assignment-2", eventId: "fixture-2", colleagueId: "colleague-ramesh", assignedRole: "ASSISTANT", assignmentStatus: "PENDING", assistantNote: "Awaiting fictional assistant confirmation.", version: 1 });
   await db.syncState.put({ id: "current", cursor: 0, environment: "local", subject: "fixture-user", datasetGeneration: "fixture", lastSyncAt: new Date().toISOString() });
 }
