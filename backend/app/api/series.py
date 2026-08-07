@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from datetime import date, time
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import require_admin_session, require_csrf
@@ -89,7 +90,7 @@ def create_series(payload: EventSeriesInput, idempotency_key: UUID = Header(alia
 
 
 @router.post("/event-series/{series_id}/generate", operation_id="generateSeriesOccurrences", response_model=SeriesGenerationResult)
-def generate_series(series_id: UUID, idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
+def generate_series(series_id: Annotated[UUID, Path(alias="seriesId")], idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
     try: return service.generate(session.user, series_id, request_id=idempotency_key)
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
     except SeriesNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
@@ -98,7 +99,7 @@ def generate_series(series_id: UUID, idempotency_key: UUID = Header(alias="Idemp
 
 
 @router.post("/event-series/{series_id}/reconciliation-preview", operation_id="previewEventSeriesReconciliation", response_model=SeriesReconciliationPreview)
-def preview_series_reconciliation(series_id: UUID, payload: SeriesReconciliationInput, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
+def preview_series_reconciliation(series_id: Annotated[UUID, Path(alias="seriesId")], payload: SeriesReconciliationInput, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
     try: return service.preview_reconciliation(series_id, payload.patch)
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
     except SeriesNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
@@ -106,7 +107,7 @@ def preview_series_reconciliation(series_id: UUID, payload: SeriesReconciliation
 
 
 @router.post("/event-series/{series_id}/reconcile", operation_id="applyEventSeriesReconciliation", response_model=SeriesReconciliationResult)
-def reconcile_series(series_id: UUID, payload: SeriesReconciliationApprovalInput, expected_version: int = Header(alias="If-Match-Version", ge=1),
+def reconcile_series(series_id: Annotated[UUID, Path(alias="seriesId")], payload: SeriesReconciliationApprovalInput, expected_version: int = Header(alias="If-Match-Version", ge=1),
                      idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session),
                      _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
     try:
@@ -120,7 +121,7 @@ def reconcile_series(series_id: UUID, payload: SeriesReconciliationApprovalInput
 
 
 @router.get("/event-series/{series_id}/health", operation_id="getSeriesHealth")
-def series_health(series_id: UUID, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
+def series_health(series_id: Annotated[UUID, Path(alias="seriesId")], session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
     if isinstance(service, UnavailableSeriesService): raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE")
     row = service.repository.get_row("EventSeries", series_id)
     if row is None or row.get("DeletedAt"): raise HTTPException(status_code=404, detail="NOT_FOUND")

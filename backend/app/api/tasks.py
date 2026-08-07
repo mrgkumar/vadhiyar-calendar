@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import current_session, require_admin_session, require_csrf
@@ -80,7 +81,7 @@ def create_task(payload: TaskInput, idempotency_key: UUID = Header(alias="Idempo
 
 
 @router.patch("/{task_id}", operation_id="updateTask", response_model=TaskMutationResult)
-def update_task(task_id: UUID, payload: TaskPatch, idempotency_key: UUID = Header(alias="Idempotency-Key"),
+def update_task(task_id: Annotated[UUID, Path(alias="taskId")], payload: TaskPatch, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                 expected_version: int = Header(alias="If-Match-Version", ge=1), session: AuthenticatedSession = Depends(current_session),
                 _csrf: str = Depends(require_csrf), service=Depends(get_task_service)):
     try: return service.update(session.user, task_id, payload.to_patch(), expected_version=expected_version, request_id=idempotency_key)
@@ -92,7 +93,7 @@ def update_task(task_id: UUID, payload: TaskPatch, idempotency_key: UUID = Heade
 
 
 @router.delete("/{task_id}", operation_id="archiveTask", status_code=status.HTTP_204_NO_CONTENT)
-def archive_task(task_id: UUID, idempotency_key: UUID = Header(alias="Idempotency-Key"), expected_version: int = Header(alias="If-Match-Version", ge=1),
+def archive_task(task_id: Annotated[UUID, Path(alias="taskId")], idempotency_key: UUID = Header(alias="Idempotency-Key"), expected_version: int = Header(alias="If-Match-Version", ge=1),
                  session: AuthenticatedSession = Depends(current_session), _csrf: str = Depends(require_csrf), service=Depends(get_task_service)):
     try: service.archive(session.user, task_id, expected_version=expected_version, request_id=idempotency_key)
     except TaskServiceUnavailable as error: raise HTTPException(status_code=503, detail="TASK_SERVICE_UNAVAILABLE") from error

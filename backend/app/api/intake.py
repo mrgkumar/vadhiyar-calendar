@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import require_admin_session, require_csrf
@@ -40,7 +41,7 @@ def list_intake(session: AuthenticatedSession = Depends(require_admin_session), 
 
 
 @router.get("/{intake_request_id}", operation_id="getIntakeRequest", response_model=dict[str, object])
-def get_intake(intake_request_id: UUID, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_intake_service)):
+def get_intake(intake_request_id: Annotated[UUID, Path(alias="intakeRequestId")], session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_intake_service)):
     try:
         result = service.get(session.user, intake_request_id)
     except IntakeServiceUnavailable as error:
@@ -59,7 +60,7 @@ def import_intake(payload: IntakeImportInput, idempotency_key: UUID = Header(ali
 
 
 @router.post("/{intake_request_id}/review", operation_id="reviewIntakeRequest", response_model=IntakeReviewResult)
-def review_intake(intake_request_id: UUID, payload: IntakeReviewInput, idempotency_key: UUID = Header(alias="Idempotency-Key"),
+def review_intake(intake_request_id: Annotated[UUID, Path(alias="intakeRequestId")], payload: IntakeReviewInput, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                   expected_version: int = Header(alias="If-Match-Version", ge=1), session: AuthenticatedSession = Depends(require_admin_session),
                   _csrf: str = Depends(require_csrf), service=Depends(get_intake_service)):
     try:

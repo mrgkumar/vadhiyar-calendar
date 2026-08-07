@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import current_session, require_admin_session, require_csrf
@@ -81,7 +82,7 @@ def create_event_type(
 
 @router.patch("/{event_type_id}", operation_id="updateEventType", response_model=EventTypeMutationResult)
 def update_event_type(
-    event_type_id: UUID,
+    event_type_id: Annotated[UUID, Path(alias="eventTypeId")],
     payload: EventTypePatch,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     expected_version: int = Header(alias="If-Match-Version", ge=1),

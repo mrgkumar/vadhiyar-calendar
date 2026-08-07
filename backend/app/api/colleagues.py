@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.clients import ContactInput
@@ -88,7 +89,7 @@ def create_colleague(
 
 @router.get("/{colleague_id}", operation_id="getColleague", response_model=ColleagueDetail)
 def get_colleague(
-    colleague_id: UUID,
+    colleague_id: Annotated[UUID, Path(alias="colleagueId")],
     session: AuthenticatedSession = Depends(current_session),
     service: ColleagueReadService | UnavailableColleagueService = Depends(get_colleague_service),
 ) -> ColleagueDetail:
@@ -103,7 +104,7 @@ def get_colleague(
 
 @router.patch("/{colleague_id}", operation_id="updateColleague", response_model=ColleagueMutationResult)
 def update_colleague(
-    colleague_id: UUID,
+    colleague_id: Annotated[UUID, Path(alias="colleagueId")],
     payload: ColleaguePatch,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     expected_version: int = Header(alias="If-Match-Version", ge=1),
@@ -123,7 +124,7 @@ def update_colleague(
 
 @router.get("/{colleague_id}/contacts", operation_id="listColleagueContacts", response_model=list[dict[str, object]])
 def list_colleague_contacts(
-    colleague_id: UUID,
+    colleague_id: Annotated[UUID, Path(alias="colleagueId")],
     session: AuthenticatedSession = Depends(current_session),
     service: ColleagueContactService | UnavailableColleagueContactService = Depends(get_colleague_contact_service),
 ) -> list[dict[str, object]]:
@@ -137,7 +138,7 @@ def list_colleague_contacts(
 
 @router.post("/{colleague_id}/contacts", operation_id="createColleagueContact", response_model=ColleagueContactResult, status_code=status.HTTP_201_CREATED)
 def create_colleague_contact(
-    colleague_id: UUID,
+    colleague_id: Annotated[UUID, Path(alias="colleagueId")],
     payload: ContactInput,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     session: AuthenticatedSession = Depends(require_admin_session),

@@ -39,3 +39,21 @@ def test_fastapi_route_surface_matches_normative_openapi() -> None:
         actual_operations = actual_paths[_canonical_path(path)]
         for method, specification in operations.items():
             assert actual_operations[method]["operationId"] == specification["operationId"], f"{method} {path}"
+            expected_path_parameters = {
+                _resolve_parameter(parameter, contract["components"]["parameters"])["name"]
+                for parameter in specification.get("parameters", [])
+                if _resolve_parameter(parameter, contract["components"]["parameters"]).get("in") == "path"
+            }
+            actual_path_parameters = {
+                parameter["name"]
+                for parameter in actual_operations[method].get("parameters", [])
+                if parameter.get("in") == "path"
+            }
+            assert actual_path_parameters == expected_path_parameters, f"{method} {path} path parameters"
+
+
+def _resolve_parameter(parameter: dict[str, object], definitions: dict[str, dict[str, object]]) -> dict[str, object]:
+    reference = parameter.get("$ref")
+    if isinstance(reference, str):
+        return definitions[reference.rsplit("/", 1)[-1]]
+    return parameter

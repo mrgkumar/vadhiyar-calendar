@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import require_admin_session, require_csrf
@@ -81,7 +82,7 @@ def create_user(
 
 @router.patch("/{user_id}", operation_id="updateUserAccess", response_model=UserAccessMutationResult)
 def update_user(
-    user_id: UUID,
+    user_id: Annotated[UUID, Path(alias="userId")],
     payload: UserAccessPatch,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     expected_version: int = Header(alias="If-Match-Version", ge=1),

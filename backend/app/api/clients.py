@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import current_session, require_admin_session, require_csrf
@@ -150,7 +151,7 @@ def list_clients(
 
 @router.get("/{client_id}", operation_id="getClient", response_model=ClientDetail)
 def get_client(
-    client_id: UUID,
+    client_id: Annotated[UUID, Path(alias="clientId")],
     session: AuthenticatedSession = Depends(current_session),
     service: ClientReadService | UnavailableClientReadService = Depends(get_client_read_service),
 ) -> ClientDetail:
@@ -165,7 +166,7 @@ def get_client(
 
 @router.patch("/{client_id}", operation_id="updateClient", response_model=ClientMutationResult)
 def update_client(
-    client_id: UUID,
+    client_id: Annotated[UUID, Path(alias="clientId")],
     payload: ClientPatchBody,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     expected_version: int = Header(alias="If-Match-Version", ge=1),
@@ -186,7 +187,7 @@ def update_client(
 
 @router.delete("/{client_id}", operation_id="archiveClient", status_code=status.HTTP_204_NO_CONTENT)
 def archive_client(
-    client_id: UUID,
+    client_id: Annotated[UUID, Path(alias="clientId")],
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     expected_version: int = Header(alias="If-Match-Version", ge=1),
     session: AuthenticatedSession = Depends(require_admin_session),
@@ -206,7 +207,7 @@ def archive_client(
 
 @router.get("/{client_id}/contacts", operation_id="listClientContacts", response_model=list[dict[str, object]])
 def list_client_contacts(
-    client_id: UUID,
+    client_id: Annotated[UUID, Path(alias="clientId")],
     session: AuthenticatedSession = Depends(current_session),
     service: ClientContactService | UnavailableClientContactService = Depends(get_client_contact_service),
 ) -> list[dict[str, object]]:
@@ -220,7 +221,7 @@ def list_client_contacts(
 
 @router.post("/{client_id}/contacts", operation_id="createClientContact", response_model=ContactMutationResult, status_code=status.HTTP_201_CREATED)
 def create_client_contact(
-    client_id: UUID,
+    client_id: Annotated[UUID, Path(alias="clientId")],
     payload: ContactInput,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     session: AuthenticatedSession = Depends(require_admin_session),
@@ -241,8 +242,8 @@ def create_client_contact(
 
 @router.patch("/{client_id}/contacts/{contact_id}", operation_id="updateClientContact", response_model=ContactMutationResult)
 def update_client_contact(
-    client_id: UUID,
-    contact_id: UUID,
+    client_id: Annotated[UUID, Path(alias="clientId")],
+    contact_id: Annotated[UUID, Path(alias="contactId")],
     payload: ContactPatchBody,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     expected_version: int = Header(alias="If-Match-Version", ge=1),
@@ -265,8 +266,8 @@ def update_client_contact(
 
 @router.delete("/{client_id}/contacts/{contact_id}", operation_id="archiveClientContact", status_code=status.HTTP_204_NO_CONTENT)
 def archive_client_contact(
-    client_id: UUID,
-    contact_id: UUID,
+    client_id: Annotated[UUID, Path(alias="clientId")],
+    contact_id: Annotated[UUID, Path(alias="contactId")],
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     expected_version: int = Header(alias="If-Match-Version", ge=1),
     session: AuthenticatedSession = Depends(require_admin_session),
@@ -298,7 +299,7 @@ class ImportantDateInput(BaseModel):
 
 @router.get("/{client_id}/important-dates", operation_id="listClientImportantDates", response_model=list[dict[str, object]])
 def list_client_important_dates(
-    client_id: UUID,
+    client_id: Annotated[UUID, Path(alias="clientId")],
     session: AuthenticatedSession = Depends(current_session),
     service: ImportantDateService | UnavailableImportantDateService = Depends(get_important_date_service),
 ) -> list[dict[str, object]]:
@@ -312,7 +313,7 @@ def list_client_important_dates(
 
 @router.post("/{client_id}/important-dates", operation_id="createClientImportantDate", response_model=ImportantDateResult, status_code=status.HTTP_201_CREATED)
 def create_client_important_date(
-    client_id: UUID,
+    client_id: Annotated[UUID, Path(alias="clientId")],
     payload: ImportantDateInput,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     session: AuthenticatedSession = Depends(require_admin_session),

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import current_session, require_admin_session, require_csrf
@@ -40,7 +41,7 @@ def recalculate_conflicts(idempotency_key: UUID = Header(alias="Idempotency-Key"
 
 
 @router.patch("/{conflict_id}", operation_id="updateOperationalConflictState", response_model=ConflictMutationResult)
-def update_conflict(conflict_id: UUID, payload: ConflictPatch, idempotency_key: UUID = Header(alias="Idempotency-Key"),
+def update_conflict(conflict_id: Annotated[UUID, Path(alias="conflictId")], payload: ConflictPatch, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                     expected_version: int = Header(alias="If-Match-Version", ge=1), session: AuthenticatedSession = Depends(require_admin_session),
                     _csrf: str = Depends(require_csrf), service=Depends(get_conflict_service)):
     try: return service.update_status(session.user, conflict_id, payload.conflict_status, expected_version=expected_version, request_id=idempotency_key)

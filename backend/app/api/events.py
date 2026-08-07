@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import AnyUrl, BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import current_session, require_admin_session, require_csrf
@@ -110,7 +111,7 @@ def create_event(
 
 @router.get("/{event_id}", operation_id="getEvent", response_model=EventDetail)
 def get_event(
-    event_id: UUID,
+    event_id: Annotated[UUID, Path(alias="eventId")],
     session: AuthenticatedSession = Depends(current_session),
     service: EventService | UnavailableEventService = Depends(get_event_service),
 ) -> EventDetail:
@@ -125,7 +126,7 @@ def get_event(
 
 @router.patch("/{event_id}", operation_id="updateEvent", response_model=EventMutationResult)
 def update_event(
-    event_id: UUID,
+    event_id: Annotated[UUID, Path(alias="eventId")],
     payload: EventPatch,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     expected_version: int = Header(alias="If-Match-Version", ge=1),
@@ -147,7 +148,7 @@ def update_event(
 
 @router.delete("/{event_id}", operation_id="archiveEvent", status_code=status.HTTP_204_NO_CONTENT)
 def archive_event(
-    event_id: UUID,
+    event_id: Annotated[UUID, Path(alias="eventId")],
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     expected_version: int = Header(alias="If-Match-Version", ge=1),
     session: AuthenticatedSession = Depends(require_admin_session),
