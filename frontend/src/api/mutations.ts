@@ -57,11 +57,13 @@ export class HttpMutationTransport implements MutationTransport {
     const colleagueContactCreate = request.entityType === "colleagueDetails" && request.operation === "CREATE";
     const importantDateCreate = request.entityType === "clientImportantDates" && request.operation === "CREATE";
     const clientContactCreate = request.entityType === "clientDetails" && request.operation === "CREATE";
+    const clientContactMutation = request.entityType === "clientDetails";
     const method = intakeReview || calendarRetry || colleagueContactCreate || importantDateCreate || clientContactCreate || request.operation === "CREATE" ? "POST" : request.operation === "UPDATE" ? "PATCH" : "DELETE";
     const colleagueId = colleagueContactCreate && request.payload && typeof request.payload === "object" ? String((request.payload as Record<string, unknown>).colleagueId ?? "") : "";
     const clientId = importantDateCreate && request.payload && typeof request.payload === "object" ? String((request.payload as Record<string, unknown>).clientId ?? "") : "";
     const clientContactId = clientContactCreate && request.payload && typeof request.payload === "object" ? String((request.payload as Record<string, unknown>).clientId ?? "") : "";
-    const path = intakeReview ? `${route}/${encodeURIComponent(request.entityId ?? "")}/review` : calendarRetry ? `${route}/${encodeURIComponent(request.entityId ?? "")}/retry` : colleagueContactCreate ? `${route}/${encodeURIComponent(colleagueId)}/contacts` : importantDateCreate ? `${route}/${encodeURIComponent(clientId)}/important-dates` : clientContactCreate ? `${route}/${encodeURIComponent(clientContactId)}/contacts` : request.operation === "CREATE" || !request.entityId ? route : `${route}/${encodeURIComponent(request.entityId)}`;
+    const existingClientContactId = clientContactMutation && request.payload && typeof request.payload === "object" ? String((request.payload as Record<string, unknown>).clientId ?? "") : "";
+    const path = intakeReview ? `${route}/${encodeURIComponent(request.entityId ?? "")}/review` : calendarRetry ? `${route}/${encodeURIComponent(request.entityId ?? "")}/retry` : colleagueContactCreate ? `${route}/${encodeURIComponent(colleagueId)}/contacts` : importantDateCreate ? `${route}/${encodeURIComponent(clientId)}/important-dates` : clientContactCreate ? `${route}/${encodeURIComponent(clientContactId)}/contacts` : clientContactMutation ? `${route}/${encodeURIComponent(existingClientContactId)}/contacts/${encodeURIComponent(request.entityId ?? "")}` : request.operation === "CREATE" || !request.entityId ? route : `${route}/${encodeURIComponent(request.entityId)}`;
     const csrf = readCookie("vadhiyar_csrf");
     if (!csrf) throw new MutationError("CSRF_TOKEN_MISSING", 403);
     const headers: Record<string, string> = {

@@ -697,3 +697,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   numeric or string cell representations before entering IndexedDB.
 - Event types remain a catalog/linkage model; templates and workflow behavior
   remain deferred.
+
+## Client contact archival slice
+
+- Admin client detail can queue version-checked contact archival through the
+  nested `/clients/{id}/contacts/{contactId}` endpoint.
+- The mutation transport preserves client scoping for nested contact DELETEs;
+  the cached contact remains until the authoritative tombstone/delta arrives.
+- Assistants have no contact archive control.

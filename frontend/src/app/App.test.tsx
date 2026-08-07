@@ -112,7 +112,7 @@ describe("cache-first role views", () => {
     fireEvent.click(screen.getAllByText("View")[0]);
     expect(await screen.findByText("Client detail · cached")).toBeInTheDocument();
     expect(screen.getByText("Contacts")).toBeInTheDocument();
-    expect(screen.getByText((_, element) => element?.textContent === "PHONE: +91 90000 00001 · Primary · WhatsApp")).toBeInTheDocument();
+    expect(screen.getByText((_, element) => element?.tagName === "P" && element.textContent?.startsWith("PHONE: +91 90000 00001 · Primary · WhatsApp"))).toBeInTheDocument();
   });
 
   it("shows cached important dates and queues a valid admin date", async () => {
@@ -136,6 +136,17 @@ describe("cache-first role views", () => {
     fireEvent.change(screen.getByLabelText("New client contact value"), { target: { value: "+91 90000 00009" } });
     fireEvent.click(screen.getByText("Queue contact"));
     expect(await screen.findByText("Contact saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
+  it("shows admin contact archive controls but not to assistants", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findAllByText("Queue archive")).not.toHaveLength(0);
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(screen.queryByText("Queue archive")).not.toBeInTheDocument();
   });
 
   it("lets an admin create a lightweight standalone task", async () => {
