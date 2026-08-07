@@ -8,10 +8,12 @@ from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
 from app.domain.entities import ClientCreateInput
-from app.models.enums import IntakeRequestType, IntakeStatus, RecordState
+from app.models.enums import ClientConfirmationStatus, EventLifecycleStatus, IntakeRequestType, IntakeStatus, RecordState, RecurrenceMode
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
 from app.services.colleagues import ColleagueCreate, ColleagueMutationService
+from app.services.events import EventCreate, EventService
+from app.services.series import EventSeriesCreate, SeriesService
 
 
 class MigrationIssue(BaseModel):
@@ -35,6 +37,8 @@ class MigrationApplyResult(BaseModel):
     clients_written: int
     colleagues_written: int
     intake_rows_written: int
+    events_written: int = 0
+    series_written: int = 0
 
 
 class LegacyMigrationService:
@@ -63,22 +67,26 @@ class LegacyMigrationService:
             else:
                 result.colleagues_ready += 1
         for index, item in enumerate(source.get("events", [])):
-            missing = [key for key in ("clientId", "title", "startDateTimeUtc", "timezone") if not item.get(key)]
-            if missing:
-                result.issues.append(MigrationIssue(entity_type="EVENT", source_index=index, code="REQUIRED_FIELD_MISSING", explanation=f"Missing: {', '.join(missing)}."))
+            try:
+                self._event(item)
+            except ValueError as error:
+                result.incomplete_for_review += 1
+                result.issues.append(MigrationIssue(entity_type="EVENT", source_index=index, code="INVALID_OR_INCOMPLETE", explanation=str(error)))
             else:
                 result.events_ready += 1
         for index, item in enumerate(source.get("series", [])):
-            missing = [key for key in ("clientId", "title", "recurrenceMode", "startDate", "defaultStartTime") if not item.get(key)]
-            if missing:
-                result.issues.append(MigrationIssue(entity_type="EVENT_SERIES", source_index=index, code="REQUIRED_FIELD_MISSING", explanation=f"Missing: {', '.join(missing)}."))
+            try:
+                self._series(item)
+            except ValueError as error:
+                result.incomplete_for_review += 1
+                result.issues.append(MigrationIssue(entity_type="EVENT_SERIES", source_index=index, code="REQUIRED_FIELD_MISSING", explanation=str(error)))
             else:
                 result.series_ready += 1
         return result
 
     def apply(self, user: ApplicationUser, source: dict[str, Any], *, request_id: UUID, now: datetime | None = None) -> MigrationApplyResult:
         preview = self.preview(source)
-        clients_written = colleagues_written = intake_written = 0
+        clients_written = colleagues_written = intake_written = events_written = series_written = 0
         client_service = ClientCreationService(self.repository)
         colleague_service = ColleagueMutationService(self.repository)
         for index, item in enumerate(source.get("clients", [])):
@@ -98,7 +106,29 @@ class LegacyMigrationService:
             if not name: continue
             colleague_service.create(user, ColleagueCreate(display_name=name, role_description=item.get("roleDescription"), seniority=item.get("seniority"), area=item.get("area"), notes=item.get("notes"), record_state=RecordState(str(item.get("recordState", "ACTIVE")))), request_id=uuid5(NAMESPACE_URL, f"{request_id}/colleague/{index}"), now=now)
             colleagues_written += 1
-        return MigrationApplyResult(preview=preview, clients_written=clients_written, colleagues_written=colleagues_written, intake_rows_written=intake_written)
+        event_service = EventService(self.repository)
+        for index, item in enumerate(source.get("events", [])):
+            try:
+                event_service.create(user, self._event(item), request_id=uuid5(NAMESPACE_URL, f"{request_id}/event/{index}"), now=now)
+                events_written += 1
+            except (ValueError, KeyError):
+                intake_written += self._quarantine(user, item, index, request_id=request_id, request_type=IntakeRequestType.NEW_EVENT, now=now)
+        series_service = SeriesService(self.repository)
+        for index, item in enumerate(source.get("series", [])):
+            try:
+                series_service.create_series(user, self._series(item), request_id=uuid5(NAMESPACE_URL, f"{request_id}/series/{index}"), now=now)
+                series_written += 1
+            except (ValueError, KeyError):
+                intake_written += self._quarantine(user, item, index, request_id=request_id, request_type=IntakeRequestType.UPDATE_REQUEST, now=now)
+        return MigrationApplyResult(preview=preview, clients_written=clients_written, colleagues_written=colleagues_written, intake_rows_written=intake_written, events_written=events_written, series_written=series_written)
+
+    def _quarantine(self, user: ApplicationUser, item: dict[str, Any], index: int, *, request_id: UUID,
+                    request_type: IntakeRequestType, now: datetime | None) -> int:
+        intake_id = uuid5(NAMESPACE_URL, f"{request_id}/incomplete/{request_type.value}/{index}")
+        timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        record = {"IntakeRequestID": str(intake_id), "SourceID": "legacy-migration", "SourceResponseID": f"{request_type.value}-{index}", "RequestType": request_type.value, "SubmitterName": None, "SubmitterContact": None, "ClientName": item.get("displayName") or item.get("familyName") or item.get("title"), "EventTypeText": item.get("eventTypeText"), "RequestedDate": item.get("startDateTimeUtc") or item.get("startDate"), "RequestedTime": item.get("defaultStartTime"), "Location": item.get("location") or item.get("defaultLocation"), "PreferredLanguage": None, "Notes": "Legacy migration requires review.", "RawPayloadJSON": item, "IntakeStatus": IntakeStatus.NEW.value, "ReviewedBy": None, "ReviewedAt": None, "PromotedEntityRefsJSON": [], "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
+        self.repository.apply(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/quarantine/{request_type.value}/{index}"), user_id=user.user_id, user_email=user.email, action="migration.quarantine", entity_type="IntakeRequests", entity_id=intake_id, operation="CREATE", record=record), now=now)
+        return 1
 
     @staticmethod
     def _client(item: dict[str, Any]) -> ClientCreateInput:
@@ -107,3 +137,19 @@ class LegacyMigrationService:
             raise ValueError("at least one usable phone contact is required")
         normalized_contacts = [{"contact_type": contact.get("contactType") or contact.get("contact_type"), "contact_value": contact.get("contactValue") or contact.get("contact_value"), "label": contact.get("label"), "is_primary": contact.get("isPrimary", contact.get("is_primary", False)), "whatsapp_enabled": contact.get("whatsAppEnabled", contact.get("whatsapp_enabled", False))} for contact in contacts]
         return ClientCreateInput(display_name=item.get("displayName") or item.get("display_name"), family_name=item.get("familyName") or item.get("family_name"), record_state=RecordState(str(item.get("recordState", "ACTIVE"))), contacts=normalized_contacts)
+
+    @staticmethod
+    def _event(item: dict[str, Any]) -> EventCreate:
+        required = ("clientId", "title", "startDateTimeUtc", "timezone")
+        missing = [key for key in required if not item.get(key)]
+        if missing:
+            raise ValueError(f"Missing: {', '.join(missing)}.")
+        return EventCreate(client_id=item["clientId"], event_type_id=item.get("eventTypeId"), title=str(item["title"]), start_datetime_utc=item["startDateTimeUtc"], end_datetime_utc=item.get("endDateTimeUtc"), timezone=str(item["timezone"]), location=item.get("location"), location_pending=bool(item.get("locationPending", not item.get("location"))), maps_url=item.get("mapsUrl"), lifecycle_status=EventLifecycleStatus(str(item.get("lifecycleStatus", "TENTATIVE"))), client_confirmation_status=ClientConfirmationStatus(str(item.get("clientConfirmationStatus", "UNKNOWN"))), requirements=item.get("requirements"), assistant_visible_notes=item.get("assistantVisibleNotes"), internal_notes=item.get("internalNotes"), calendar_projection_required=bool(item.get("calendarProjectionRequired", False)))
+
+    @staticmethod
+    def _series(item: dict[str, Any]) -> EventSeriesCreate:
+        required = ("clientId", "title", "recurrenceMode", "startDate", "defaultStartTime")
+        missing = [key for key in required if not item.get(key)]
+        if missing:
+            raise ValueError(f"Missing: {', '.join(missing)}.")
+        return EventSeriesCreate(client_id=item["clientId"], event_type_id=item.get("eventTypeId"), title=str(item["title"]), recurrence_mode=RecurrenceMode(str(item["recurrenceMode"])), recurrence_config=item.get("recurrenceConfig") or {}, start_date=item["startDate"], end_date=item.get("endDate"), default_start_time=item["defaultStartTime"], default_duration_minutes=int(item.get("defaultDurationMinutes", 60)), default_location=item.get("defaultLocation"), default_maps_url=item.get("defaultMapsUrl"), default_requirements=item.get("defaultRequirements"))

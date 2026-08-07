@@ -769,3 +769,17 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   rejected, and only `IN_REVIEW` can be promoted or rejected.
 - Regression tests cover duplicate warnings, transition rejection, explicit
   promotion, audit/idempotency, and quarantine-before-promotion behavior.
+
+## Legacy migration event and series coverage
+
+- Migration preview validates and counts event and EventSeries records rather
+  than only clients and colleagues.
+- Apply now writes valid one-off events and recurring series through the same
+  domain services used by the API, preserving derived state and audit/sync
+  evidence.
+- Invalid event or series records are quarantined as `IntakeRequests` for
+  explicit review; they are never silently dropped or filled with fabricated
+  values.
+- The credential-free migration CLI remains a local preview/apply harness;
+  authoritative Google Sheets apply and production verification remain
+  external-setup work.

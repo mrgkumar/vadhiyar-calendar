@@ -1,9 +1,11 @@
 from uuid import uuid4
 
 from app.auth.models import ApplicationUser
+from app.domain.entities import ClientCreateInput
 from app.migration.service import LegacyMigrationService
 from app.models.enums import Role
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.services.clients import ClientCreationService
 
 
 def admin() -> ApplicationUser:
@@ -23,3 +25,15 @@ def test_migration_preview_is_non_mutating_and_apply_quarantines_incomplete_rows
     applied = service.apply(owner, source, request_id=uuid4())
     assert applied.clients_written == 1 and applied.colleagues_written == 1 and applied.intake_rows_written == 1
     assert len(repo.list_rows("Clients")) == 1 and len(repo.list_rows("IntakeRequests")) == 1
+
+
+def test_migration_applies_ready_events_and_series_and_quarantines_invalid_rows() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_request = ClientCreationService(repo).create(ClientCreateInput.model_validate({"display_name": "Fictional Event Family", "record_state": "ACTIVE", "contacts": [{"contact_type": "PHONE", "contact_value": "9876543211", "is_primary": True, "whatsapp_enabled": True}]}), request_id=uuid4(), user_id=owner.user_id, user_email=owner.email)
+    source = {"events": [{"clientId": str(client_request.client_id), "title": "Fictional ceremony", "startDateTimeUtc": "2026-08-15T04:30:00Z", "timezone": "Asia/Kolkata", "lifecycleStatus": "TENTATIVE"}], "series": [{"clientId": str(client_request.client_id), "title": "Fictional monthly series", "recurrenceMode": "GREGORIAN_MONTHLY_DAY", "startDate": "2026-08-01", "defaultStartTime": "10:00:00"}, {"title": "Incomplete series"}]}
+    service = LegacyMigrationService(repo)
+    preview = service.preview(source)
+    assert preview.events_ready == 1 and preview.series_ready == 1
+    applied = service.apply(owner, source, request_id=uuid4())
+    assert applied.events_written == 1 and applied.series_written == 1 and applied.intake_rows_written == 1
+    assert len(repo.list_rows("Events")) == 1 and len(repo.list_rows("EventSeries")) == 1
