@@ -164,6 +164,10 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
         row = self._rows_by_id(sheet, id_column).get(str(entity_id))
         return dict(row) if row else None
 
+    def get_processed(self, request_id: UUID) -> MutationResult | None:
+        prior = self._processed.get(request_id)
+        return prior[1] if prior else None
+
     def _replace_row(self, sheet: str, id_column: str, record: dict[str, Any]) -> None:
         rows = self._workbook[sheet]["rows"]
         for index, existing in enumerate(rows):

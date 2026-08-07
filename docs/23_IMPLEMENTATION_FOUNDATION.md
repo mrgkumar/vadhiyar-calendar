@@ -255,6 +255,18 @@ python scripts/smoke_google_sheets.py --live
 - this catalog seam precedes ceremony CRUD and does not embed workflow or
   checklist behavior.
 
+## Users authorization-control slice
+
+- ADMIN-only Users list/create/update routes map to the exact protected Users
+  worksheet fields;
+- active Google subjects are unique among non-deleted authorization rows;
+- changes to role, active state, colleague linkage, or Google subject increment
+  `AuthorizationVersion`;
+- mutation retries replay without duplicating evidence, and authorization
+  conflicts remain distinct from record-version conflicts;
+- the runtime identity/session dependency remains fail-closed until this
+  service is composed with the credentialed Sheets repository.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;
