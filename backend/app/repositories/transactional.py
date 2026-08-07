@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from copy import deepcopy
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -138,8 +139,29 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
         self._processed[request.request_id] = (fingerprint, result)
         return result
 
+    def apply_batch(self, requests: list[MutationRequest], *, now: datetime | None = None) -> list[MutationResult]:
+        """Apply related mutations as one local transaction, including evidence."""
+        workbook_snapshot = deepcopy(self._workbook)
+        processed_snapshot = deepcopy(self._processed)
+        sequence_snapshot = self._change_seq
+        try:
+            return [self.apply(request, now=now) for request in requests]
+        except Exception:
+            self._workbook = workbook_snapshot
+            self._processed = processed_snapshot
+            self._change_seq = sequence_snapshot
+            raise
+
     def list_changes(self, after_sequence: int = 0) -> list[dict[str, Any]]:
         return [row for row in self.list_rows("SyncChanges") if int(row["ChangeSeq"]) > after_sequence]
+
+    def get_row(self, sheet: str, entity_id: UUID) -> dict[str, Any] | None:
+        id_column = self.ID_COLUMNS.get(sheet)
+        if not id_column:
+            raise SheetSchemaError(f"mutation identity is not configured for {sheet}")
+        self._require_sheet(sheet)
+        row = self._rows_by_id(sheet, id_column).get(str(entity_id))
+        return dict(row) if row else None
 
     def _replace_row(self, sheet: str, id_column: str, record: dict[str, Any]) -> None:
         rows = self._workbook[sheet]["rows"]

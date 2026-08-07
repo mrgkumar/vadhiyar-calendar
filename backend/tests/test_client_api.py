@@ -1,0 +1,55 @@
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+
+from app.api.clients import ClientCreateBody, create_client, get_client_creation_service
+from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
+from app.models.enums import Role
+from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.services.clients import ClientCreationService, UnavailableClientCreationService
+
+
+def session(role: Role) -> AuthenticatedSession:
+    now = datetime.now(UTC)
+    user = ApplicationUser(user_id=uuid4(), google_subject="fixture", email="fixture@example.test",
+                           display_name="Fictional User", role=role)
+    return AuthenticatedSession(claims=SessionClaims(session_id="fixture", user_id=user.user_id,
+                           google_subject=user.google_subject, role=role, csrf_token="csrf",
+                           issued_at=now, expires_at=now + timedelta(hours=1)), user=user)
+
+
+def body() -> ClientCreateBody:
+    return ClientCreateBody.model_validate({
+        "client": {"displayName": "Fictional Client", "recordState": "ACTIVE"},
+        "contacts": [{"contactType": "PHONE", "contactValue": "9876543210", "isPrimary": True, "whatsAppEnabled": True}],
+    })
+
+
+def test_admin_client_api_uses_nested_contract_and_repository_service() -> None:
+    result = create_client(body(), idempotency_key=uuid4(), session=session(Role.ADMIN), _csrf_token="csrf",
+                           service=ClientCreationService(TransactionalInMemorySheetsRepository()))
+    assert result.version == 1
+    assert len(result.contact_ids) == 1
+
+
+def test_unconfigured_client_api_fails_closed() -> None:
+    with pytest.raises(HTTPException) as error:
+        create_client(body(), idempotency_key=uuid4(), session=session(Role.ADMIN), _csrf_token="csrf",
+                      service=UnavailableClientCreationService())
+    assert error.value.status_code == 503
+
+
+def test_assistant_cannot_use_admin_client_creation_seam() -> None:
+    from app.auth.dependencies import require_admin_session
+    with pytest.raises(HTTPException) as error:
+        require_admin_session(session(Role.ASSISTANT))
+    assert error.value.status_code == 403
+
+
+def test_client_body_requires_a_usable_phone_contact() -> None:
+    invalid = {"client": {"displayName": "Fictional Client", "recordState": "ACTIVE"},
+               "contacts": [{"contactType": "EMAIL", "contactValue": "fictional@example.test", "isPrimary": True, "whatsAppEnabled": False}]}
+    with pytest.raises(ValueError, match="phone"):
+        ClientCreateBody.model_validate(invalid).to_domain()

@@ -177,6 +177,19 @@ python scripts/smoke_google_sheets.py --live
 - the default local auth dependency still uses an unavailable verifier and an
   empty in-memory directory until the credentialed repository is composed.
 
+## First authoritative CRUD slice: client creation
+
+- client creation uses the normative `{client, contacts}` contract;
+- domain validation requires display or family name plus at least one usable
+  phone contact, with normalized phone values and primary-contact checks;
+- client and contact rows are written through one local batch transaction with
+  audit, processed-request, and delta evidence;
+- retrying the same idempotency key replays stable aggregate IDs without
+  duplicating rows;
+- `/api/v1/clients` POST is admin-only, CSRF-protected, and fail-closed until a
+  credentialed client repository service is injected; full client CRUD remains
+  a subsequent slice.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;
