@@ -602,3 +602,14 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   queues the normative `{client, contacts}` payload.
 - Creation remains an outbox mutation with server-generated canonical IDs; the
   browser does not invent an authoritative client record before its delta.
+
+## Admin one-time ceremony creation UX slice
+
+- More includes a minimal admin-only one-time ceremony form using an existing
+  cached client, local date/time, timezone `Asia/Kolkata`, optional location,
+  and title.
+- New ceremonies are queued as `TENTATIVE` with unknown client confirmation
+  and Calendar projection disabled; no recurrence or Calendar business logic
+  is introduced in this form.
+- Invalid or incomplete input is rejected locally, and accepted input waits
+  for the authoritative event delta rather than fabricating a permanent ID.

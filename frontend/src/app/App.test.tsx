@@ -36,15 +36,28 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Client saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
+  it("validates and queues an admin one-time ceremony without enabling Calendar projection", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText("Create one-time ceremony")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Queue ceremony"));
+    expect(await screen.findByText("A client, title, local date, and local time are required.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New ceremony title"), { target: { value: "Fictional New Ceremony" } });
+    fireEvent.change(screen.getByLabelText("New ceremony date"), { target: { value: "2026-08-20" } });
+    fireEvent.change(screen.getByLabelText("New ceremony time"), { target: { value: "09:30" } });
+    fireEvent.click(screen.getByText("Queue ceremony"));
+    expect(await screen.findByText("Ceremony saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
   it("shows durable outbox status in More", async () => {
     render(<App />);
-    fireEvent.click(screen.getByText("More"));
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
     expect(await screen.findByText("No pending offline changes.")).toBeInTheDocument();
   });
 
   it("opens an authorized cached client detail with contact information", async () => {
     render(<App />);
-    fireEvent.click(screen.getByText("Clients"));
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
     expect(await screen.findByText("Fictional Srinivasan Family")).toBeInTheDocument();
     fireEvent.click(screen.getAllByText("View")[0]);
     expect(await screen.findByText("Client detail · cached")).toBeInTheDocument();
@@ -55,7 +68,7 @@ describe("cache-first role views", () => {
   it("keeps assistant client details read-only", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
-    fireEvent.click(screen.getByText("Clients"));
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
     fireEvent.click((await screen.findAllByText("View"))[0]);
     expect(await screen.findByText("Client detail · cached")).toBeInTheDocument();
     expect(screen.queryByText("Edit client")).not.toBeInTheDocument();
@@ -111,7 +124,7 @@ describe("cache-first role views", () => {
   it("opens cached task detail and exposes only lightweight progress fields", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
-    fireEvent.click(screen.getByText("More"));
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
     fireEvent.click(await screen.findByText("Review fictional ceremony note"));
     expect(await screen.findByText("Task detail · cached")).toBeInTheDocument();
     expect(screen.getByText("Status: OPEN")).toBeInTheDocument();
@@ -122,7 +135,7 @@ describe("cache-first role views", () => {
 
   it("shows quarantined intake only in the lead review queue", async () => {
     render(<App />);
-    fireEvent.click(screen.getByText("More"));
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
     expect(await screen.findByText("Operational risks")).toBeInTheDocument();
     const risks = await screen.findAllByText((_, element) => element?.tagName === "SPAN" && element.textContent?.includes("Fictional travel buffer requires review.") && element.textContent.includes("Review the assignment schedule.") || false);
     expect(risks[0]).toBeInTheDocument();
@@ -140,7 +153,7 @@ describe("cache-first role views", () => {
 
   it("shows the admin Calendar projection queue and queues a retry", async () => {
     render(<App />);
-    fireEvent.click(screen.getByText("More"));
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
     expect(await screen.findByText("Calendar projection queue")).toBeInTheDocument();
     expect(await screen.findByText("CREATE · FAILED · event fixture-2")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Retry"));
@@ -157,14 +170,14 @@ describe("cache-first role views", () => {
 
   it("queues an admin client edit optimistically and reports it as pending", async () => {
     render(<App />);
-    fireEvent.click(screen.getByText("Clients"));
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
     fireEvent.click((await screen.findAllByText("View"))[0]);
     const input = await screen.findByLabelText("Display name");
     fireEvent.change(input, { target: { value: "Fictional Updated Family" } });
     fireEvent.click(screen.getByText("Save client changes"));
     expect(await screen.findByText("Fictional Updated Family")).toBeInTheDocument();
     expect(await screen.findByText("Saved locally and queued for server synchronization.")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("More"));
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
     expect(await screen.findByText(/\d+ changes waiting to sync\./)).toBeInTheDocument();
   });
 });
