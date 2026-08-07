@@ -109,6 +109,17 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Contact saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
+  it("lets an admin create a lightweight standalone task", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText("Create task")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New task title"), { target: { value: "Fictional follow-up" } });
+    fireEvent.change(screen.getByLabelText("New task status"), { target: { value: "WAITING" } });
+    fireEvent.change(screen.getByLabelText("New task waiting on"), { target: { value: "fictional client confirmation" } });
+    fireEvent.click(screen.getByText("Queue task"));
+    expect(await screen.findByText("Task saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
   it("keeps assistant client details read-only", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });

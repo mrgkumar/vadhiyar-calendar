@@ -663,3 +663,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - New contacts are queued through the idempotent outbox; primary-contact
   uniqueness and normalization remain authoritative service rules.
 - Assistant client detail remains read-only and does not expose this form.
+
+## Admin task creation slice
+
+- More exposes a lightweight admin task form for standalone or typed linked
+  tasks, the five authoritative statuses, blocking state, waiting context, and
+  notes.
+- Task creation is queued through the existing idempotent `/tasks` endpoint;
+  no dependency or workflow engine is introduced.
+- Assistants retain task progress/update behavior only where already
+  authorized and do not receive the admin creation form.
