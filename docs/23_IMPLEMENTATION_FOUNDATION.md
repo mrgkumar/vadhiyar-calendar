@@ -40,6 +40,19 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - ADMIN and ASSISTANT projections are tested separately; assistant payloads
   exclude internal notes, unrelated clients/events, and intake payloads.
 
+## Phase 4 core domain foundation
+
+- client creation validates name, usable phone, contact normalization, and
+  primary-contact uniqueness;
+- lifecycle, client confirmation, coverage, readiness, tasks, and operational
+  risks remain independent domain inputs;
+- coverage and readiness are derived with machine-readable reasons and human
+  explanations;
+- material confirmed-event changes increment version, request client follow-up,
+  and retain Calendar projection intent without sending communication;
+- a credential-free core service enforces client existence, assignment
+  uniqueness, and optimistic version checks.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.
