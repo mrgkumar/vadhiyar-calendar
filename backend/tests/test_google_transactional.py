@@ -7,7 +7,7 @@ from app.auth.models import ApplicationUser
 from app.models.enums import RecordState, Role
 from app.repositories.google_transactional import GoogleSheetsTransactionalRepository
 from app.repositories.sheet_schema import SheetSchema
-from app.repositories.transactional import MutationRequest
+from app.repositories.transactional import MutationRequest, RepositoryVersionConflict
 
 
 class Request:
@@ -64,3 +64,31 @@ def test_transactional_adapter_exposes_sync_read_seam() -> None:
     assert len(repo.list_changes(after_sequence=2)) == 1
     assert repo.list_changes(after_sequence=3) == []
     assert repo.get_processed(uuid4()) is None
+
+
+def test_transactional_adapter_rejects_stale_version_before_google_write() -> None:
+    columns = ["ClientID", "DisplayName", "FamilyName", "PreferredLanguage", "PreferredContactMethod", "AddressLine", "Locality", "City", "PostalCode", "MapsURL", "GeneralNotes", "RecordState", "Version", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "DeletedAt"]
+    schema = SheetSchema({
+        "Clients": columns,
+        "AuditLog": ["AuditID", "Timestamp", "UserID", "UserEmail", "Action", "EntityType", "EntityID", "PreviousValueJSON", "NewValueJSON", "RequestID", "Source"],
+        "SyncChanges": ["ChangeSeq", "AudienceKind", "AudienceID", "EntityType", "EntityID", "Operation", "RecordVersion", "DetailVersion", "PayloadJSON", "ChangedAt", "RequestID"],
+        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "ProcessedAt", "ExpiresAt"],
+    })
+    client_id = uuid4()
+    row = [str(client_id), "Fictional Client", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, "3", "now", "fixture", "now", "fixture", ""]
+    values = {name: [schema.worksheets[name]] for name in schema.worksheets}
+    values["Clients"].append(row)
+    sheets = Sheets(values, list(schema.worksheets))
+    repo = GoogleSheetsTransactionalRepository("fixture", Service(sheets), schema)
+    request = MutationRequest(
+        request_id=uuid4(), entity_type="Clients", entity_id=client_id,
+        operation="UPDATE", action="client.update", expected_version=2,
+        record={"DisplayName": "Changed Fictional Client"},
+    )
+    try:
+        repo.apply(request)
+    except RepositoryVersionConflict:
+        pass
+    else:
+        raise AssertionError("stale mutation unexpectedly succeeded")
+    assert sheets.batch is None
