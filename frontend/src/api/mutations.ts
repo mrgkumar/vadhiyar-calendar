@@ -16,6 +16,7 @@ const routeByEntity: Partial<Record<SyncEntity, string>> = {
   detectedConflicts: "/conflicts",
   calendarQueue: "/calendar/queue",
   colleagueDetails: "/colleagues",
+  clientImportantDates: "/clients",
 };
 
 const responseIdByEntity: Partial<Record<SyncEntity, string>> = {
@@ -29,6 +30,7 @@ const responseIdByEntity: Partial<Record<SyncEntity, string>> = {
   intakeRequests: "intake_request_id",
   detectedConflicts: "conflict_id",
   colleagueDetails: "contact_id",
+  clientImportantDates: "important_date_id",
 };
 
 /**
@@ -51,9 +53,11 @@ export class HttpMutationTransport implements MutationTransport {
     const intakeReview = request.entityType === "intakeRequests" && request.operation === "UPDATE";
     const calendarRetry = request.entityType === "calendarQueue" && request.operation === "UPDATE";
     const colleagueContactCreate = request.entityType === "colleagueDetails" && request.operation === "CREATE";
-    const method = intakeReview || calendarRetry || colleagueContactCreate || request.operation === "CREATE" ? "POST" : request.operation === "UPDATE" ? "PATCH" : "DELETE";
+    const importantDateCreate = request.entityType === "clientImportantDates" && request.operation === "CREATE";
+    const method = intakeReview || calendarRetry || colleagueContactCreate || importantDateCreate || request.operation === "CREATE" ? "POST" : request.operation === "UPDATE" ? "PATCH" : "DELETE";
     const colleagueId = colleagueContactCreate && request.payload && typeof request.payload === "object" ? String((request.payload as Record<string, unknown>).colleagueId ?? "") : "";
-    const path = intakeReview ? `${route}/${encodeURIComponent(request.entityId ?? "")}/review` : calendarRetry ? `${route}/${encodeURIComponent(request.entityId ?? "")}/retry` : colleagueContactCreate ? `${route}/${encodeURIComponent(colleagueId)}/contacts` : request.operation === "CREATE" || !request.entityId ? route : `${route}/${encodeURIComponent(request.entityId)}`;
+    const clientId = importantDateCreate && request.payload && typeof request.payload === "object" ? String((request.payload as Record<string, unknown>).clientId ?? "") : "";
+    const path = intakeReview ? `${route}/${encodeURIComponent(request.entityId ?? "")}/review` : calendarRetry ? `${route}/${encodeURIComponent(request.entityId ?? "")}/retry` : colleagueContactCreate ? `${route}/${encodeURIComponent(colleagueId)}/contacts` : importantDateCreate ? `${route}/${encodeURIComponent(clientId)}/important-dates` : request.operation === "CREATE" || !request.entityId ? route : `${route}/${encodeURIComponent(request.entityId)}`;
     const csrf = readCookie("vadhiyar_csrf");
     if (!csrf) throw new MutationError("CSRF_TOKEN_MISSING", 403);
     const headers: Record<string, string> = {

@@ -86,6 +86,19 @@ describe("cache-first role views", () => {
     expect(screen.getByText((_, element) => element?.textContent === "PHONE: +91 90000 00001 · Primary · WhatsApp")).toBeInTheDocument();
   });
 
+  it("shows cached important dates and queues a valid admin date", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByText("Important dates")).toBeInTheDocument();
+    expect(screen.getByText("Fictional anniversary · 08/15")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New important date label"), { target: { value: "Fictional renewal" } });
+    fireEvent.change(screen.getByLabelText("New important date month"), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText("New important date day"), { target: { value: "31" } });
+    fireEvent.click(screen.getByText("Queue important date"));
+    expect(await screen.findByText("Important date saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
   it("keeps assistant client details read-only", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });

@@ -652,3 +652,6 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   for clients attached to their assigned events.
 - The cache preserves the curated Gregorian month/day model and linked series
   reference without adding lunar calculation or recurrence behavior.
+- Admin client detail can validate and queue a new Gregorian important date
+  through the nested `/clients/{id}/important-dates` endpoint; assistants have
+  read-only visibility and no mutation control.

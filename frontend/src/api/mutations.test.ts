@@ -5,7 +5,7 @@ import type { SyncTransport } from "../sync/types";
 
 const eventId = "00000000-0000-4000-8000-000000000001";
 
-function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" | "assignments" | "eventTypes" = "events"): SyncTransport {
+function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" | "assignments" | "eventTypes" | "clientImportantDates" = "events"): SyncTransport {
   return {
     fetchBootstrap: vi.fn(),
     fetchDelta: vi.fn(async () => ({
@@ -113,5 +113,15 @@ describe("HttpMutationTransport", () => {
     const request: MutationRequest & { idempotencyKey: string } = { requestId: "event-type-create", entityType: "eventTypes", operation: "CREATE", payload, idempotencyKey: "event-type-create" };
     await new HttpMutationTransport("https://api.example.test", syncTransport("eventTypes"), async () => 2, fetcher).send(request);
     expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/event-types", expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
+  });
+
+  it("sends important-date creation to the nested client endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ important_date_id: eventId, version: 1 }), { status: 201 }));
+    const clientId = "00000000-0000-4000-8000-000000000003";
+    const payload = { clientId, label: "Fictional anniversary", dateMode: "GREGORIAN_ANNUAL", gregorianMonth: 8, gregorianDay: 15 };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "important-date-create", entityType: "clientImportantDates", operation: "CREATE", payload, idempotencyKey: "important-date-create" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("clientImportantDates"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/clients/${clientId}/important-dates`, expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 });
