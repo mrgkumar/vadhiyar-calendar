@@ -63,4 +63,14 @@ describe("HttpSyncTransport", () => {
     expect(payload.records.intakeRequests?.[0]).toMatchObject({ id, requestType: "NEW_CLIENT", intakeStatus: "NEW", clientName: "Fictional Intake Family" });
     expect(payload.records.clients).toBeUndefined();
   });
+
+  it("maps operational risks separately from technical version conflicts", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-11", cursor: 11,
+      records: { DetectedConflicts: [{ ConflictID: id, EventID: "00000000-0000-4000-8000-000000000003", ConflictType: "TIME_BUFFER", Severity: "WARNING", ReasonCode: "TIME_BUFFER", ReasonText: "Fictional buffer is short.", SuggestedAction: "Review the schedule.", ConflictStatus: "OPEN", Version: 2 }] },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.detectedConflicts?.[0]).toMatchObject({ id, conflictType: "TIME_BUFFER", severity: "WARNING", reason: "Fictional buffer is short.", status: "OPEN", version: 2 });
+    expect(payload.records.detectedConflicts?.[0]).not.toHaveProperty("httpStatus");
+  });
 });

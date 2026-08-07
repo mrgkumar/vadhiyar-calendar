@@ -96,6 +96,9 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   if (entity === "intakeRequests") {
     return { id, requestType: String(row.RequestType ?? ""), ...(typeof row.SubmitterName === "string" ? { submitterName: row.SubmitterName } : {}), ...(typeof row.ClientName === "string" ? { clientName: row.ClientName } : {}), ...(typeof row.RequestedDate === "string" ? { requestedDate: row.RequestedDate } : {}), ...(typeof row.RequestedTime === "string" ? { requestedTime: row.RequestedTime } : {}), intakeStatus: String(row.IntakeStatus ?? "NEW"), ...(typeof row.Notes === "string" ? { notes: row.Notes } : {}), version: Number(row.Version ?? 1) };
   }
+  if (entity === "detectedConflicts") {
+    return { id, eventId: String(row.EventID ?? ""), ...(typeof row.RelatedEventID === "string" ? { relatedEventId: row.RelatedEventID } : {}), conflictType: String(row.ConflictType ?? ""), severity: String(row.Severity ?? "WARNING"), reasonCode: String(row.ReasonCode ?? ""), reason: String(row.ReasonText ?? ""), suggestedAction: String(row.SuggestedAction ?? "Review the operational warning."), status: String(row.ConflictStatus ?? "OPEN"), version: Number(row.Version ?? 1) };
+  }
   return { id, version: row.Version ?? 1, ...row };
 }
 

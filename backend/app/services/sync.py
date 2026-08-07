@@ -66,6 +66,7 @@ class AuthorizedSyncService:
             "EventAssignments": [],
             "Tasks": [],
             "IntakeRequests": [],
+            "DetectedConflicts": [],
         }
         for row in self.repository.list_rows("Clients"):
             projected = project_client(user, row, authorized_client_ids=allowed_client_ids)
@@ -77,6 +78,7 @@ class AuthorizedSyncService:
         records["Tasks"] = self._project_tasks(user, allowed_event_ids)
         if user.role is Role.ADMIN:
             records["IntakeRequests"] = [project_intake(user, row) for row in self.repository.list_rows("IntakeRequests") if not row.get("DeletedAt")]
+        records["DetectedConflicts"] = self._project_conflicts(user, allowed_event_ids)
         cursor = max((int(row["ChangeSeq"]) for row in self.repository.list_changes()), default=0)
         return BootstrapDataset(environment=self.environment, dataset_generation=self.dataset_generation,
                                 cursor=cursor, records=records)
@@ -127,6 +129,12 @@ class AuthorizedSyncService:
         return [dict(row) for row in rows if self._id(row, "RelatedEntityID") in event_ids
                 and not row.get("DeletedAt")]
 
+    def _project_conflicts(self, user: ApplicationUser, event_ids: set[str]) -> list[dict[str, Any]]:
+        rows = [row for row in self.repository.list_rows("DetectedConflicts") if not row.get("DeletedAt")]
+        if user.role is Role.ADMIN:
+            return [dict(row) for row in rows]
+        return [dict(row) for row in rows if self._id(row, "EventID") in event_ids or self._id(row, "RelatedEventID") in event_ids]
+
     def _payload_allowed(self, user: ApplicationUser, entity_type: str, payload: dict[str, Any] | None) -> dict[str, Any] | None:
         if payload is None:
             return None
@@ -145,6 +153,9 @@ class AuthorizedSyncService:
             return payload if (entity_type == "EventAssignments" and self._id(payload, "ColleagueID") == str(user.colleague_id)) else None
         if entity_type == "IntakeRequests":
             return project_intake(user, payload)
+        if entity_type == "DetectedConflicts":
+            event_ids = {self._id(row, "EventID") for row in self.repository.list_rows("EventAssignments") if self._id(row, "ColleagueID") == str(user.colleague_id)}
+            return payload if self._id(payload, "EventID") in event_ids or self._id(payload, "RelatedEventID") in event_ids else None
         return None
 
 

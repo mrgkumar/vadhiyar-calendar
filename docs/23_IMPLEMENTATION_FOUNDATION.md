@@ -556,3 +556,12 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Valid mappings are sent as an explicit `PROMOTE` review mutation through the
   outbox. Missing values fail locally before any request is queued, and the
   authoritative promotion response remains responsible for creating records.
+
+## Operational-risk cache visibility slice
+
+- `DetectedConflicts` now participates in authorized bootstrap/delta
+  projection. Admins receive all active operational warnings; assistants
+  receive only warnings attached to their assigned events.
+- More exposes severity, business conflict type, reason, and suggested action
+  as operational risks. These records are separate from HTTP `409`
+  `VERSION_CONFLICT` handling and are read-only in this slice.

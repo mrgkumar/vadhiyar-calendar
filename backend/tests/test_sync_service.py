@@ -61,3 +61,34 @@ def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
     assert admin_payload.records["IntakeRequests"][0]["IntakeRequestID"] == str(intake_id)
     assert assistant_payload.records["IntakeRequests"] == []
     assert admin_payload.records["Clients"] == []
+
+
+def test_operational_conflicts_are_projected_for_admin_and_assigned_assistant() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    event_id = uuid4(); colleague_id = uuid4(); conflict_id = uuid4()
+    repo.append_rows("Events", [{
+        "EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False,
+        "GeneratedFromSeriesVersion": None, "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Fictional event",
+        "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata",
+        "Location": "Fictional venue", "LocationPending": False, "MapsURL": None, "LifecycleStatus": "CONFIRMED",
+        "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "ReadinessStatus": "READY",
+        "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": None, "InternalNotes": None,
+        "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED", "Version": 1,
+        "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }])
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.conflict", entity_type="DetectedConflicts", entity_id=conflict_id, operation="CREATE", record={
+        "ConflictID": str(conflict_id), "EventID": str(event_id), "RelatedEventID": None, "ColleagueID": str(colleague_id),
+        "ConflictType": "TIME_BUFFER", "Severity": "WARNING", "ReasonCode": "TIME_BUFFER", "ReasonText": "Fictional risk.",
+        "SuggestedAction": "Review the schedule.", "ConflictStatus": "OPEN", "DetectedAt": "", "LastCalculatedAt": "",
+        "RuleID": str(uuid4()), "RuleVersion": 1, "ResolvedAt": None, "ResolvedBy": None, "Version": 1,
+        "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }))
+    assignment_id = uuid4()
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.assignment", entity_type="EventAssignments", entity_id=assignment_id, operation="CREATE", record={
+        "AssignmentID": str(assignment_id), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "Assistant",
+        "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "", "RespondedAt": "", "Version": 1,
+        "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }))
+    assert len(AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN)).records["DetectedConflicts"]) == 1
+    assert len(AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id)).records["DetectedConflicts"]) == 1
+    assert AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, uuid4())).records["DetectedConflicts"] == []

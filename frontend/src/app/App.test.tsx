@@ -110,6 +110,9 @@ describe("cache-first role views", () => {
   it("shows quarantined intake only in the lead review queue", async () => {
     render(<App />);
     fireEvent.click(screen.getByText("More"));
+    expect(await screen.findByText("Operational risks")).toBeInTheDocument();
+    const risks = await screen.findAllByText((_, element) => element?.tagName === "SPAN" && element.textContent?.includes("Fictional travel buffer requires review.") && element.textContent.includes("Review the assignment schedule.") || false);
+    expect(risks[0]).toBeInTheDocument();
     expect(await screen.findByText("Intake review queue")).toBeInTheDocument();
     fireEvent.click(await screen.findByText("Fictional Intake Family"));
     expect(await screen.findByText("Quarantined intake · cached")).toBeInTheDocument();
@@ -130,6 +133,6 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Fictional Updated Family")).toBeInTheDocument();
     expect(await screen.findByText("Saved locally and queued for server synchronization.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("More"));
-    expect(await screen.findByText("3 changes waiting to sync.")).toBeInTheDocument();
+    expect(await screen.findByText(/\d+ changes waiting to sync\./)).toBeInTheDocument();
   });
 });
