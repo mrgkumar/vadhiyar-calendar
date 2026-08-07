@@ -1,0 +1,860 @@
+openapi: 3.1.0
+info:
+  title: Vadhiyar Calendar / Purohit Coordination Hub API
+  version: 0.2.0
+servers:
+  - url: https://api.example.in/api/v1
+
+paths:
+  /health/live:
+    get:
+      operationId: healthLive
+      responses:
+        "200": {description: Process is alive}
+
+  /health/ready:
+    get:
+      operationId: healthReady
+      responses:
+        "200": {description: Dependencies ready}
+        "503": {description: Dependency/configuration unavailable}
+
+  /auth/exchange:
+    post:
+      operationId: exchangeGoogleCredential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                credential: {type: string}
+      responses:
+        "200": {description: Session established}
+        "401": {description: Invalid credential or inactive user}
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      responses:
+        "200": {description: Current app user}
+        "401": {description: No valid session}
+
+  /auth/logout:
+    post:
+      operationId: logout
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "204": {description: Session invalidated}
+        "401": {description: No valid session}
+
+  /bootstrap:
+    get:
+      operationId: bootstrap
+      responses:
+        "200":
+          description: Initial authorized dataset and sync cursor
+
+  /sync:
+    get:
+      operationId: getDelta
+      parameters:
+        - in: query
+          name: cursor
+          required: true
+          schema: {type: integer, minimum: 0}
+        - in: query
+          name: limit
+          schema: {type: integer, minimum: 1, maximum: 500, default: 200}
+      responses:
+        "200": {description: Authorized delta page}
+        "409": {description: CURSOR_RESET_REQUIRED}
+
+  /clients:
+    get:
+      operationId: listClients
+      responses:
+        "200": {description: Authorized client summaries}
+    post:
+      operationId: createClient
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ClientInput"}
+      responses:
+        "201": {description: Client created}
+        "422": {description: Validation error}
+
+  /clients/{clientId}:
+    get:
+      operationId: getClient
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+      responses:
+        "200": {description: Authorized client detail}
+        "404": {description: Not found}
+    patch:
+      operationId: updateClient
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ClientPatch"}
+      responses:
+        "200": {description: Updated client}
+        "409": {description: VERSION_CONFLICT}
+    delete:
+      operationId: archiveClient
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      responses:
+        "204": {description: Client archived}
+        "409": {description: VERSION_CONFLICT}
+
+  /clients/{clientId}/contacts:
+    get:
+      operationId: listClientContacts
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+      responses: {"200": {description: Client contacts}}
+    post:
+      operationId: createClientContact
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ContactInput"}}}
+      responses: {"201": {description: Contact created}}
+
+  /clients/{clientId}/contacts/{contactId}:
+    patch:
+      operationId: updateClientContact
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/ContactId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ContactPatch"}}}
+      responses: {"200": {description: Contact updated}}
+    delete:
+      operationId: archiveClientContact
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/ContactId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      responses: {"204": {description: Contact archived}}
+
+  /clients/{clientId}/important-dates:
+    get:
+      operationId: listClientImportantDates
+      parameters: [{"$ref": "#/components/parameters/ClientId"}]
+      responses: {"200": {description: Important dates}}
+    post:
+      operationId: createClientImportantDate
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ImportantDateInput"}}}
+      responses: {"201": {description: Important date created}}
+
+  /colleagues:
+    get:
+      operationId: listColleagues
+      responses: {"200": {description: Authorized colleagues}}
+    post:
+      operationId: createColleague
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ColleagueInput"}}}
+      responses: {"201": {description: Colleague created}}
+
+  /colleagues/{colleagueId}:
+    get:
+      operationId: getColleague
+      parameters: [{"$ref": "#/components/parameters/ColleagueId"}]
+      responses: {"200": {description: Colleague detail}}
+    patch:
+      operationId: updateColleague
+      parameters:
+        - $ref: "#/components/parameters/ColleagueId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ColleaguePatch"}}}
+      responses: {"200": {description: Colleague updated}}
+
+  /colleagues/{colleagueId}/contacts:
+    get:
+      operationId: listColleagueContacts
+      parameters: [{"$ref": "#/components/parameters/ColleagueId"}]
+      responses: {"200": {description: Colleague contacts}}
+    post:
+      operationId: createColleagueContact
+      parameters:
+        - $ref: "#/components/parameters/ColleagueId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ContactInput"}}}
+      responses: {"201": {description: Contact created}}
+
+  /event-types:
+    get:
+      operationId: listEventTypes
+      responses: {"200": {description: Event types}}
+    post:
+      operationId: createEventType
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/EventTypeInput"}}}
+      responses: {"201": {description: Event type created}}
+
+  /event-types/{eventTypeId}:
+    patch:
+      operationId: updateEventType
+      parameters:
+        - $ref: "#/components/parameters/EventTypeId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/EventTypePatch"}}}
+      responses: {"200": {description: Event type updated}}
+
+  /users:
+    get:
+      operationId: listUsers
+      responses: {"200": {description: Admin-only application users}}
+    post:
+      operationId: createUserAccess
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/UserAccessInput"}}}
+      responses: {"201": {description: User access created}}
+
+  /users/{userId}:
+    patch:
+      operationId: updateUserAccess
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/UserAccessPatch"}}}
+      responses: {"200": {description: User access updated}}
+
+  /events:
+    get:
+      operationId: listEvents
+      responses:
+        "200": {description: Authorized event summaries}
+    post:
+      operationId: createEvent
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/EventInput"}
+      responses:
+        "201": {description: Event created with authoritative derived state}
+        "422": {description: Validation error}
+
+  /assignments:
+    get:
+      operationId: listAssignments
+      responses: {"200": {description: Authorized assignments}}
+    post:
+      operationId: createAssignment
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/AssignmentInput"}}}
+      responses: {"201": {description: Assignment created}}
+
+  /events/{eventId}:
+    patch:
+      operationId: updateEvent
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/EventPatch"}
+      responses:
+        "200": {description: Updated event plus recalculated state}
+        "409": {description: VERSION_CONFLICT}
+        "422": {description: Validation error}
+
+  /assignments/{assignmentId}:
+    patch:
+      operationId: updateAssignment
+      parameters:
+        - in: path
+          name: assignmentId
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assignmentStatus: {$ref: "#/components/schemas/AssignmentStatus"}
+                assistantNote: {type: string}
+      responses:
+        "200": {description: Assignment updated and affected event state recalculated}
+        "403": {description: Not own assignment / insufficient permission}
+        "409": {description: VERSION_CONFLICT}
+
+  /tasks:
+    get:
+      operationId: listTasks
+      responses:
+        "200": {description: Authorized tasks}
+    post:
+      operationId: createTask
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TaskInput"}
+      responses:
+        "201": {description: Task created}
+
+  /tasks/{taskId}:
+    patch:
+      operationId: updateTask
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/TaskPatch"}}}
+      responses: {"200": {description: Task updated}}
+    delete:
+      operationId: archiveTask
+      parameters:
+        - in: path
+          name: taskId
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      responses: {"204": {description: Task archived}}
+
+  /intake-requests:
+    get:
+      operationId: listIntakeRequests
+      responses: {"200": {description: Admin intake queue}}
+
+  /intake-requests/{intakeRequestId}:
+    get:
+      operationId: getIntakeRequest
+      parameters: [{"$ref": "#/components/parameters/IntakeRequestId"}]
+      responses: {"200": {description: Intake request detail}}
+
+  /intake-requests/import:
+    post:
+      operationId: importIntakeRequests
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/IntakeImportInput"}}}
+      responses: {"200": {description: Intake import summary}}
+
+  /intake-requests/{intakeRequestId}/review:
+    post:
+      operationId: reviewIntakeRequest
+      parameters:
+        - $ref: "#/components/parameters/IntakeRequestId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/IntakeReviewInput"}}}
+      responses: {"200": {description: Intake request reviewed}}
+
+  /conflicts:
+    get:
+      operationId: listOperationalConflicts
+      responses:
+        "200": {description: Authorized operational warnings}
+
+  /conflicts/recalculate:
+    post:
+      operationId: recalculateOperationalConflicts
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200": {description: Recalculation summary; logical conflicts deduplicated}
+
+  /conflicts/{conflictId}:
+    patch:
+      operationId: updateOperationalConflictState
+      parameters:
+        - in: path
+          name: conflictId
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [conflictStatus]
+              properties:
+                conflictStatus: {$ref: "#/components/schemas/OperationalConflictStatus"}
+      responses:
+        "200": {description: Conflict state updated}
+        "409": {description: VERSION_CONFLICT}
+
+  /outreach:
+    post:
+      operationId: recordOutreachLaunch
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OutreachLaunch"}
+      responses:
+        "201": {description: Action launch recorded; not delivery confirmation}
+
+  /panchangam/dates:
+    get:
+      operationId: listPanchangamDates
+      responses:
+        "200": {description: Admin-authorized normalized reference rows}
+
+  /panchangam/import:
+    post:
+      operationId: importPanchangamSource
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                apply: {type: boolean, default: false}
+              required: [apply]
+      responses:
+        "200": {description: Preview or applied import summary}
+        "422": {description: PANCHANGAM_SOURCE_INVALID}
+
+  /event-series:
+    post:
+      operationId: createEventSeries
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/EventSeriesInput"}
+      responses:
+        "201": {description: Series created}
+
+  /event-series/{seriesId}/generate:
+    post:
+      operationId: generateSeriesOccurrences
+      parameters:
+        - in: path
+          name: seriesId
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200": {description: Generation summary and Series Health}
+        "409": {description: RECURRENCE_RECONCILIATION_REQUIRED}
+        "422": {description: Source/rule validation error}
+
+  /event-series/{seriesId}/health:
+    get:
+      operationId: getSeriesHealth
+      parameters:
+        - in: path
+          name: seriesId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200": {description: Explainable Series Health}
+
+components:
+  parameters:
+    ClientId:
+      in: path
+      name: clientId
+      required: true
+      schema: {type: string, format: uuid}
+    ContactId:
+      in: path
+      name: contactId
+      required: true
+      schema: {type: string, format: uuid}
+    ColleagueId:
+      in: path
+      name: colleagueId
+      required: true
+      schema: {type: string, format: uuid}
+    EventTypeId:
+      in: path
+      name: eventTypeId
+      required: true
+      schema: {type: string, format: uuid}
+    UserId:
+      in: path
+      name: userId
+      required: true
+      schema: {type: string, format: uuid}
+    IntakeRequestId:
+      in: path
+      name: intakeRequestId
+      required: true
+      schema: {type: string, format: uuid}
+    EventId:
+      in: path
+      name: eventId
+      required: true
+      schema: {type: string, format: uuid}
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: {type: string, format: uuid}
+    CsrfToken:
+      in: header
+      name: X-CSRF-Token
+      required: true
+      schema: {type: string}
+    ExpectedVersion:
+      in: header
+      name: If-Match-Version
+      required: true
+      schema: {type: integer, minimum: 1}
+
+  schemas:
+    RecordState:
+      type: string
+      enum: [DRAFT, INCOMPLETE, ACTIVE, INACTIVE, ARCHIVED]
+
+    EventLifecycleStatus:
+      type: string
+      enum: [INQUIRY, TENTATIVE, CONFIRMED, COMPLETED, CANCELLED]
+
+    ClientConfirmationStatus:
+      type: string
+      enum: [UNKNOWN, PENDING, CONFIRMED, NEEDS_FOLLOW_UP, CANCELLED_BY_CLIENT]
+
+    AssignmentStatus:
+      type: string
+      enum: [PENDING, CONFIRMED, NEEDS_CLARIFICATION, UNAVAILABLE, COMPLETED]
+
+    AssistantCoverageStatus:
+      type: string
+      enum: [NOT_REQUIRED, UNASSIGNED, PENDING, CONFIRMED, AT_RISK]
+
+    EventReadinessStatus:
+      type: string
+      enum: [NOT_EVALUATED, INCOMPLETE, AT_RISK, READY]
+
+    TaskStatus:
+      type: string
+      enum: [OPEN, IN_PROGRESS, WAITING, DONE, CANCELLED]
+
+    OperationalConflictStatus:
+      type: string
+      enum: [OPEN, ACKNOWLEDGED, RESOLVED, DISMISSED]
+
+    RecurrenceMode:
+      type: string
+      enum:
+        - NONE
+        - GREGORIAN_MONTHLY_DAY
+        - GREGORIAN_ANNUAL_DATE
+        - CUSTOM_INTERVAL
+        - PANCHANGAM_AMAVASYA
+        - PANCHANGAM_NAKSHATRA
+        - PANCHANGAM_TITHI
+
+    ClientInput:
+      type: object
+      required: [client, contacts]
+      properties:
+        client: {$ref: "#/components/schemas/ClientFields"}
+        contacts:
+          type: array
+          minItems: 1
+          items: {$ref: "#/components/schemas/ContactInput"}
+
+    ClientFields:
+      type: object
+      properties:
+        displayName: {type: string}
+        familyName: {type: string}
+        preferredLanguage: {type: string}
+        preferredContactMethod: {type: string}
+        addressLine: {type: string}
+        locality: {type: string}
+        city: {type: string}
+        postalCode: {type: string}
+        mapsUrl: {type: string, format: uri}
+        generalNotes: {type: string}
+        recordState: {$ref: "#/components/schemas/RecordState"}
+      required: [recordState]
+
+    ClientPatch:
+      allOf:
+        - $ref: "#/components/schemas/ClientFields"
+
+    ContactInput:
+      type: object
+      required: [contactType, contactValue, isPrimary, whatsAppEnabled]
+      properties:
+        contactType: {type: string, enum: [PHONE, EMAIL]}
+        label: {type: string}
+        contactValue: {type: string}
+        isPrimary: {type: boolean}
+        whatsAppEnabled: {type: boolean}
+
+    ContactPatch:
+      allOf:
+        - $ref: "#/components/schemas/ContactInput"
+
+    ImportantDateInput:
+      type: object
+      required: [label, dateMode, gregorianMonth, gregorianDay]
+      properties:
+        label: {type: string}
+        dateMode: {type: string, enum: [GREGORIAN_ANNUAL]}
+        gregorianMonth: {type: integer, minimum: 1, maximum: 12}
+        gregorianDay: {type: integer, minimum: 1, maximum: 31}
+        linkedEventSeriesId: {type: [string, "null"], format: uuid}
+        notes: {type: string}
+
+    ColleagueInput:
+      type: object
+      required: [displayName, recordState]
+      properties:
+        displayName: {type: string}
+        roleDescription: {type: string}
+        seniority: {type: string}
+        area: {type: string}
+        notes: {type: string}
+        recordState: {$ref: "#/components/schemas/RecordState"}
+
+    ColleaguePatch:
+      allOf:
+        - $ref: "#/components/schemas/ColleagueInput"
+
+    EventTypeInput:
+      type: object
+      required: [name, recordState]
+      properties:
+        name: {type: string}
+        defaultDurationMinutes: {type: integer, minimum: 1}
+        defaultPreparationNote: {type: string}
+        defaultRequirements: {type: string}
+        recordState: {$ref: "#/components/schemas/RecordState"}
+        sortOrder: {type: integer}
+
+    EventTypePatch:
+      allOf:
+        - $ref: "#/components/schemas/EventTypeInput"
+
+    UserAccessInput:
+      type: object
+      required: [googleSubject, email, displayName, role, active]
+      properties:
+        googleSubject: {type: string}
+        email: {type: string, format: email}
+        displayName: {type: string}
+        role: {type: string, enum: [ADMIN, ASSISTANT]}
+        colleagueId: {type: [string, "null"], format: uuid}
+        active: {type: boolean}
+
+    UserAccessPatch:
+      allOf:
+        - $ref: "#/components/schemas/UserAccessInput"
+
+    AssignmentInput:
+      type: object
+      required: [eventId, colleagueId, assignedRole, assignmentStatus]
+      properties:
+        eventId: {type: string, format: uuid}
+        colleagueId: {type: string, format: uuid}
+        assignedRole: {type: string}
+        assignmentStatus: {$ref: "#/components/schemas/AssignmentStatus"}
+        assistantNote: {type: string}
+
+    TaskPatch:
+      allOf:
+        - $ref: "#/components/schemas/TaskInput"
+
+    IntakeImportInput:
+      type: object
+      required: [sourceId]
+      properties:
+        sourceId: {type: string}
+        apply: {type: boolean, default: false}
+
+    IntakeReviewInput:
+      type: object
+      required: [action]
+      properties:
+        action: {type: string, enum: [REVIEW, REJECT, PROMOTE]}
+        mappedFields: {type: object, additionalProperties: true}
+
+    EventInput:
+      type: object
+      required: [clientId, title, startDateTimeUtc, timezone, lifecycleStatus]
+      properties:
+        clientId: {type: string, format: uuid}
+        eventTypeId: {type: [string, "null"], format: uuid}
+        title: {type: string}
+        startDateTimeUtc: {type: string, format: date-time}
+        endDateTimeUtc: {type: [string, "null"], format: date-time}
+        timezone: {type: string}
+        location: {type: [string, "null"]}
+        locationPending: {type: boolean, default: false}
+        mapsUrl: {type: [string, "null"], format: uri}
+        lifecycleStatus: {$ref: "#/components/schemas/EventLifecycleStatus"}
+        clientConfirmationStatus: {$ref: "#/components/schemas/ClientConfirmationStatus"}
+        requirements: {type: string}
+        assistantVisibleNotes: {type: string}
+        internalNotes: {type: string}
+        calendarProjectionRequired: {type: boolean}
+
+    EventPatch:
+      type: object
+      properties:
+        title: {type: string}
+        startDateTimeUtc: {type: string, format: date-time}
+        endDateTimeUtc: {type: string, format: date-time}
+        location: {type: string}
+        locationPending: {type: boolean}
+        mapsUrl: {type: string, format: uri}
+        lifecycleStatus: {$ref: "#/components/schemas/EventLifecycleStatus"}
+        clientConfirmationStatus: {$ref: "#/components/schemas/ClientConfirmationStatus"}
+        requirements: {type: string}
+        assistantVisibleNotes: {type: string}
+        internalNotes: {type: string}
+        calendarProjectionRequired: {type: boolean}
+
+    TaskInput:
+      type: object
+      required: [relatedEntityType, title, taskStatus, isBlocking]
+      properties:
+        relatedEntityType:
+          type: string
+          enum: [EVENT, CLIENT, ASSIGNMENT, INTAKE, NONE]
+        relatedEntityId: {type: [string, "null"], format: uuid}
+        title: {type: string}
+        dueAtUtc: {type: [string, "null"], format: date-time}
+        timezone: {type: [string, "null"]}
+        assignedUserId: {type: [string, "null"], format: uuid}
+        taskStatus: {$ref: "#/components/schemas/TaskStatus"}
+        isBlocking: {type: boolean}
+        waitingOn: {type: [string, "null"]}
+        note: {type: [string, "null"]}
+
+    OutreachLaunch:
+      type: object
+      required: [entityType, entityId, channel]
+      properties:
+        entityType: {type: string, enum: [EVENT, CLIENT, ASSIGNMENT]}
+        entityId: {type: string, format: uuid}
+        channel: {type: string, enum: [WHATSAPP, PHONE, EMAIL]}
+        context: {type: object, additionalProperties: true}
+
+    EventSeriesInput:
+      type: object
+      required: [clientId, title, recurrenceMode, startDate, defaultStartTime]
+      properties:
+        clientId: {type: string, format: uuid}
+        eventTypeId: {type: [string, "null"], format: uuid}
+        title: {type: string}
+        recurrenceMode: {$ref: "#/components/schemas/RecurrenceMode"}
+        recurrenceConfig:
+          type: object
+          additionalProperties: true
+        startDate: {type: string, format: date}
+        endDate: {type: [string, "null"], format: date}
+        defaultStartTime: {type: string}

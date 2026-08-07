@@ -1,0 +1,96 @@
+# API Contract
+
+The machine-readable baseline is `contracts/openapi.yaml`. Base path: `/api/v1`.
+
+## Session/authentication
+
+- `/auth/exchange` accepts a Google credential, verifies it, maps Google `sub` to an active `Users` row, and establishes a Secure HttpOnly application session.
+- `/auth/me` returns current application identity/role.
+- `/auth/logout` invalidates the session.
+- State-changing requests require CSRF token and Origin validation.
+
+## Mutation protocol
+
+All authoritative mutations require `Idempotency-Key`. Updates/deletes additionally require expected record version (for example `If-Match-Version`). Accepted mutations return canonical server records and create audit/sync evidence.
+
+## Error vocabulary
+
+```text
+AUTH_REQUIRED
+FORBIDDEN
+VALIDATION_ERROR
+VERSION_CONFLICT
+IDEMPOTENCY_MISMATCH
+CURSOR_RESET_REQUIRED
+RECURRENCE_RECONCILIATION_REQUIRED
+PANCHANGAM_SOURCE_INVALID
+NOT_FOUND
+RATE_LIMITED
+```
+
+Operational schedule/coverage warnings are domain records and are **not** HTTP/version conflicts.
+
+## Bootstrap
+
+`GET /bootstrap` returns an authorized initial dataset: bounded event summaries, related assignments, referenced client summaries, event types, relevant colleagues, open tasks, operational risk summaries, relevant series health, current cursor, schema version and dataset generation. Sensitive details hydrate separately/on demand.
+
+## Client creation
+
+`POST /clients` accepts a `{client, contacts}` envelope. The service requires a
+non-empty `displayName` or `familyName`, `recordState`, and at least one usable
+`PHONE` contact. Phone normalization and primary-contact uniqueness are
+server-side rules; they are not delegated to a flat OpenAPI field requirement.
+
+## Delta
+
+`GET /sync?cursor=<n>&limit=<n>` returns role-filtered `UPSERT`, `DELETE`, `REVOKE`, or `RESET` changes. Cursor older than `MinimumValidCursor` returns `CURSOR_RESET_REQUIRED`.
+
+## Detail hydration
+
+Summary records carry Version and, when useful, DetailVersion. Detail endpoints should support ETag/If-None-Match.
+
+## Event writes
+
+Create/update returns authoritative Event plus recalculated assistant coverage/readiness, visible affected operational warnings, and projection/sync metadata. Material change behavior is defined in the domain document.
+
+## Assignment writes
+
+An assistant may modify only their own AssignmentStatus and AssistantNote. Server recalculates coverage, readiness and affected operational risks.
+
+## Tasks
+
+Target uses `relatedEntityType` + optional `relatedEntityId` with EVENT / CLIENT / ASSIGNMENT / INTAKE / NONE.
+
+## Operational risks
+
+Admin may list, recalculate, acknowledge, resolve and dismiss `DetectedConflicts`. Recalculation is idempotent by deterministic logical fingerprint.
+
+## Outreach
+
+`POST /outreach` records a WhatsApp/phone/email **launch**. It does not mean delivered, answered or contacted.
+
+## Panchangam import
+
+Admin-only preview/apply flow:
+1. batch read maintained source;
+2. map expected headers;
+3. normalize canonical vocabulary;
+4. validate dates/duplicates/ambiguity;
+5. preview summary;
+6. explicit apply;
+7. update source version/freshness;
+8. recalculate Series Health.
+
+No browser-direct source access.
+
+## Recurrence generation
+
+`POST /event-series/{id}/generate` generates only missing occurrences, preserves overrides, is retry-safe, and returns generation/Series Health summary. Material rule changes may return `409 RECURRENCE_RECONCILIATION_REQUIRED` with a keep/preserve/obsolete/create preview; destructive reconciliation requires explicit admin confirmation.
+
+## Forms intake
+
+Raw Form responses never directly create authoritative entities. Promotion is admin-only, validated, duplicate-aware, idempotent, audited and synchronization-aware.
+
+## Retry
+
+Clients may auto-retry network, 429 and transient 5xx using bounded exponential backoff+jitter. Do not auto-retry auth, validation, idempotency mismatch, VERSION_CONFLICT, or recurrence reconciliation requirements.

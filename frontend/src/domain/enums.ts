@@ -1,0 +1,22 @@
+import contractEnums from "../../../contracts/enums.json";
+
+export const ROLES = contractEnums.roles;
+export type Role = (typeof ROLES)[number];
+export const RECORD_STATES = contractEnums.recordStates;
+export const LIFECYCLE_STATUSES = contractEnums.eventLifecycleStatuses;
+export type LifecycleStatus = (typeof LIFECYCLE_STATUSES)[number];
+export const CLIENT_CONFIRMATION_STATUSES = contractEnums.clientConfirmationStatuses;
+export const ASSIGNMENT_STATUSES = contractEnums.assignmentStatuses;
+export const COVERAGE_STATUSES = contractEnums.assistantCoverageStatuses;
+export const READINESS_STATUSES = contractEnums.eventReadinessStatuses;
+export type ReadinessStatus = (typeof READINESS_STATUSES)[number];
+export const TASK_STATUSES = contractEnums.taskStatuses;
+export const RECURRENCE_MODES = contractEnums.recurrenceModes;
+export const SYNC_OPERATIONS = contractEnums.syncOperations;
+export const CALENDAR_SYNC_STATUSES = contractEnums.calendarSyncStatuses;
+export const OUTREACH_CHANNELS = contractEnums.outreachChannels;
+
+export interface EventSummary {
+  id: string; time: string; title: string; client: string; location: string;
+  lifecycleStatus: LifecycleStatus; readinessStatus: ReadinessStatus; reason?: string;
+}

@@ -1,0 +1,139 @@
+{
+  "roles": [
+    "ADMIN",
+    "ASSISTANT"
+  ],
+  "recordStates": [
+    "DRAFT",
+    "INCOMPLETE",
+    "ACTIVE",
+    "INACTIVE",
+    "ARCHIVED"
+  ],
+  "eventLifecycleStatuses": [
+    "INQUIRY",
+    "TENTATIVE",
+    "CONFIRMED",
+    "COMPLETED",
+    "CANCELLED"
+  ],
+  "clientConfirmationStatuses": [
+    "UNKNOWN",
+    "PENDING",
+    "CONFIRMED",
+    "NEEDS_FOLLOW_UP",
+    "CANCELLED_BY_CLIENT"
+  ],
+  "assignmentStatuses": [
+    "PENDING",
+    "CONFIRMED",
+    "NEEDS_CLARIFICATION",
+    "UNAVAILABLE",
+    "COMPLETED"
+  ],
+  "assistantCoverageStatuses": [
+    "NOT_REQUIRED",
+    "UNASSIGNED",
+    "PENDING",
+    "CONFIRMED",
+    "AT_RISK"
+  ],
+  "eventReadinessStatuses": [
+    "NOT_EVALUATED",
+    "INCOMPLETE",
+    "AT_RISK",
+    "READY"
+  ],
+  "taskStatuses": [
+    "OPEN",
+    "IN_PROGRESS",
+    "WAITING",
+    "DONE",
+    "CANCELLED"
+  ],
+  "taskRelatedEntityTypes": [
+    "EVENT",
+    "CLIENT",
+    "ASSIGNMENT",
+    "INTAKE",
+    "NONE"
+  ],
+  "operationalConflictTypes": [
+    "ASSIGNMENT_OVERLAP",
+    "LEAD_OVERLAP",
+    "TIME_BUFFER",
+    "COVERAGE_GAP"
+  ],
+  "operationalConflictSeverities": [
+    "INFO",
+    "WARNING",
+    "CRITICAL"
+  ],
+  "operationalConflictStatuses": [
+    "OPEN",
+    "ACKNOWLEDGED",
+    "RESOLVED",
+    "DISMISSED"
+  ],
+  "seriesHealthStatuses": [
+    "NOT_EVALUATED",
+    "HEALTHY",
+    "WARNING",
+    "ERROR"
+  ],
+  "recurrenceModes": [
+    "NONE",
+    "GREGORIAN_MONTHLY_DAY",
+    "GREGORIAN_ANNUAL_DATE",
+    "CUSTOM_INTERVAL",
+    "PANCHANGAM_AMAVASYA",
+    "PANCHANGAM_NAKSHATRA",
+    "PANCHANGAM_TITHI"
+  ],
+  "occurrenceSources": [
+    "MANUAL",
+    "SERIES_GENERATED"
+  ],
+  "outreachChannels": [
+    "WHATSAPP",
+    "PHONE",
+    "EMAIL"
+  ],
+  "syncOperations": [
+    "UPSERT",
+    "DELETE",
+    "REVOKE",
+    "RESET"
+  ],
+  "calendarSyncStatuses": [
+    "NOT_REQUIRED",
+    "PENDING",
+    "SYNCED",
+    "RETRY",
+    "FAILED"
+  ],
+  "calendarQueueOperations": [
+    "CREATE",
+    "UPDATE",
+    "DELETE"
+  ],
+  "contactTypes": [
+    "PHONE",
+    "EMAIL"
+  ],
+  "intakeStatuses": [
+    "NEW",
+    "IN_REVIEW",
+    "PROMOTED",
+    "REJECTED"
+  ],
+  "intakeRequestTypes": [
+    "NEW_CLIENT",
+    "NEW_EVENT",
+    "UPDATE_REQUEST"
+  ],
+  "pakshaValues": [
+    "SHUKLA",
+    "KRISHNA"
+  ]
+}

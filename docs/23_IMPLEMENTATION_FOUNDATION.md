@@ -1,0 +1,32 @@
+# Implementation Foundation — Phase 0A / Phase 1
+
+This document records the greenfield foundation delivered after the handoff audit.
+
+`CHECKSUMS.sha256` remains the immutable checksum snapshot for the original
+handoff package. It is not a CI gate after implementation files and normative
+contract closure changes are added.
+
+## Phase 0A complete locally
+
+- repository structure and CI scaffolding;
+- contract and sheet-schema validation without Google credentials;
+- FastAPI liveness/readiness surface;
+- frontend route shell;
+- Dexie schema and account/dataset-partitioned database identity;
+- fictional IndexedDB fixture rendering proof.
+
+## Phase 0B not yet verified
+
+These require external setup and are intentionally not mocked as proven:
+
+```text
+python scripts/smoke_google_identity.py
+python scripts/smoke_google_sheets.py
+python scripts/smoke_google_calendar.py
+```
+
+Required setup: Google OAuth client ID, Cloud Run service, Secret Manager session secret, dedicated service account, test operational workbook, test Calendar, app/api custom subdomains, GitHub Pages repository settings, and GitHub Actions secrets.
+
+## Client creation contract
+
+Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.

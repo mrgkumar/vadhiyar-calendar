@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Vadhiyar Calendar — Command Center UX Mock</title>
+<style>
+:root{
+  --bg:#f3f6fa;
+  --surface:#ffffff;
+  --surface-soft:#f7f9fc;
+  --surface-blue:#eef4fb;
+  --text:#1f2937;
+  --muted:#6b7280;
+  --border:#dbe3ec;
+  --blue:#2f65a7;
+  --blue-dark:#234d81;
+  --blue-soft:#eaf2fb;
+  --green:#2f7a55;
+  --green-soft:#eaf6ef;
+  --amber:#9a6a24;
+  --amber-soft:#fbf3e5;
+  --red:#a94646;
+  --red-soft:#faecec;
+  --violet:#6f5b9d;
+  --violet-soft:#f0edf8;
+  --slate:#586779;
+  --shadow:0 12px 34px rgba(31,41,55,.08);
+  --radius:16px;
+  --nav-h:72px;
+  --font: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0;
+  font-family:var(--font);
+  color:var(--text);
+  background:
+    linear-gradient(180deg, rgba(47,101,167,.05), transparent 260px),
+    var(--bg);
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(47,101,167,.22);outline-offset:2px}
+.app{
+  width:min(100%,520px);
+  min-height:100vh;
+  margin:0 auto;
+  background:var(--surface);
+  position:relative;
+  border-left:1px solid rgba(47,101,167,.06);
+  border-right:1px solid rgba(47,101,167,.06);
+}
+.topbar{
+  position:sticky;top:0;z-index:30;
+  background:rgba(255,255,255,.96);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:12px 14px;
+}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+  width:36px;height:36px;border-radius:11px;
+  display:grid;place-items:center;
+  background:var(--blue);color:#fff;font-size:18px;font-weight:800;
+}
+.brand-title{font-weight:800;line-height:1.1}
+.brand-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.role-switch{
+  display:flex;align-items:center;gap:3px;
+  padding:3px;background:var(--surface-soft);
+  border:1px solid var(--border);border-radius:999px;
+}
+.role-btn{
+  border:0;background:transparent;color:var(--muted);
+  border-radius:999px;padding:7px 9px;font-size:12px;font-weight:800;
+}
+.role-btn.active{background:var(--blue);color:white}
+.main{padding:14px 12px calc(var(--nav-h) + 28px)}
+.screen{display:none}.screen.active{display:block}
+h1,h2,h3,p{margin-top:0}
+.header-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.page-title{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0 0 3px}
+.page-sub{font-size:13px;color:var(--muted);margin:0}
+.section{
+  margin-top:18px;
+}
+.section-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:0 2px 8px;
+}
+.section-title{
+  font-size:12px;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--muted);font-weight:850;
+}
+.link-btn{border:0;background:transparent;color:var(--blue);font-weight:800;font-size:13px;padding:4px}
+
+.metric-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.metric{
+  border:1px solid var(--border);
+  border-radius:14px;padding:11px;background:var(--surface);
+}
+.metric-label{font-size:12px;color:var(--muted);font-weight:700}
+.metric-value{font-size:23px;font-weight:850;margin:3px 0 1px}
+.metric-sub{font-size:12px;color:var(--muted)}
+.metric.attention{background:var(--red-soft);border-color:#f0cfcf}
+.metric.warning{background:var(--amber-soft);border-color:#ead7b4}
+
+.filter-row{display:flex;gap:7px;overflow:auto;padding-bottom:2px}
+.chip{
+  flex:0 0 auto;
+  border:1px solid var(--border);background:var(--surface);
+  color:var(--muted);border-radius:999px;padding:7px 10px;
+  font-size:12px;font-weight:800;
+}
+.chip.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.status{
+  display:inline-flex;align-items:center;gap:5px;
+  border-radius:999px;padding:4px 7px;font-size:11px;font-weight:800;white-space:nowrap;
+}
+.status.ready{background:var(--green-soft);color:var(--green)}
+.status.pending{background:var(--amber-soft);color:var(--amber)}
+.status.conflict{background:var(--red-soft);color:var(--red)}
+.status.task{background:var(--violet-soft);color:var(--violet)}
+.status.lifecycle{background:var(--blue-soft);color:var(--blue)}
+.status.neutral{background:#eef1f4;color:var(--slate)}
+
+.list{
+  border:1px solid var(--border);border-radius:15px;overflow:hidden;background:var(--surface);
+}
+.row{
+  display:grid;grid-template-columns:auto 1fr auto;
+  gap:10px;align-items:start;
+  padding:11px;
+  border-bottom:1px solid var(--border);
+}
+.row:last-child{border-bottom:0}
+.timebox{
+  min-width:52px;
+  color:var(--blue);font-weight:850;font-size:13px;
+}
+.row-title{font-size:15px;font-weight:850;line-height:1.25}
+.row-sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35}
+.row-reason{
+  margin-top:7px;padding:7px 8px;border-radius:9px;
+  font-size:12px;line-height:1.35;
+  background:var(--surface-soft);color:var(--slate);
+}
+.row-reason.attention{background:var(--red-soft);color:#7e3333}
+.row-reason.warning{background:var(--amber-soft);color:#75511d}
+.row-actions{
+  grid-column:2 / -1;
+  display:grid;grid-template-columns:1.4fr 1fr 1fr;
+  gap:6px;margin-top:1px;
+}
+.primary-action,.secondary-action,.icon-action{
+  min-height:38px;border-radius:10px;font-weight:800;font-size:12px;
+}
+.primary-action{border:0;background:var(--blue);color:#fff;padding:8px 10px}
+.secondary-action{border:1px solid var(--border);background:#fff;color:var(--text);padding:8px 9px}
+.icon-action{border:1px solid var(--border);background:#fff;color:var(--text);padding:8px}
+.attention-strip{
+  border:1px solid #e9caca;
+  border-left:4px solid var(--red);
+  background:var(--red-soft);
+  border-radius:12px;padding:10px 11px;margin-bottom:8px;
+}
+.attention-title{font-size:13px;font-weight:850}
+.attention-text{font-size:12px;color:#7c3b3b;margin-top:3px}
+.review-strip{
+  border:1px solid var(--border);
+  background:var(--surface-soft);
+  border-radius:12px;padding:10px 11px;margin-bottom:8px;
+}
+.review-title{font-size:13px;font-weight:850}
+.review-text{font-size:12px;color:var(--muted);margin-top:3px}
+.split{
+  display:grid;grid-template-columns:1fr;gap:10px;
+}
+.panel{
+  border:1px solid var(--border);border-radius:15px;background:var(--surface);padding:11px;
+}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.panel-title{font-weight:850;font-size:14px}
+.insight-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 0;border-bottom:1px solid var(--border);
+}
+.insight-row:last-child{border-bottom:0}
+.insight-label{font-size:13px}
+.insight-val{font-weight:850;font-size:13px}
+
+.search{
+  width:100%;border:1px solid var(--border);background:#fff;
+  border-radius:12px;padding:11px 12px;color:var(--text);
+}
+.client-row{
+  display:grid;grid-template-columns:auto 1fr auto;
+  gap:10px;align-items:center;padding:11px;border-bottom:1px solid var(--border);
+}
+.client-row:last-child{border-bottom:0}
+.avatar{
+  width:38px;height:38px;border-radius:11px;
+  display:grid;place-items:center;background:var(--blue-soft);color:var(--blue);
+  font-weight:900;font-size:13px;
+}
+.client-name{font-weight:850;font-size:14px}
+.client-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.chev{color:var(--muted);font-size:20px}
+
+.week-day{margin-top:12px}
+.week-label{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:6px;
+}
+.week-label strong{font-size:14px}
+.week-count{font-size:12px;color:var(--muted)}
+
+.bottom-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:min(100%,520px);height:var(--nav-h);
+  display:grid;grid-template-columns:repeat(5,1fr);
+  background:rgba(255,255,255,.97);backdrop-filter:blur(12px);
+  border-top:1px solid var(--border);z-index:35;
+  padding:6px 5px calc(6px + env(safe-area-inset-bottom));
+}
+.nav-btn{
+  border:0;background:transparent;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:11px;font-size:10px;font-weight:800;gap:2px;
+}
+.nav-btn .nav-icon{font-size:18px}
+.nav-btn.active{color:var(--blue);background:var(--blue-soft)}
+
+.fab{
+  position:fixed;z-index:40;
+  left:calc(50% + min(260px, 50vw) - 70px);
+  bottom:calc(var(--nav-h) + 14px);
+  width:54px;height:54px;border-radius:50%;border:0;
+  background:var(--blue);color:#fff;font-size:27px;box-shadow:var(--shadow);
+}
+
+.overlay{
+  display:none;position:fixed;inset:0;z-index:70;
+  background:rgba(17,24,39,.35);
+  align-items:flex-end;justify-content:center;
+}
+.overlay.open{display:flex}
+.sheet{
+  width:min(100%,520px);max-height:90vh;overflow:auto;
+  background:#fff;border-radius:22px 22px 0 0;
+  padding:12px 14px calc(18px + env(safe-area-inset-bottom));
+}
+.handle{width:40px;height:4px;background:#cfd7e0;border-radius:999px;margin:0 auto 11px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.sheet-title{font-size:19px;font-weight:850}
+.close-btn{width:34px;height:34px;border:0;border-radius:50%;background:var(--surface-soft)}
+.detail-block{padding:11px 0;border-bottom:1px solid var(--border)}
+.detail-block:last-child{border-bottom:0}
+.detail-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:850;margin-bottom:7px}
+.detail-title{font-size:20px;font-weight:850;margin-bottom:6px}
+.detail-line{font-size:13px;color:var(--slate);margin:5px 0}
+.communication-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.communication-grid button{
+  border:1px solid var(--border);background:#fff;border-radius:10px;
+  padding:9px 6px;font-size:12px;font-weight:800;
+}
+.task-line{display:flex;gap:8px;align-items:flex-start;padding:7px 0}
+.task-dot{width:9px;height:9px;border-radius:50%;background:var(--amber);margin-top:5px;flex:0 0 auto}
+.menu-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--border)}
+.menu-row:last-child{border-bottom:0}
+.menu-icon{width:36px;height:36px;border-radius:10px;background:var(--surface-soft);display:grid;place-items:center}
+.menu-title{font-size:14px;font-weight:850}
+.menu-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.toast{
+  position:fixed;z-index:100;left:50%;transform:translateX(-50%);
+  bottom:calc(var(--nav-h) + 88px);
+  background:#1f2937;color:#fff;border-radius:10px;
+  padding:9px 12px;font-size:12px;opacity:0;pointer-events:none;transition:.18s;
+}
+.toast.show{opacity:1}
+.admin-only{}.assistant-only{display:none}
+[data-role="assistant"] .admin-only{display:none!important}
+[data-role="assistant"] .assistant-only{display:block}
+[data-role="assistant"] .assistant-flex{display:flex}
+[data-role="assistant"] .assistant-grid{display:grid}
+[data-role="lead"] .assistant-only{display:none!important}
+
+@media(min-width:760px){
+  body{padding:22px 0}
+  .app{min-height:880px;border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+  .bottom-nav{bottom:22px;border-radius:0 0 24px 24px}
+  .fab{bottom:calc(22px + var(--nav-h) + 14px)}
+  .split{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" data-role="lead">
+  <header class="topbar">
+    <div class="toprow">
+      <div class="brand">
+        <div class="brand-mark">VC</div>
+        <div>
+          <div class="brand-title">Vadhiyar Calendar</div>
+          <div class="brand-sub" id="brandSub">Lead command center</div>
+        </div>
+      </div>
+      <div class="role-switch" aria-label="Role preview">
+        <button class="role-btn active" data-role-choice="lead">Lead</button>
+        <button class="role-btn" data-role-choice="assistant">Assistant</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- HOME -->
+    <section class="screen active" id="screen-home">
+      <div class="admin-only">
+        <div class="header-row">
+          <div>
+            <h1 class="page-title">Command Center</h1>
+            <p class="page-sub">Friday, 7 August · 3 ceremonies today</p>
+          </div>
+          <span class="status lifecycle">Synced</span>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="metric-label">Today</div>
+            <div class="metric-value">3</div>
+            <div class="metric-sub">all scheduled</div>
+          </div>
+          <div class="metric attention">
+            <div class="metric-label">Needs attention</div>
+            <div class="metric-value">2</div>
+            <div class="metric-sub">1 confirmation · 1 conflict</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">This week</div>
+            <div class="metric-value">14</div>
+            <div class="metric-sub">ceremonies</div>
+          </div>
+          <div class="metric warning">
+            <div class="metric-label">Open tasks</div>
+            <div class="metric-value">5</div>
+            <div class="metric-sub">2 due today</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-title">Needs attention</div>
+            <button class="link-btn" data-nav="today">Review all</button>
+          </div>
+          <div class="attention-strip">
+            <div class="attention-title">Assistant confirmation missing</div>
+            <div class="attention-text">Narayan has not confirmed the 10:30 AM Upanayanam. Follow up before 9:30 AM.</div>
+          </div>
+          <div class="attention-strip">
+            <div class="attention-title">Possible assignment conflict</div>
+            <div class="attention-text">Suresh is assigned to two ceremonies with only 30 minutes travel buffer.</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div class="section-title">Next up</div>
+            <button class="link-btn" data-nav="today">Open Today</button>
+          </div>
+          <div class="list">
+            <div class="row">
+              <div class="timebox">6:30</div>
+              <div>
+                <div class="row-title">Ganapathi Homam</div>
+                <div class="row-sub">Srinivasan · Whitefield · Ramesh +1</div>
+                <div class="row-reason">Ready: client confirmed, team accepted, preparation complete.</div>
+              </div>
+              <span class="status ready">Ready</span>
+              <div class="row-actions">
+                <button class="primary-action open-detail" data-event="ganapathi">View</button>
+                <button class="secondary-action quick" data-msg="WhatsApp opened">WhatsApp</button>
+                <button class="secondary-action quick" data-msg="Calling Srinivasan">Call</button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="timebox">10:30</div>
+              <div>
+                <div class="row-title">Upanayanam</div>
+                <div class="row-sub">Krishnamurthy · Varthur · Narayan pending</div>
+                <div class="row-reason warning">Needs attention because one assigned purohit has not confirmed.</div>
+              </div>
+              <span class="status pending">Confirm</span>
+              <div class="row-actions">
+                <button class="primary-action open-detail" data-event="upanayanam">Review</button>
+                <button class="secondary-action quick" data-msg="WhatsApp follow-up opened">Follow up</button>
+                <button class="secondary-action quick" data-msg="Calling Narayan">Call</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><div class="section-title">Split focus</div></div>
+          <div class="split">
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">Admin insights</div><span class="status lifecycle">Week</span></div>
+              <div class="insight-row"><span class="insight-label">Unconfirmed ceremonies</span><span class="insight-val">2</span></div>
+              <div class="insight-row"><span class="insight-label">Assignment conflicts</span><span class="insight-val">1</span></div>
+              <div class="insight-row"><span class="insight-label">Clients needing follow-up</span><span class="insight-val">3</span></div>
+              <div class="insight-row"><span class="insight-label">Open preparation tasks</span><span class="insight-val">5</span></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><div class="panel-title">Review queue</div><span class="status task">4 items</span></div>
+              <div class="review-strip">
+                <div class="review-title">Confirm Sunday assignment</div>
+                <div class="review-text">Two purohits available; choose one.</div>
+              </div>
+              <div class="review-strip">
+                <div class="review-title">Call new client</div>
+                <div class="review-text">Location details incomplete.</div>
+              </div>
+              <button class="primary-action" style="width:100%">Open review queue</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="assistant-only">
+        <div class="header-row">
+          <div>
+            <h1 class="page-title">My Ceremonies</h1>
+            <p class="page-sub">Assigned work first · Friday, 7 August</p>
+          </div>
+          <span class="status lifecycle">2 today</span>
+        </div>
+        <div class="list">
+          <div class="row">
+            <div class="timebox">6:30</div>
+            <div>
+              <div class="row-title">Ganapathi Homam</div>
+              <div class="row-sub">Lead: Ganesh · Whitefield</div>
+              <div class="row-reason">You are confirmed. Arrive by 6:15 AM.</div>
+            </div>
+            <span class="status ready">Accepted</span>
+            <div class="row-actions">
+              <button class="primary-action open-detail" data-event="ganapathi">View</button>
+              <button class="secondary-action quick" data-msg="Map opened">Map</button>
+              <button class="secondary-action quick" data-msg="Calling lead">Call lead</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="timebox">17:45</div>
+            <div>
+              <div class="row-title">Satyanarayana Puja</div>
+              <div class="row-sub">Lead: Ganesh · Sarjapur Road</div>
+              <div class="row-reason warning">Confirmation required by 2:00 PM.</div>
+            </div>
+            <span class="status pending">Pending</span>
+            <div class="row-actions">
+              <button class="primary-action quick" data-msg="Assignment accepted">Accept</button>
+              <button class="secondary-action open-detail" data-event="satyanarayana">View</button>
+              <button class="secondary-action quick" data-msg="Calling lead">Call lead</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TODAY -->
+    <section class="screen" id="screen-today">
+      <div class="header-row">
+        <div>
+          <h1 class="page-title">Today</h1>
+          <p class="page-sub">Compact field mode · 3 ceremonies</p>
+        </div>
+        <span class="status neutral">Aug 7</span>
+      </div>
+      <div class="filter-row">
+        <button class="chip active today-filter" data-filter="all">All</button>
+        <button class="chip today-filter" data-filter="attention">Needs attention</button>
+        <button class="chip today-filter" data-filter="ready">Ready</button>
+        <button class="chip today-filter" data-filter="pending">Pending</button>
+      </div>
+
+      <div class="section" style="margin-top:12px">
+        <div class="list" id="todayList">
+          <div class="row today-row" data-state="ready">
+            <div class="timebox">6:30</div>
+            <div>
+              <div class="row-title">Ganapathi Homam</div>
+              <div class="row-sub">Srinivasan · Whitefield · Ramesh +1</div>
+              <div class="row-reason">Ready: client + team confirmed, no open tasks.</div>
+            </div>
+            <span class="status ready">Ready</span>
+            <div class="row-actions">
+              <button class="primary-action open-detail" data-event="ganapathi">View</button>
+              <button class="secondary-action quick" data-msg="Map opened">Map</button>
+              <button class="secondary-action quick" data-msg="WhatsApp opened">WhatsApp</button>
+            </div>
+          </div>
+
+          <div class="row today-row" data-state="attention pending">
+            <div class="timebox">10:30</div>
+            <div>
+              <div class="row-title">Upanayanam</div>
+              <div class="row-sub">Krishnamurthy · Varthur · Narayan pending</div>
+              <div class="row-reason warning">Needs attention: Narayan has not accepted the assignment.</div>
+            </div>
+            <span class="status pending">Confirm</span>
+            <div class="row-actions">
+              <button class="primary-action open-detail" data-event="upanayanam">Review</button>
+              <button class="secondary-action quick" data-msg="Follow-up WhatsApp opened">Follow up</button>
+              <button class="secondary-action quick" data-msg="Calling Narayan">Call</button>
+            </div>
+          </div>
+
+          <div class="row today-row" data-state="attention">
+            <div class="timebox">17:45</div>
+            <div>
+              <div class="row-title">Satyanarayana Puja</div>
+              <div class="row-sub">Raghavan · Sarjapur Road · Suresh, Narayan</div>
+              <div class="row-reason attention">Conflict risk: Suresh has another ceremony ending at 5:10 PM, 11 km away.</div>
+            </div>
+            <span class="status conflict">Conflict</span>
+            <div class="row-actions">
+              <button class="primary-action open-detail" data-event="satyanarayana">Resolve</button>
+              <button class="secondary-action quick" data-msg="Calling Suresh">Call</button>
+              <button class="secondary-action quick" data-msg="Map comparison opened">Map</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- THIS WEEK -->
+    <section class="screen" id="screen-week">
+      <div class="header-row">
+        <div>
+          <h1 class="page-title">This Week</h1>
+          <p class="page-sub">Compact field mode · 14 ceremonies</p>
+        </div>
+        <span class="status lifecycle">Aug 3–9</span>
+      </div>
+      <div class="filter-row">
+        <button class="chip active week-filter" data-week="all">All</button>
+        <button class="chip week-filter" data-week="attention">Needs attention</button>
+        <button class="chip week-filter" data-week="mine">Assigned to me</button>
+      </div>
+
+      <div class="week-day">
+        <div class="week-label"><strong>Friday · Today</strong><span class="week-count">3 ceremonies</span></div>
+        <div class="list">
+          <div class="row">
+            <div class="timebox">6:30</div>
+            <div><div class="row-title">Ganapathi Homam</div><div class="row-sub">Whitefield · Ready</div></div>
+            <span class="status ready">Ready</span>
+            <div class="row-actions">
+              <button class="primary-action open-detail" data-event="ganapathi">View</button>
+              <button class="secondary-action quick" data-msg="Map opened">Map</button>
+              <button class="secondary-action quick" data-msg="WhatsApp opened">WhatsApp</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="timebox">10:30</div>
+            <div><div class="row-title">Upanayanam</div><div class="row-sub">Varthur · 1 confirmation missing</div></div>
+            <span class="status pending">Confirm</span>
+            <div class="row-actions">
+              <button class="primary-action open-detail" data-event="upanayanam">Review</button>
+              <button class="secondary-action quick" data-msg="Follow-up opened">Follow up</button>
+              <button class="secondary-action quick" data-msg="Calling Narayan">Call</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="week-day">
+        <div class="week-label"><strong>Saturday · 8 Aug</strong><span class="week-count">2 ceremonies</span></div>
+        <div class="list">
+          <div class="row">
+            <div class="timebox">7:00</div>
+            <div><div class="row-title">Ayushya Homam</div><div class="row-sub">HSR Layout · team complete</div></div>
+            <span class="status ready">Ready</span>
+            <div class="row-actions">
+              <button class="primary-action open-detail" data-event="ayushya">View</button>
+              <button class="secondary-action quick" data-msg="Map opened">Map</button>
+              <button class="secondary-action quick" data-msg="Calling client">Call</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="timebox">16:00</div>
+            <div><div class="row-title">Gruhapravesham</div><div class="row-sub">Bellandur · checklist incomplete</div></div>
+            <span class="status task">2 tasks</span>
+            <div class="row-actions">
+              <button class="primary-action open-detail" data-event="gruhapravesham">Review</button>
+              <button class="secondary-action quick" data-msg="WhatsApp opened">WhatsApp</button>
+              <button class="secondary-action quick" data-msg="Calling client">Call</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="week-day">
+        <div class="week-label"><strong>Sunday · 9 Aug</strong><span class="week-count">3 ceremonies</span></div>
+        <div class="list">
+          <div class="row">
+            <div class="timebox">8:00</div>
+            <div><div class="row-title">Shraddham</div><div class="row-sub">Indiranagar · assignment conflict</div></div>
+            <span class="status conflict">Conflict</span>
+            <div class="row-actions">
+              <button class="primary-action open-detail" data-event="shraddham">Resolve</button>
+              <button class="secondary-action quick" data-msg="Calling assigned purohit">Call</button>
+              <button class="secondary-action quick" data-msg="Map opened">Map</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section class="screen" id="screen-clients">
+      <div class="header-row">
+        <div>
+          <h1 class="page-title">Clients</h1>
+          <p class="page-sub">Contact, history and follow-up</p>
+        </div>
+        <span class="status neutral">128</span>
+      </div>
+      <input class="search" id="clientSearch" placeholder="Search clients">
+      <div class="section">
+        <div class="list" id="clientList">
+          <button class="client-row open-client" data-name="Raghavan" data-area="Varthur">
+            <div class="avatar">R</div>
+            <div><div class="client-name">Raghavan</div><div class="client-sub">Varthur · next: 12 Aug · 4 past ceremonies</div></div>
+            <div class="chev">›</div>
+          </button>
+          <button class="client-row open-client" data-name="Srinivasan" data-area="Whitefield">
+            <div class="avatar">S</div>
+            <div><div class="client-name">Srinivasan</div><div class="client-sub">Whitefield · ceremony today · 6 past ceremonies</div></div>
+            <div class="chev">›</div>
+          </button>
+          <button class="client-row open-client" data-name="Krishnamurthy" data-area="Varthur">
+            <div class="avatar">K</div>
+            <div><div class="client-name">Krishnamurthy</div><div class="client-sub">Varthur · needs follow-up · 2 past ceremonies</div></div>
+            <div class="chev">›</div>
+          </button>
+          <button class="client-row open-client" data-name="Subramaniam" data-area="HSR Layout">
+            <div class="avatar">S</div>
+            <div><div class="client-name">Subramaniam</div><div class="client-sub">HSR Layout · next: 8 Aug · 5 past ceremonies</div></div>
+            <div class="chev">›</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MORE -->
+    <section class="screen" id="screen-more">
+      <div class="header-row">
+        <div>
+          <h1 class="page-title">More</h1>
+          <p class="page-sub">Administration and settings</p>
+        </div>
+      </div>
+      <div class="list">
+        <div class="menu-row"><div class="menu-icon">👥</div><div><div class="menu-title">Purohits & assignments</div><div class="menu-sub">Availability, confirmations and load</div></div><div class="chev">›</div></div>
+        <div class="menu-row"><div class="menu-icon">🕉️</div><div><div class="menu-title">Ceremony templates</div><div class="menu-sub">Defaults, durations and preparation lists</div></div><div class="chev">›</div></div>
+        <div class="menu-row"><div class="menu-icon">✅</div><div><div class="menu-title">Tasks & follow-ups</div><div class="menu-sub">Open, due and completed items</div></div><div class="chev">›</div></div>
+        <div class="menu-row"><div class="menu-icon">🔄</div><div><div class="menu-title">Sync & offline data</div><div class="menu-sub">Synced just now · 0 pending changes</div></div><div class="chev">›</div></div>
+        <div class="menu-row"><div class="menu-icon">⚙️</div><div><div class="menu-title">Settings</div><div class="menu-sub">Defaults, communication and display</div></div><div class="chev">›</div></div>
+      </div>
+    </section>
+
+  </main>
+
+  <button class="fab" id="fab" aria-label="Create">＋</button>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-screen="home"><span class="nav-icon">⌂</span><span>Home</span></button>
+    <button class="nav-btn" data-screen="today"><span class="nav-icon">●</span><span>Today</span></button>
+    <button class="nav-btn" data-screen="week"><span class="nav-icon">▦</span><span>This Week</span></button>
+    <button class="nav-btn" data-screen="clients"><span class="nav-icon">👤</span><span>Clients</span></button>
+    <button class="nav-btn" data-screen="more"><span class="nav-icon">☰</span><span>More</span></button>
+  </nav>
+</div>
+
+<!-- Detail -->
+<div class="overlay" id="detailOverlay">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">Ceremony details</div>
+      <button class="close-btn close-overlay">✕</button>
+    </div>
+
+    <div class="detail-block">
+      <span class="status ready" id="detailStatus">Ready</span>
+      <div class="detail-title" id="detailTitle" style="margin-top:9px">Ganapathi Homam</div>
+      <div class="detail-line" id="detailTime">6:30 AM · Friday, 7 August</div>
+      <div class="detail-line" id="detailClient">Srinivasan · Whitefield</div>
+    </div>
+
+    <div class="detail-block">
+      <div class="detail-label">Why this state?</div>
+      <div class="row-reason" id="detailReason">Client confirmed, assigned team accepted, no open preparation tasks.</div>
+    </div>
+
+    <div class="detail-block">
+      <div class="detail-label">Lifecycle & readiness</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="status lifecycle">Confirmed</span>
+        <span class="status ready">Ready</span>
+        <span class="status ready">Client confirmed</span>
+        <span class="status pending" id="assignmentBadge">Assignments checked</span>
+      </div>
+    </div>
+
+    <div class="detail-block">
+      <div class="detail-label">Communication hub</div>
+      <div class="communication-grid">
+        <button class="quick" data-msg="WhatsApp opened">WhatsApp</button>
+        <button class="quick" data-msg="Calling client">Call</button>
+        <button class="quick" data-msg="Email draft opened">Email</button>
+        <button class="quick" data-msg="Map opened">Map</button>
+        <button class="quick" data-msg="Details copied">Copy</button>
+        <button class="quick" data-msg="Share options opened">Share</button>
+      </div>
+    </div>
+
+    <div class="detail-block">
+      <div class="detail-label">Follow-up & tasks</div>
+      <div class="task-line"><span class="task-dot"></span><div><strong>Confirm samagri</strong><div class="row-sub">Due before 5:00 PM</div></div></div>
+      <div class="task-line"><span class="task-dot" style="background:var(--green)"></span><div><strong>Client reminder sent</strong><div class="row-sub">Completed yesterday</div></div></div>
+      <button class="primary-action quick" data-msg="Follow-up task created" style="width:100%;margin-top:8px">Create follow-up</button>
+    </div>
+  </div>
+</div>
+
+<!-- Client -->
+<div class="overlay" id="clientOverlay">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">Client</div>
+      <button class="close-btn close-overlay">✕</button>
+    </div>
+    <div class="detail-block">
+      <div class="avatar" id="clientAvatar" style="width:48px;height:48px">R</div>
+      <div class="detail-title" id="clientName" style="margin-top:10px">Raghavan</div>
+      <div class="detail-line" id="clientArea">Varthur</div>
+    </div>
+    <div class="detail-block">
+      <div class="detail-label">Communication</div>
+      <div class="communication-grid">
+        <button class="quick" data-msg="WhatsApp opened">WhatsApp</button>
+        <button class="quick" data-msg="Calling client">Call</button>
+        <button class="quick" data-msg="Email draft opened">Email</button>
+        <button class="quick" data-msg="Map opened">Map</button>
+        <button class="quick" data-msg="Client details copied">Copy</button>
+        <button class="quick" data-msg="Share options opened">Share</button>
+      </div>
+    </div>
+    <div class="detail-block">
+      <div class="detail-label">Upcoming</div>
+      <div class="review-strip"><div class="review-title">Satyanarayana Puja · 12 Aug</div><div class="review-text">7:30 AM · Varthur</div></div>
+    </div>
+    <div class="detail-block">
+      <div class="detail-label">Recent history</div>
+      <div class="insight-row"><span class="insight-label">Ganapathi Homam</span><span class="insight-val">18 Jul</span></div>
+      <div class="insight-row"><span class="insight-label">Ayushya Homam</span><span class="insight-val">04 May</span></div>
+      <button class="primary-action quick" data-msg="Follow-up task created" style="width:100%;margin-top:10px">Create follow-up</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create -->
+<div class="overlay" id="createOverlay">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">Create</div>
+      <button class="close-btn close-overlay">✕</button>
+    </div>
+    <div class="list">
+      <button class="client-row quick" data-msg="New ceremony flow opened"><div class="avatar">＋</div><div><div class="client-name">New ceremony</div><div class="client-sub">Date, client, assignments and readiness</div></div><div class="chev">›</div></button>
+      <button class="client-row quick" data-msg="New client flow opened"><div class="avatar">👤</div><div><div class="client-name">New client</div><div class="client-sub">Contact and location details</div></div><div class="chev">›</div></button>
+      <button class="client-row quick" data-msg="New task flow opened"><div class="avatar">✓</div><div><div class="client-name">New task / follow-up</div><div class="client-sub">Attach to client or ceremony</div></div><div class="chev">›</div></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+const app = document.getElementById('app');
+const toast = document.getElementById('toast');
+const screens = [...document.querySelectorAll('.screen')];
+const navBtns = [...document.querySelectorAll('.nav-btn')];
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=>toast.classList.remove('show'),1500);
+}
+function showScreen(name){
+  screens.forEach(s=>s.classList.toggle('active',s.id==='screen-'+name));
+  navBtns.forEach(b=>b.classList.toggle('active',b.dataset.screen===name));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+navBtns.forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.screen)));
+document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.nav)));
+
+document.querySelectorAll('.role-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.role-btn').forEach(b=>b.classList.toggle('active',b===btn));
+    app.dataset.role=btn.dataset.roleChoice;
+    document.getElementById('brandSub').textContent =
+      btn.dataset.roleChoice==='lead' ? 'Lead command center' : 'Assigned ceremony view';
+    showScreen('home');
+  });
+});
+
+document.querySelectorAll('.quick').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    showToast(btn.dataset.msg||'Action selected');
+  });
+});
+
+const eventData = {
+  ganapathi:{
+    title:'Ganapathi Homam',time:'6:30 AM · Friday, 7 August',
+    client:'Srinivasan · Whitefield',status:'Ready',
+    reason:'Client confirmed, assigned team accepted, no open preparation tasks.',
+    assignment:'Assignments checked',cls:'ready'
+  },
+  upanayanam:{
+    title:'Upanayanam',time:'10:30 AM · Friday, 7 August',
+    client:'Krishnamurthy · Varthur',status:'Confirmation needed',
+    reason:'Narayan has not accepted the assignment. Follow up before 9:30 AM.',
+    assignment:'1 pending',cls:'pending'
+  },
+  satyanarayana:{
+    title:'Satyanarayana Puja',time:'5:45 PM · Friday, 7 August',
+    client:'Raghavan · Sarjapur Road',status:'Conflict risk',
+    reason:'Suresh has another ceremony ending at 5:10 PM, 11 km away.',
+    assignment:'Conflict',cls:'conflict'
+  },
+  ayushya:{
+    title:'Ayushya Homam',time:'7:00 AM · Saturday, 8 August',
+    client:'Subramaniam · HSR Layout',status:'Ready',
+    reason:'Client and team confirmed. Preparation checklist complete.',
+    assignment:'Assignments checked',cls:'ready'
+  },
+  gruhapravesham:{
+    title:'Gruhapravesham',time:'4:00 PM · Saturday, 8 August',
+    client:'Venkatesh · Bellandur',status:'Preparation tasks open',
+    reason:'Two preparation tasks remain incomplete.',
+    assignment:'Assignments checked',cls:'task'
+  },
+  shraddham:{
+    title:'Shraddham',time:'8:00 AM · Sunday, 9 August',
+    client:'Rao family · Indiranagar',status:'Assignment conflict',
+    reason:'One assigned purohit overlaps with another ceremony.',
+    assignment:'Conflict',cls:'conflict'
+  }
+};
+
+document.querySelectorAll('.open-detail').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const d=eventData[btn.dataset.event]||eventData.ganapathi;
+    document.getElementById('detailTitle').textContent=d.title;
+    document.getElementById('detailTime').textContent=d.time;
+    document.getElementById('detailClient').textContent=d.client;
+    document.getElementById('detailReason').textContent=d.reason;
+    const st=document.getElementById('detailStatus');
+    st.textContent=d.status;
+    st.className='status '+d.cls;
+    const ab=document.getElementById('assignmentBadge');
+    ab.textContent=d.assignment;
+    ab.className='status '+(d.cls==='conflict'?'conflict':d.cls==='pending'?'pending':'ready');
+    document.getElementById('detailOverlay').classList.add('open');
+  });
+});
+
+document.querySelectorAll('.open-client').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const name=btn.dataset.name, area=btn.dataset.area;
+    document.getElementById('clientName').textContent=name;
+    document.getElementById('clientArea').textContent=area+' · Client';
+    document.getElementById('clientAvatar').textContent=name[0];
+    document.getElementById('clientOverlay').classList.add('open');
+  });
+});
+
+document.querySelectorAll('.close-overlay').forEach(b=>b.addEventListener('click',()=>{
+  b.closest('.overlay').classList.remove('open');
+}));
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{
+  if(e.target===o)o.classList.remove('open');
+}));
+
+document.getElementById('fab').addEventListener('click',()=>document.getElementById('createOverlay').classList.add('open'));
+
+let todayFilter='all';
+document.querySelectorAll('.today-filter').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    todayFilter=btn.dataset.filter;
+    document.querySelectorAll('.today-filter').forEach(b=>b.classList.toggle('active',b===btn));
+    document.querySelectorAll('.today-row').forEach(row=>{
+      row.style.display = todayFilter==='all' || row.dataset.state.includes(todayFilter) ? 'grid':'none';
+    });
+  });
+});
+
+const clientSearch=document.getElementById('clientSearch');
+clientSearch.addEventListener('input',()=>{
+  const q=clientSearch.value.trim().toLowerCase();
+  document.querySelectorAll('.open-client').forEach(row=>{
+    const hay=(row.dataset.name+' '+row.dataset.area).toLowerCase();
+    row.style.display=hay.includes(q)?'grid':'none';
+  });
+});
+
+document.querySelectorAll('.week-filter').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.week-filter').forEach(b=>b.classList.toggle('active',b===btn));
+    showToast(
+      btn.dataset.week==='all'?'Showing all ceremonies':
+      btn.dataset.week==='attention'?'Showing ceremonies needing attention':
+      'Showing ceremonies assigned to you'
+    );
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+catalogVersion: 2
+normativeDocument: docs/18_REQUIREMENTS_CATALOG.md
+functionalRequirements:
+  - id: FR-001
+    status: MVP
+  - id: FR-002
+    status: MVP
+  - id: FR-003
+    status: MVP
+  - id: FR-004
+    status: MVP
+  - id: FR-005
+    status: MVP
+  - id: FR-006
+    status: MVP
+  - id: FR-007
+    status: MVP
+  - id: FR-008
+    status: MVP
+  - id: FR-009
+    status: MVP
+  - id: FR-010
+    status: MVP
+  - id: FR-011
+    status: MVP
+  - id: FR-012
+    status: MVP
+  - id: FR-013
+    status: MVP
+  - id: FR-014
+    status: MVP
+  - id: FR-015
+    status: MVP
+  - id: FR-016
+    status: MVP
+  - id: FR-017
+    status: MVP
+  - id: FR-018
+    status: MVP
+  - id: FR-019
+    status: MVP
+  - id: FR-020
+    status: MVP
+  - id: FR-021
+    status: MVP
+  - id: FR-022
+    status: MVP
+  - id: FR-023
+    status: MVP
+  - id: FR-024
+    status: MVP
+  - id: FR-025
+    status: MVP
+  - id: FR-026
+    status: MVP
+  - id: FR-027
+    status: MVP
+  - id: FR-028
+    status: MVP
+  - id: FR-029
+    status: MVP
+  - id: FR-030
+    status: MVP
+  - id: FR-031
+    status: MVP
+  - id: FR-032
+    status: MVP
+  - id: FR-033
+    status: MVP
+  - id: FR-034
+    status: MVP
+  - id: FR-035
+    status: MVP
+  - id: FR-036
+    status: MVP
+  - id: FR-037
+    status: MVP
+  - id: FR-038
+    status: MVP
+  - id: FR-039
+    status: MVP
+  - id: FR-040
+    status: MVP
+  - id: FR-041
+    status: MVP
+  - id: FR-042
+    status: MVP
+  - id: FR-043
+    status: MVP
+  - id: FR-044
+    status: MVP
+  - id: FR-045
+    status: MVP
+  - id: FR-046
+    status: MVP
+deferred:
+  - ConfigurableClientFields
+  - FullEventTemplateEngine
+  - ReusableRichChecklists
+  - NumericReadinessScore
+  - RichCommunicationHistory
+  - RouteOptimization
+  - AutomaticConflictResolution
+  - AstronomicalPanchangamCalculation
+  - GeneralizedLunarRecurrence
+  - AdvancedAnalytics
+  - Payments
+  - Invoices
+  - AssistantPayouts
+  - WhatsAppBusinessAPI
