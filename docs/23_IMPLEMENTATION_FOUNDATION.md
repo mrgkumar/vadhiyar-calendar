@@ -378,6 +378,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Rule/default changes now have a read-only deterministic reconciliation preview and an explicit fingerprint/version approval endpoint; preview writes no authoritative data, non-overridden removed occurrences become tombstones, and overrides are retained.
 - Configured deployments expose the same flow to admins from the cached Series Health surface; preview is a direct read, while approval enters the existing IndexedDB outbox and waits for the canonical EventSeries delta.
 - Client cache/detail now carries the existing authoritative address, map, preferred-language/contact-channel, postal-code, and notes fields; admin edits queue the same versioned Clients mutation, while assistants remain read-only.
+- Admin client creation accepts those same optional profile fields inside the normative `{client, contacts}` envelope; the required name/usable-phone validation remains unchanged.
 - The live Google Sheets source import and transactional production adapter remain external setup seams; local tests use the exact in-memory schema.
 - EventSeries list and health API reads are ADMIN-only, matching the least-privilege projection rule; assistants receive only assigned event data through bootstrap/delta.
 
