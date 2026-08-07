@@ -14,6 +14,7 @@ export interface EventSeriesRecord { id: string; clientId?: string; title: strin
 export interface ColleagueRecord { id: string; displayName: string; roleDescription?: string; seniority?: string; area?: string; notes?: string; recordState?: string; version: number; }
 export interface ColleagueContactRecord { id: string; colleagueId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
 export interface EventTypeRecord { id: string; name: string; defaultDurationMinutes?: number; defaultPreparationNote?: string; defaultRequirements?: string; recordState?: string; sortOrder: number; version: number; }
+export interface UserRecord { id: string; googleSubject: string; email: string; displayName: string; role: Role; colleagueId?: string; active: boolean; authorizationVersion: number; version: number; }
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
@@ -27,6 +28,7 @@ export class VadhiyarDatabase extends Dexie {
   tasks!: Table<TaskRecord, string>;
   intakeRequests!: Table<IntakeRequestRecord, string>;
   eventTypes!: Table<EventTypeRecord, string>;
+  users!: Table<UserRecord, string>;
   detectedConflicts!: Table<ConflictRecord, string>;
   calendarQueue!: Table<CalendarQueueRecord, string>;
   pendingMutations!: Table<PendingMutation, string>; syncState!: Table<SyncState, string>;
@@ -40,6 +42,7 @@ export class VadhiyarDatabase extends Dexie {
     });
     this.version(2).stores({ colleagueDetails: "id, colleagueId" });
     this.version(3).stores({ clientImportantDates: "id, clientId" });
+    this.version(4).stores({ users: "id" });
   }
 }
 

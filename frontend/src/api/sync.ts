@@ -60,7 +60,7 @@ function mapEntity(name: string): SyncEntity {
   const mapping: Record<string, SyncEntity> = {
     Clients: "clients", ClientContacts: "clientDetails", ClientImportantDates: "clientImportantDates", Colleagues: "colleagues", Events: "events",
     EventAssignments: "assignments", ColleagueContacts: "colleagueDetails", Tasks: "tasks", EventSeries: "eventSeries", EventTypes: "eventTypes",
-    DetectedConflicts: "detectedConflicts", IntakeRequests: "intakeRequests", CalendarSyncQueue: "calendarQueue",
+    DetectedConflicts: "detectedConflicts", IntakeRequests: "intakeRequests", CalendarSyncQueue: "calendarQueue", Users: "users",
   };
   const entity = mapping[name];
   if (!entity) throw new Error(`unsupported sync entity: ${name}`);
@@ -72,7 +72,7 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   const row = input as Record<string, unknown>;
   const idKey: Record<SyncEntity, string> = {
     clients: "ClientID", clientDetails: "ClientContactID", clientImportantDates: "ClientImportantDateID", colleagues: "ColleagueID", events: "EventID", eventDetails: "EventID",
-    eventSeries: "EventSeriesID", assignments: "AssignmentID", colleagueDetails: "ColleagueContactID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID", intakeRequests: "IntakeRequestID", calendarQueue: "QueueID",
+    eventSeries: "EventSeriesID", assignments: "AssignmentID", colleagueDetails: "ColleagueContactID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID", intakeRequests: "IntakeRequestID", calendarQueue: "QueueID", users: "UserID",
   };
   const id = row.id ?? row[idKey[entity]];
   if (typeof id !== "string") throw new Error(`sync ${entity} record has no ID`);
@@ -119,6 +119,9 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
     const reasons = typeof row.SeriesHealthReasonJSON === "string" ? safeJson(row.SeriesHealthReasonJSON) : row.SeriesHealthReasonJSON;
     const firstReason = Array.isArray(reasons) && reasons[0] && typeof reasons[0] === "object" ? (reasons[0] as Record<string, unknown>).explanation : undefined;
     return { id, ...(typeof row.ClientID === "string" ? { clientId: row.ClientID } : {}), title: String(row.Title ?? ""), health: row.SeriesHealthStatus ?? "NOT_EVALUATED", ...(typeof firstReason === "string" ? { healthReason: firstReason } : {}), ...(typeof row.LastGeneratedAt === "string" ? { lastGeneratedAt: row.LastGeneratedAt } : {}), ...(typeof row.LastCalculatedAt === "string" ? { lastCalculatedAt: row.LastCalculatedAt } : {}), version: Number(row.Version ?? 1) };
+  }
+  if (entity === "users") {
+    return { id, googleSubject: String(row.GoogleSubject ?? ""), email: String(row.Email ?? ""), displayName: String(row.DisplayName ?? ""), role: row.Role === "ASSISTANT" ? "ASSISTANT" : "ADMIN", ...(typeof row.ColleagueID === "string" ? { colleagueId: row.ColleagueID } : {}), active: asBool(row.Active), authorizationVersion: Number(row.AuthorizationVersion ?? 1), version: Number(row.Version ?? 1) };
   }
   return { id, version: row.Version ?? 1, ...row };
 }

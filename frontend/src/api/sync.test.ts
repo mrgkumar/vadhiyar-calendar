@@ -112,6 +112,16 @@ describe("HttpSyncTransport", () => {
     expect(payload.records.colleagueDetails?.[0]).toMatchObject({ id: contactId, colleagueId: id, contactType: "PHONE", isPrimary: true, whatsAppEnabled: true });
   });
 
+  it("maps admin-only user authorization projections", async () => {
+    const id = "00000000-0000-0000-0000-000000000099";
+    const transport = new HttpSyncTransport("https://api.example.test", async () => new Response(JSON.stringify({
+      environment: "development", dataset_generation: "one", cursor: 1,
+      records: { Users: [{ UserID: id, GoogleSubject: "fictional-subject", Email: "fictional@example.test", DisplayName: "Fictional Admin", Role: "ADMIN", Active: true, AuthorizationVersion: 3, Version: 4 }] },
+    }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const payload = await transport.fetchBootstrap();
+    expect(payload.records.users?.[0]).toMatchObject({ id, email: "fictional@example.test", role: "ADMIN", active: true, authorizationVersion: 3, version: 4 });
+  });
+
   it("maps the admin event-type catalog into the cache shape", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-15", cursor: 15,

@@ -18,6 +18,7 @@ const routeByEntity: Partial<Record<SyncEntity, string>> = {
   colleagueDetails: "/colleagues",
   clientImportantDates: "/clients",
   clientDetails: "/clients",
+  users: "/users",
 };
 
 const responseIdByEntity: Partial<Record<SyncEntity, string>> = {
@@ -33,6 +34,7 @@ const responseIdByEntity: Partial<Record<SyncEntity, string>> = {
   colleagueDetails: "contact_id",
   clientImportantDates: "important_date_id",
   clientDetails: "contact_id",
+  users: "user_id",
 };
 
 /**

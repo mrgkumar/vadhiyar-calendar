@@ -46,6 +46,21 @@ def test_admin_bootstrap_includes_authorized_rows() -> None:
     assert payload.cursor == 0
 
 
+def test_users_are_admin_only_in_bootstrap() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    user_id = uuid4()
+    repo.append_rows("Users", [{
+        "UserID": str(user_id), "GoogleSubject": "fictional-subject", "Email": "fictional@example.test",
+        "DisplayName": "Fictional Admin", "Role": "ADMIN", "ColleagueID": None, "Active": True,
+        "AuthorizationVersion": 2, "LastLoginAt": None, "Version": 2, "CreatedAt": "", "CreatedBy": "fixture",
+        "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }])
+    admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
+    assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, uuid4()))
+    assert admin.records["Users"][0]["UserID"] == str(user_id)
+    assert assistant.records["Users"] == []
+
+
 def test_calendar_queue_is_admin_only_in_bootstrap() -> None:
     repo = TransactionalInMemorySheetsRepository()
     queue_id = uuid4()

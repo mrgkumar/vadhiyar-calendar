@@ -736,3 +736,15 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   task DELETE endpoint.
 - The cached task remains visible until the authoritative tombstone/delta is
   applied; assistant task editing remains limited to authorized assigned work.
+
+## Admin authorization projection seam
+
+- Authorized bootstrap now includes `Users` only for ADMIN sessions; assistant
+  bootstrap remains explicitly empty for that worksheet.
+- The browser cache has a versioned `users` Dexie store and canonical typed
+  projection fields for role, colleague linkage, active state, and
+  authorization version.
+- User mutations route through the existing idempotent `/users` API seam; no
+  assistant-facing user-management UI or data projection is introduced.
+- Regression coverage verifies the least-privilege boundary and user record
+  mapping. Full admin management UI remains a subsequent slice.

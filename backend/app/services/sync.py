@@ -73,6 +73,7 @@ class AuthorizedSyncService:
             "Colleagues": [],
             "ColleagueContacts": [],
             "EventTypes": [],
+            "Users": [],
         }
         for row in self.repository.list_rows("Clients"):
             projected = project_client(user, row, authorized_client_ids=allowed_client_ids)
@@ -93,6 +94,7 @@ class AuthorizedSyncService:
             records["Colleagues"] = [dict(row) for row in self.repository.list_rows("Colleagues") if not row.get("DeletedAt")]
             records["ColleagueContacts"] = [dict(row) for row in self.repository.list_rows("ColleagueContacts") if not row.get("DeletedAt")]
             records["EventTypes"] = [dict(row) for row in self.repository.list_rows("EventTypes") if not row.get("DeletedAt")]
+            records["Users"] = [dict(row) for row in self.repository.list_rows("Users") if not row.get("DeletedAt")]
         else:
             assigned_colleague_ids = {str(user.colleague_id)} if user.colleague_id else set()
             records["Colleagues"] = [self._project_colleague(row, user) for row in self.repository.list_rows("Colleagues") if self._id(row, "ColleagueID") in assigned_colleague_ids and not row.get("DeletedAt")]
