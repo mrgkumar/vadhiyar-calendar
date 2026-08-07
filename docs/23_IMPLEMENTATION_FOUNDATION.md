@@ -341,3 +341,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Tasks support the contract's `EVENT`, `CLIENT`, `ASSIGNMENT`, `INTAKE`, and standalone `NONE` targets; linked targets must exist before creation/update.
 - `WAITING` plus `WaitingOn` remains lightweight task state and does not introduce a workflow/dependency engine.
 - ASSISTANT users see tasks assigned to their application user or linked to their assigned events, and may update only their own progress fields.
+
+## Operational conflict foundation
+
+- `ConflictService` wires the deterministic risk engine to `ConflictRules` and `DetectedConflicts` without treating operational warnings as version conflicts.
+- Recalculation materializes logical fingerprints into versioned sheet records, deduplicates repeated findings, closes missing findings through the engine, and uses deterministic child request IDs for retry idempotency.
+- `/api/v1/conflicts` provides role-filtered reads, ADMIN recalculation, and ADMIN status acknowledgement/resolution updates.
+- Live recalculation still depends on a credentialed transactional Sheets adapter; the in-memory repository proves the domain/persistence behavior only.

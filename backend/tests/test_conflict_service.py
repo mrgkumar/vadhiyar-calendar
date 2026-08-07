@@ -1,0 +1,37 @@
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+from app.auth.models import ApplicationUser
+from app.models.enums import EventLifecycleStatus, OperationalConflictSeverity, OperationalConflictStatus, OperationalConflictType, Role
+from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.services.clients import ClientCreationService
+from app.services.conflicts import ConflictService
+from app.services.events import EventCreate, EventService
+from app.tests_support import client_create_input
+
+
+def admin() -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+
+
+def test_recalculate_materializes_deduplicated_operational_overlap_and_status_update() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = EventService(repo)
+    first = service.create(owner, EventCreate(client_id=client_id, title="Fictional first", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    second = service.create(owner, EventCreate(client_id=client_id, title="Fictional second", start_datetime_utc=datetime(2026, 8, 8, 10, 30, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, 30, tzinfo=UTC), timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    colleague_id = uuid4()
+    for event_id in (first.event_id, second.event_id):
+        repo.append_rows("EventAssignments", [{"AssignmentID": str(uuid4()), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "ASSISTANT", "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "2026-08-01T00:00:00+00:00", "RespondedAt": "2026-08-01T00:00:00+00:00", "Version": 1, "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
+    repo.append_rows("ConflictRules", [{"RuleID": str(uuid4()), "Name": "Assignment overlap", "ConflictType": OperationalConflictType.ASSIGNMENT_OVERLAP.value, "Enabled": True, "ThresholdMinutes": 0, "ConfigJSON": {}, "SortOrder": 1, "Version": 1, "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
+    conflicts = ConflictService(repo)
+    recalculate_request = uuid4()
+    summary = conflicts.recalculate(owner, request_id=recalculate_request)
+    assert summary["activeConflicts"] == 1
+    assert len(repo.list_rows("DetectedConflicts")) == 1
+    conflicts.recalculate(owner, request_id=recalculate_request)
+    conflict_id = UUID(repo.list_rows("DetectedConflicts")[0]["ConflictID"])
+    updated = conflicts.update_status(owner, conflict_id, OperationalConflictStatus.ACKNOWLEDGED, expected_version=1, request_id=uuid4())
+    assert updated.conflict_status is OperationalConflictStatus.ACKNOWLEDGED
+    conflicts.recalculate(owner, request_id=uuid4())
+    assert len(repo.list_rows("DetectedConflicts")) == 1
