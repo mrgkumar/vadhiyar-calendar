@@ -782,6 +782,16 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - GitHub Pages deployment explicitly configures Pages before uploading the
   Vite artifact. Both live deployments remain external-setup dependent.
 
+## Panchangam source consistency hardening
+
+- Panchangam imports now deduplicate same-source retries and return the prior
+  accepted result for the same idempotency key without rewriting timestamps.
+- Recurrence matching collapses multiple verified source versions for one
+  Gregorian date deterministically, preventing duplicate generated
+  occurrences while preserving curated source data.
+- Workbook verification now detects duplicate active
+  `GregorianDate + Timezone + SourceVersion` keys.
+
 ## Intake review and promotion hardening
 
 - Protected import preview remains zero-write and now reports duplicate source

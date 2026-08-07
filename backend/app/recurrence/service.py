@@ -76,10 +76,13 @@ class RecurrenceGenerator:
         target_end = min((value for value in (series.end_date, series.generation_horizon_date, system_horizon_date) if value), default=None)
         if target_end is None:
             target_end = series.start_date + timedelta(days=365)
-        source_rows = sorted(
-            (row for row in panchangam_dates if row.verified and row.record_state is RecordState.ACTIVE),
-            key=lambda row: row.gregorian_date,
-        )
+        source_by_date: dict[date, PanchangamDate] = {}
+        for row in panchangam_dates:
+            if row.verified and row.record_state is RecordState.ACTIVE:
+                current = source_by_date.get(row.gregorian_date)
+                if current is None or (row.source_version, row.source_label) > (current.source_version, current.source_label):
+                    source_by_date[row.gregorian_date] = row
+        source_rows = sorted(source_by_date.values(), key=lambda row: row.gregorian_date)
         source_end = source_rows[-1].gregorian_date if source_rows else None
         if series.recurrence_mode in {
             RecurrenceMode.PANCHANGAM_AMAVASYA,

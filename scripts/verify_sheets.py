@@ -54,7 +54,7 @@ def verify(payload: dict[str, Any]) -> list[str]:
                 if value and id_column != "ChangeSeq" and not re.fullmatch(r"[0-9a-fA-F-]{8,}", str(value)):
                     errors.append(f"{name} row {index}: malformed {id_column}")
 
-    for table_name, key_columns in {"Events": ["EventSeriesID", "OccurrenceKey"], "EventAssignments": ["EventID", "ColleagueID"], "IntakeRequests": ["SourceID", "SourceResponseID"]}.items():
+    for table_name, key_columns in {"Events": ["EventSeriesID", "OccurrenceKey"], "EventAssignments": ["EventID", "ColleagueID"], "IntakeRequests": ["SourceID", "SourceResponseID"], "PanchangamDates": ["GregorianDate", "Timezone", "SourceVersion"]}.items():
         active_rows = [row for row in actual.get(table_name, {}).get("rows", []) if not row.get("DeletedAt")]
         for key, count in Counter(tuple(row.get(column) for column in key_columns) for row in active_rows if all(row.get(column) for column in key_columns)).items():
             if count > 1: errors.append(f"active uniqueness violation: {table_name} {key}")

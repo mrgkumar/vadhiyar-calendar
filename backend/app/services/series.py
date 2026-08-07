@@ -102,15 +102,31 @@ class SeriesService:
                           now: datetime | None = None) -> PanchangamImportResult:
         warnings: list[str] = []
         normalized: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        replayed_count = 0
         for index, source in enumerate(records):
-            try: normalized.append(self._normalize_panchangam(source, user, index, now=now))
+            try:
+                row = self._normalize_panchangam(source, user, index, now=now)
+                if row["PanchangamDateID"] in seen_ids:
+                    warnings.append(f"record {index}: duplicate Panchangam source row in this import was skipped")
+                    continue
+                seen_ids.add(row["PanchangamDateID"])
+                child_request_id = uuid5(NAMESPACE_URL, f"{request_id}/{row['PanchangamDateID']}")
+                existing = self.repository.get_row("PanchangamDates", UUID(row["PanchangamDateID"]))
+                if existing and not existing.get("DeletedAt") and self.repository.get_processed(child_request_id) is not None:
+                    replayed_count += 1
+                    continue
+                if existing and not existing.get("DeletedAt") and self.repository.get_processed(child_request_id) is None:
+                    warnings.append(f"record {index}: Panchangam source row already exists and was skipped")
+                    continue
+                normalized.append(row)
             except ValueError as error: warnings.append(f"record {index}: {error}")
         if not apply:
             return PanchangamImportResult(preview=True, received=len(records), accepted=len(normalized), written=0, warnings=warnings)
         requests = [MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/{row['PanchangamDateID']}"), user_id=user.user_id, user_email=user.email,
             action="panchangam.import", entity_type="PanchangamDates", entity_id=UUID(row["PanchangamDateID"]), operation="CREATE", record=row) for row in normalized]
         if requests: self.repository.apply_batch(requests, now=now)
-        return PanchangamImportResult(preview=False, received=len(records), accepted=len(normalized), written=len(requests), warnings=warnings)
+        return PanchangamImportResult(preview=False, received=len(records), accepted=len(normalized) + replayed_count, written=len(requests) + replayed_count, warnings=warnings)
 
     def create_series(self, user: ApplicationUser, data: EventSeriesCreate, *, request_id: UUID, now: datetime | None = None) -> SeriesMutationResult:
         if self.repository.get_row("Clients", data.client_id) is None: raise EventNotFoundError(data.client_id)

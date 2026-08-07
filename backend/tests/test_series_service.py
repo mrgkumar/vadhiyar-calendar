@@ -43,6 +43,23 @@ def test_panchangam_preview_writes_zero_and_source_driven_series_generates_idemp
     assert retry.replayed is True and len(repo.list_rows("Events")) == 1
 
 
+def test_panchangam_import_deduplicates_new_retries_and_generation_uses_one_source_row_per_date() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = SeriesService(repo)
+    source = [{"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True, "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "verified": True}]
+    request_id = uuid4()
+    first = service.import_panchangam(owner, source, apply=True, request_id=request_id)
+    replay = service.import_panchangam(owner, source, apply=True, request_id=request_id)
+    duplicate = service.import_panchangam(owner, source, apply=True, request_id=uuid4())
+    assert first.written == 1 and replay.written == 1 and duplicate.written == 0
+    assert any("already exists" in warning for warning in duplicate.warnings)
+    repo.append_rows("PanchangamDates", [{**repo.list_rows("PanchangamDates")[0], "PanchangamDateID": str(uuid4()), "SourceVersion": "2026-v2"}])
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    series = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional Amavasya", recurrence_mode=RecurrenceMode.PANCHANGAM_AMAVASYA, start_date=date(2026, 8, 1), end_date=date(2026, 8, 31), default_start_time=time(10)), request_id=uuid4())
+    result = service.generate(owner, series.series_id, request_id=uuid4(), now=datetime(2026, 8, 1, tzinfo=UTC))
+    assert result.generated == 1
+
+
 def test_generated_occurrence_override_is_preserved() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
