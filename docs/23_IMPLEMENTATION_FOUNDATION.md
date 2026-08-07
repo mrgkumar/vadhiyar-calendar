@@ -267,6 +267,18 @@ python scripts/smoke_google_sheets.py --live
 - the runtime identity/session dependency remains fail-closed until this
   service is composed with the credentialed Sheets repository.
 
+## Ceremony create/read slice
+
+- event create/list/detail routes map authoritative event fields to the exact
+  `Events` worksheet schema;
+- create validates client and optional event-type references and records manual
+  occurrence provenance;
+- coverage and readiness are derived server-side, with machine-readable reason
+  codes and explanations persisted for every non-ready state;
+- assistant event reads are assignment-scoped and omit internal notes;
+- assignment mutation, event PATCH/archive, recurrence generation, and Calendar
+  projection remain separate subsequent slices.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;
