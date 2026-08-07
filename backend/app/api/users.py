@@ -50,7 +50,7 @@ def get_user_access_service() -> UserAccessService | UnavailableUserAccessServic
     return UserAccessService(repo) if repo else UnavailableUserAccessService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listUsers", response_model=list[dict[str, object]])
 def list_users(
     _session: AuthenticatedSession = Depends(require_admin_session),
     service: UserAccessService | UnavailableUserAccessService = Depends(get_user_access_service),
@@ -61,7 +61,7 @@ def list_users(
         raise HTTPException(status_code=503, detail="USER_SERVICE_UNAVAILABLE") from error
 
 
-@router.post("", response_model=UserAccessMutationResult, status_code=status.HTTP_201_CREATED)
+@router.post("", operation_id="createUserAccess", response_model=UserAccessMutationResult, status_code=status.HTTP_201_CREATED)
 def create_user(
     payload: UserAccessInput,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
@@ -79,7 +79,7 @@ def create_user(
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.patch("/{user_id}", response_model=UserAccessMutationResult)
+@router.patch("/{user_id}", operation_id="updateUserAccess", response_model=UserAccessMutationResult)
 def update_user(
     user_id: UUID,
     payload: UserAccessPatch,

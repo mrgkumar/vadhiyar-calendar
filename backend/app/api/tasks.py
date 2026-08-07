@@ -64,13 +64,13 @@ def get_task_service() -> TaskService | UnavailableTaskService:
     return TaskService(repo) if repo else UnavailableTaskService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listTasks", response_model=list[dict[str, object]])
 def list_tasks(session: AuthenticatedSession = Depends(current_session), service=Depends(get_task_service)):
     try: return service.list(session.user)
     except TaskServiceUnavailable as error: raise HTTPException(status_code=503, detail="TASK_SERVICE_UNAVAILABLE") from error
 
 
-@router.post("", response_model=TaskMutationResult, status_code=status.HTTP_201_CREATED)
+@router.post("", operation_id="createTask", response_model=TaskMutationResult, status_code=status.HTTP_201_CREATED)
 def create_task(payload: TaskInput, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                 session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_task_service)):
     try: return service.create(session.user, payload.to_domain(), request_id=idempotency_key)
@@ -79,7 +79,7 @@ def create_task(payload: TaskInput, idempotency_key: UUID = Header(alias="Idempo
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.patch("/{task_id}", response_model=TaskMutationResult)
+@router.patch("/{task_id}", operation_id="updateTask", response_model=TaskMutationResult)
 def update_task(task_id: UUID, payload: TaskPatch, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                 expected_version: int = Header(alias="If-Match-Version", ge=1), session: AuthenticatedSession = Depends(current_session),
                 _csrf: str = Depends(require_csrf), service=Depends(get_task_service)):
@@ -91,7 +91,7 @@ def update_task(task_id: UUID, payload: TaskPatch, idempotency_key: UUID = Heade
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
 
-@router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{task_id}", operation_id="archiveTask", status_code=status.HTTP_204_NO_CONTENT)
 def archive_task(task_id: UUID, idempotency_key: UUID = Header(alias="Idempotency-Key"), expected_version: int = Header(alias="If-Match-Version", ge=1),
                  session: AuthenticatedSession = Depends(current_session), _csrf: str = Depends(require_csrf), service=Depends(get_task_service)):
     try: service.archive(session.user, task_id, expected_version=expected_version, request_id=idempotency_key)

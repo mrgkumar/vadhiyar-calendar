@@ -30,3 +30,12 @@ def test_fastapi_route_surface_matches_normative_openapi() -> None:
     assert set(actual) == set(expected)
     for path in expected:
         assert actual[path] == expected[path], path
+
+    actual_paths = {
+        _canonical_path(path): operations
+        for path, operations in app.openapi()["paths"].items()
+    }
+    for path, operations in contract["paths"].items():
+        actual_operations = actual_paths[_canonical_path(path)]
+        for method, specification in operations.items():
+            assert actual_operations[method]["operationId"] == specification["operationId"], f"{method} {path}"

@@ -18,13 +18,13 @@ def get_calendar_queue_service():
     return CalendarQueueService(repo) if repo else UnavailableCalendarQueueService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listCalendarSyncQueue", response_model=list[dict[str, object]])
 def list_calendar_queue(session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_calendar_queue_service)):
     try: return service.list(session.user)
     except CalendarQueueServiceUnavailable as error: raise HTTPException(status_code=503, detail="CALENDAR_QUEUE_UNAVAILABLE") from error
 
 
-@router.post("/{queue_id}/retry")
+@router.post("/{queue_id}/retry", operation_id="retryCalendarQueueItem")
 def retry_calendar_queue(queue_id: UUID, idempotency_key: UUID = Header(alias="Idempotency-Key"), expected_version: int = Header(alias="If-Match-Version", ge=1),
                          session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_calendar_queue_service)):
     try: return service.retry(session.user, queue_id, expected_version=expected_version, request_id=idempotency_key)

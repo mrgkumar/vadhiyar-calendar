@@ -18,7 +18,7 @@ def get_sync_service() -> AuthorizedSyncService | UnavailableSyncService:
     return AuthorizedSyncService(repo, environment=os.getenv("ENVIRONMENT", "local"), dataset_generation="local-fixture-1") if repo else UnavailableSyncService()
 
 
-@router.get("/bootstrap", response_model=BootstrapDataset)
+@router.get("/bootstrap", operation_id="bootstrap", response_model=BootstrapDataset)
 def bootstrap(
     session: AuthenticatedSession = Depends(current_session),
     service: AuthorizedSyncService | UnavailableSyncService = Depends(get_sync_service),
@@ -29,7 +29,7 @@ def bootstrap(
         raise HTTPException(status_code=503, detail="SYNC_UNAVAILABLE") from error
 
 
-@router.get("/sync", response_model=DeltaPage)
+@router.get("/sync", operation_id="getDelta", response_model=DeltaPage)
 def sync(
     cursor: int = Query(ge=0),
     limit: int = Query(default=200, ge=1, le=500),

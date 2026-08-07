@@ -45,7 +45,7 @@ def get_assignment_service() -> AssignmentService | UnavailableAssignmentService
     return AssignmentService(repo) if repo else UnavailableAssignmentService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listAssignments", response_model=list[dict[str, object]])
 def list_assignments(session: AuthenticatedSession = Depends(current_session),
                      service: AssignmentService | UnavailableAssignmentService = Depends(get_assignment_service)):
     try:
@@ -54,7 +54,7 @@ def list_assignments(session: AuthenticatedSession = Depends(current_session),
         raise HTTPException(status_code=503, detail="ASSIGNMENT_SERVICE_UNAVAILABLE") from error
 
 
-@router.post("", response_model=AssignmentMutationResult, status_code=status.HTTP_201_CREATED)
+@router.post("", operation_id="createAssignment", response_model=AssignmentMutationResult, status_code=status.HTTP_201_CREATED)
 def create_assignment(payload: AssignmentInput, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                       session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf),
                       service: AssignmentService | UnavailableAssignmentService = Depends(get_assignment_service)):
@@ -70,7 +70,7 @@ def create_assignment(payload: AssignmentInput, idempotency_key: UUID = Header(a
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.patch("/{assignment_id}", response_model=AssignmentMutationResult)
+@router.patch("/{assignment_id}", operation_id="updateAssignment", response_model=AssignmentMutationResult)
 def update_assignment(assignment_id: UUID, payload: AssignmentPatch, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                       expected_version: int = Header(alias="If-Match-Version", ge=1),
                       session: AuthenticatedSession = Depends(current_session), _csrf: str = Depends(require_csrf),

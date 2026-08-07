@@ -8,12 +8,12 @@ from app.runtime import get_runtime_repository
 router = APIRouter(prefix="/health", tags=["health"])
 
 
-@router.get("/live")
+@router.get("/live", operation_id="healthLive")
 def live() -> dict[str, str]:
     return {"status": "alive"}
 
 
-@router.get("/ready", responses={503: {"description": "Production authoritative repository is unavailable"}})
+@router.get("/ready", operation_id="healthReady", responses={503: {"description": "Production authoritative repository is unavailable"}})
 def ready() -> dict[str, object]:
     environment = os.getenv("ENVIRONMENT", "local").lower()
     payload = readiness_payload(

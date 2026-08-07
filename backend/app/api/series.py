@@ -59,13 +59,13 @@ def get_series_service(settings: Settings = Depends(get_settings)) -> SeriesServ
     return SeriesService(repo, settings.default_timezone) if repo else UnavailableSeriesService()
 
 
-@router.get("/panchangam/dates", response_model=list[dict[str, object]])
+@router.get("/panchangam/dates", operation_id="listPanchangamDates", response_model=list[dict[str, object]])
 def list_panchangam(session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
     try: return service.list_panchangam(session.user)
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
 
 
-@router.post("/panchangam/import", response_model=PanchangamImportResult)
+@router.post("/panchangam/import", operation_id="importPanchangamSource", response_model=PanchangamImportResult)
 def import_panchangam(payload: PanchangamImportInput, idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
     try: return service.import_panchangam(session.user, payload.records, apply=payload.apply, request_id=idempotency_key)
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
@@ -73,13 +73,13 @@ def import_panchangam(payload: PanchangamImportInput, idempotency_key: UUID = He
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.get("/event-series", response_model=list[dict[str, object]])
+@router.get("/event-series", operation_id="listEventSeries", response_model=list[dict[str, object]])
 def list_series(session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
     if isinstance(service, UnavailableSeriesService): raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE")
     return [row for row in service.repository.list_rows("EventSeries") if not row.get("DeletedAt")]
 
 
-@router.post("/event-series", response_model=SeriesMutationResult, status_code=status.HTTP_201_CREATED)
+@router.post("/event-series", operation_id="createEventSeries", response_model=SeriesMutationResult, status_code=status.HTTP_201_CREATED)
 def create_series(payload: EventSeriesInput, idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
     try: return service.create_series(session.user, payload.to_domain(), request_id=idempotency_key)
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
@@ -88,7 +88,7 @@ def create_series(payload: EventSeriesInput, idempotency_key: UUID = Header(alia
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.post("/event-series/{series_id}/generate", response_model=SeriesGenerationResult)
+@router.post("/event-series/{series_id}/generate", operation_id="generateSeriesOccurrences", response_model=SeriesGenerationResult)
 def generate_series(series_id: UUID, idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
     try: return service.generate(session.user, series_id, request_id=idempotency_key)
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
@@ -97,7 +97,7 @@ def generate_series(series_id: UUID, idempotency_key: UUID = Header(alias="Idemp
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="RECURRENCE_RECONCILIATION_REQUIRED") from error
 
 
-@router.post("/event-series/{series_id}/reconciliation-preview", response_model=SeriesReconciliationPreview)
+@router.post("/event-series/{series_id}/reconciliation-preview", operation_id="previewEventSeriesReconciliation", response_model=SeriesReconciliationPreview)
 def preview_series_reconciliation(series_id: UUID, payload: SeriesReconciliationInput, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
     try: return service.preview_reconciliation(series_id, payload.patch)
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
@@ -105,7 +105,7 @@ def preview_series_reconciliation(series_id: UUID, payload: SeriesReconciliation
     except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
 
 
-@router.post("/event-series/{series_id}/reconcile", response_model=SeriesReconciliationResult)
+@router.post("/event-series/{series_id}/reconcile", operation_id="applyEventSeriesReconciliation", response_model=SeriesReconciliationResult)
 def reconcile_series(series_id: UUID, payload: SeriesReconciliationApprovalInput, expected_version: int = Header(alias="If-Match-Version", ge=1),
                      idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session),
                      _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
@@ -119,7 +119,7 @@ def reconcile_series(series_id: UUID, payload: SeriesReconciliationApprovalInput
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.get("/event-series/{series_id}/health")
+@router.get("/event-series/{series_id}/health", operation_id="getSeriesHealth")
 def series_health(series_id: UUID, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
     if isinstance(service, UnavailableSeriesService): raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE")
     row = service.repository.get_row("EventSeries", series_id)

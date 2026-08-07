@@ -20,7 +20,7 @@ def get_outreach_service() -> OutreachService | UnavailableOutreachService:
     return OutreachService(repo) if repo else UnavailableOutreachService()
 
 
-@router.post("", response_model=OutreachResult, status_code=status.HTTP_201_CREATED)
+@router.post("", operation_id="recordOutreachLaunch", response_model=OutreachResult, status_code=status.HTTP_201_CREATED)
 def launch_outreach(payload: OutreachLaunch, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                     session: AuthenticatedSession = Depends(current_session), _csrf: str = Depends(require_csrf),
                     service=Depends(get_outreach_service)):

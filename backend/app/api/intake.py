@@ -33,13 +33,13 @@ def get_intake_service() -> IntakeService | UnavailableIntakeService:
     return IntakeService(repo) if repo else UnavailableIntakeService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listIntakeRequests", response_model=list[dict[str, object]])
 def list_intake(session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_intake_service)):
     try: return service.list(session.user)
     except IntakeServiceUnavailable as error: raise HTTPException(status_code=503, detail="INTAKE_SERVICE_UNAVAILABLE") from error
 
 
-@router.get("/{intake_request_id}", response_model=dict[str, object])
+@router.get("/{intake_request_id}", operation_id="getIntakeRequest", response_model=dict[str, object])
 def get_intake(intake_request_id: UUID, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_intake_service)):
     try:
         result = service.get(session.user, intake_request_id)
@@ -49,7 +49,7 @@ def get_intake(intake_request_id: UUID, session: AuthenticatedSession = Depends(
     return result
 
 
-@router.post("/import", response_model=IntakeImportResult)
+@router.post("/import", operation_id="importIntakeRequests", response_model=IntakeImportResult)
 def import_intake(payload: IntakeImportInput, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                   session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_intake_service)):
     try: return service.import_records(session.user, payload.source_id, payload.records, apply=payload.apply, request_id=idempotency_key)
@@ -58,7 +58,7 @@ def import_intake(payload: IntakeImportInput, idempotency_key: UUID = Header(ali
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.post("/{intake_request_id}/review", response_model=IntakeReviewResult)
+@router.post("/{intake_request_id}/review", operation_id="reviewIntakeRequest", response_model=IntakeReviewResult)
 def review_intake(intake_request_id: UUID, payload: IntakeReviewInput, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                   expected_version: int = Header(alias="If-Match-Version", ge=1), session: AuthenticatedSession = Depends(require_admin_session),
                   _csrf: str = Depends(require_csrf), service=Depends(get_intake_service)):

@@ -52,7 +52,7 @@ def get_event_type_service() -> EventTypeService | UnavailableEventTypeService:
     return EventTypeService(repo) if repo else UnavailableEventTypeService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listEventTypes", response_model=list[dict[str, object]])
 def list_event_types(
     _session: AuthenticatedSession = Depends(current_session),
     service: EventTypeService | UnavailableEventTypeService = Depends(get_event_type_service),
@@ -63,7 +63,7 @@ def list_event_types(
         raise HTTPException(status_code=503, detail="EVENT_TYPE_SERVICE_UNAVAILABLE") from error
 
 
-@router.post("", response_model=EventTypeMutationResult, status_code=status.HTTP_201_CREATED)
+@router.post("", operation_id="createEventType", response_model=EventTypeMutationResult, status_code=status.HTTP_201_CREATED)
 def create_event_type(
     payload: EventTypeInput,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
@@ -79,7 +79,7 @@ def create_event_type(
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.patch("/{event_type_id}", response_model=EventTypeMutationResult)
+@router.patch("/{event_type_id}", operation_id="updateEventType", response_model=EventTypeMutationResult)
 def update_event_type(
     event_type_id: UUID,
     payload: EventTypePatch,

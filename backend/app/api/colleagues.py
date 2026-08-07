@@ -59,7 +59,7 @@ def get_colleague_contact_service() -> ColleagueContactService | UnavailableColl
     return ColleagueContactService(repo) if repo else UnavailableColleagueContactService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listColleagues", response_model=list[dict[str, object]])
 def list_colleagues(
     session: AuthenticatedSession = Depends(current_session),
     service: ColleagueReadService | UnavailableColleagueService = Depends(get_colleague_service),
@@ -70,7 +70,7 @@ def list_colleagues(
         raise HTTPException(status_code=503, detail="COLLEAGUE_SERVICE_UNAVAILABLE") from error
 
 
-@router.post("", response_model=ColleagueMutationResult, status_code=status.HTTP_201_CREATED)
+@router.post("", operation_id="createColleague", response_model=ColleagueMutationResult, status_code=status.HTTP_201_CREATED)
 def create_colleague(
     payload: ColleagueInput,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
@@ -86,7 +86,7 @@ def create_colleague(
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.get("/{colleague_id}", response_model=ColleagueDetail)
+@router.get("/{colleague_id}", operation_id="getColleague", response_model=ColleagueDetail)
 def get_colleague(
     colleague_id: UUID,
     session: AuthenticatedSession = Depends(current_session),
@@ -101,7 +101,7 @@ def get_colleague(
     return result
 
 
-@router.patch("/{colleague_id}", response_model=ColleagueMutationResult)
+@router.patch("/{colleague_id}", operation_id="updateColleague", response_model=ColleagueMutationResult)
 def update_colleague(
     colleague_id: UUID,
     payload: ColleaguePatch,
@@ -121,7 +121,7 @@ def update_colleague(
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
 
-@router.get("/{colleague_id}/contacts", response_model=list[dict[str, object]])
+@router.get("/{colleague_id}/contacts", operation_id="listColleagueContacts", response_model=list[dict[str, object]])
 def list_colleague_contacts(
     colleague_id: UUID,
     session: AuthenticatedSession = Depends(current_session),
@@ -135,7 +135,7 @@ def list_colleague_contacts(
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
 
 
-@router.post("/{colleague_id}/contacts", response_model=ColleagueContactResult, status_code=status.HTTP_201_CREATED)
+@router.post("/{colleague_id}/contacts", operation_id="createColleagueContact", response_model=ColleagueContactResult, status_code=status.HTTP_201_CREATED)
 def create_colleague_contact(
     colleague_id: UUID,
     payload: ContactInput,

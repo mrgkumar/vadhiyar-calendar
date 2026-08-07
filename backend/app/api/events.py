@@ -75,7 +75,7 @@ def get_event_service() -> EventService | UnavailableEventService:
     return EventService(repo) if repo else UnavailableEventService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listEvents", response_model=list[dict[str, object]])
 def list_events(
     session: AuthenticatedSession = Depends(current_session),
     service: EventService | UnavailableEventService = Depends(get_event_service),
@@ -86,7 +86,7 @@ def list_events(
         raise HTTPException(status_code=503, detail="EVENT_SERVICE_UNAVAILABLE") from error
 
 
-@router.post("", response_model=EventMutationResult, status_code=status.HTTP_201_CREATED)
+@router.post("", operation_id="createEvent", response_model=EventMutationResult, status_code=status.HTTP_201_CREATED)
 def create_event(
     payload: EventInput,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
@@ -108,7 +108,7 @@ def create_event(
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.get("/{event_id}", response_model=EventDetail)
+@router.get("/{event_id}", operation_id="getEvent", response_model=EventDetail)
 def get_event(
     event_id: UUID,
     session: AuthenticatedSession = Depends(current_session),
@@ -123,7 +123,7 @@ def get_event(
     return result
 
 
-@router.patch("/{event_id}", response_model=EventMutationResult)
+@router.patch("/{event_id}", operation_id="updateEvent", response_model=EventMutationResult)
 def update_event(
     event_id: UUID,
     payload: EventPatch,
@@ -145,7 +145,7 @@ def update_event(
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
 
-@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{event_id}", operation_id="archiveEvent", status_code=status.HTTP_204_NO_CONTENT)
 def archive_event(
     event_id: UUID,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),

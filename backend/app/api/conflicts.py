@@ -25,13 +25,13 @@ def get_conflict_service() -> ConflictService | UnavailableConflictService:
     return ConflictService(repo) if repo else UnavailableConflictService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listOperationalConflicts", response_model=list[dict[str, object]])
 def list_conflicts(session: AuthenticatedSession = Depends(current_session), service=Depends(get_conflict_service)):
     try: return service.list(session.user)
     except ConflictServiceUnavailable as error: raise HTTPException(status_code=503, detail="CONFLICT_SERVICE_UNAVAILABLE") from error
 
 
-@router.post("/recalculate")
+@router.post("/recalculate", operation_id="recalculateOperationalConflicts")
 def recalculate_conflicts(idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session),
                          _csrf: str = Depends(require_csrf), service=Depends(get_conflict_service)):
     try: return service.recalculate(session.user, request_id=idempotency_key)
@@ -39,7 +39,7 @@ def recalculate_conflicts(idempotency_key: UUID = Header(alias="Idempotency-Key"
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.patch("/{conflict_id}", response_model=ConflictMutationResult)
+@router.patch("/{conflict_id}", operation_id="updateOperationalConflictState", response_model=ConflictMutationResult)
 def update_conflict(conflict_id: UUID, payload: ConflictPatch, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                     expected_version: int = Header(alias="If-Match-Version", ge=1), session: AuthenticatedSession = Depends(require_admin_session),
                     _csrf: str = Depends(require_csrf), service=Depends(get_conflict_service)):

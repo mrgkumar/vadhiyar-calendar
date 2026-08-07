@@ -137,7 +137,7 @@ def get_important_date_service() -> ImportantDateService | UnavailableImportantD
     return ImportantDateService(repo) if repo else UnavailableImportantDateService()
 
 
-@router.get("", response_model=list[dict[str, object]])
+@router.get("", operation_id="listClients", response_model=list[dict[str, object]])
 def list_clients(
     session: AuthenticatedSession = Depends(current_session),
     service: ClientReadService | UnavailableClientReadService = Depends(get_client_read_service),
@@ -148,7 +148,7 @@ def list_clients(
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
 
 
-@router.get("/{client_id}", response_model=ClientDetail)
+@router.get("/{client_id}", operation_id="getClient", response_model=ClientDetail)
 def get_client(
     client_id: UUID,
     session: AuthenticatedSession = Depends(current_session),
@@ -163,7 +163,7 @@ def get_client(
     return result
 
 
-@router.patch("/{client_id}", response_model=ClientMutationResult)
+@router.patch("/{client_id}", operation_id="updateClient", response_model=ClientMutationResult)
 def update_client(
     client_id: UUID,
     payload: ClientPatchBody,
@@ -184,7 +184,7 @@ def update_client(
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
 
-@router.delete("/{client_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{client_id}", operation_id="archiveClient", status_code=status.HTTP_204_NO_CONTENT)
 def archive_client(
     client_id: UUID,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
@@ -204,7 +204,7 @@ def archive_client(
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
 
-@router.get("/{client_id}/contacts", response_model=list[dict[str, object]])
+@router.get("/{client_id}/contacts", operation_id="listClientContacts", response_model=list[dict[str, object]])
 def list_client_contacts(
     client_id: UUID,
     session: AuthenticatedSession = Depends(current_session),
@@ -218,7 +218,7 @@ def list_client_contacts(
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
 
 
-@router.post("/{client_id}/contacts", response_model=ContactMutationResult, status_code=status.HTTP_201_CREATED)
+@router.post("/{client_id}/contacts", operation_id="createClientContact", response_model=ContactMutationResult, status_code=status.HTTP_201_CREATED)
 def create_client_contact(
     client_id: UUID,
     payload: ContactInput,
@@ -239,7 +239,7 @@ def create_client_contact(
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
-@router.patch("/{client_id}/contacts/{contact_id}", response_model=ContactMutationResult)
+@router.patch("/{client_id}/contacts/{contact_id}", operation_id="updateClientContact", response_model=ContactMutationResult)
 def update_client_contact(
     client_id: UUID,
     contact_id: UUID,
@@ -263,7 +263,7 @@ def update_client_contact(
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
 
-@router.delete("/{client_id}/contacts/{contact_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{client_id}/contacts/{contact_id}", operation_id="archiveClientContact", status_code=status.HTTP_204_NO_CONTENT)
 def archive_client_contact(
     client_id: UUID,
     contact_id: UUID,
@@ -296,7 +296,7 @@ class ImportantDateInput(BaseModel):
         return ImportantDateCreate.model_validate(self.model_dump())
 
 
-@router.get("/{client_id}/important-dates", response_model=list[dict[str, object]])
+@router.get("/{client_id}/important-dates", operation_id="listClientImportantDates", response_model=list[dict[str, object]])
 def list_client_important_dates(
     client_id: UUID,
     session: AuthenticatedSession = Depends(current_session),
@@ -310,7 +310,7 @@ def list_client_important_dates(
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
 
 
-@router.post("/{client_id}/important-dates", response_model=ImportantDateResult, status_code=status.HTTP_201_CREATED)
+@router.post("/{client_id}/important-dates", operation_id="createClientImportantDate", response_model=ImportantDateResult, status_code=status.HTTP_201_CREATED)
 def create_client_important_date(
     client_id: UUID,
     payload: ImportantDateInput,
@@ -331,7 +331,7 @@ def create_client_important_date(
         raise HTTPException(status_code=422, detail=str(error)) from error
 
 
-@router.post("", response_model=ClientCreatedResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", operation_id="createClient", response_model=ClientCreatedResponse, status_code=status.HTTP_201_CREATED)
 def create_client(
     payload: ClientCreateBody,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),

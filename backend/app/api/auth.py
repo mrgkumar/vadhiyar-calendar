@@ -40,7 +40,7 @@ def _set_session_cookies(response: Response, session: AuthenticatedSession, toke
     response.set_cookie("vadhiyar_csrf", session.claims.csrf_token, httponly=False, secure=settings.session_cookie_secure, samesite="lax", max_age=8 * 60 * 60)
 
 
-@router.post("/exchange", response_model=UserResponse)
+@router.post("/exchange", operation_id="exchangeGoogleCredential", response_model=UserResponse)
 def exchange(payload: CredentialInput, response: Response, auth: AuthService = Depends(get_auth_service), settings: Settings = Depends(get_settings)) -> UserResponse:
     try:
         token, session = auth.exchange(payload.credential)
@@ -51,12 +51,12 @@ def exchange(payload: CredentialInput, response: Response, auth: AuthService = D
     return UserResponse.from_user(session.user)
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get("/me", operation_id="getCurrentUser", response_model=UserResponse)
 def me(session: AuthenticatedSession = Depends(current_session)) -> UserResponse:
     return UserResponse.from_user(session.user)
 
 
-@router.post("/logout", status_code=204)
+@router.post("/logout", operation_id="logout", status_code=204)
 def logout(
     response: Response,
     session: AuthenticatedSession = Depends(current_session),
