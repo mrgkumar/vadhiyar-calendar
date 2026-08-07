@@ -3,6 +3,7 @@ import { AuthClient } from "./auth";
 
 const user = {
   user_id: "00000000-0000-4000-8000-000000000001",
+  google_subject: "fictional-google-subject",
   email: "fictional.admin@example.test",
   display_name: "Fictional Admin",
   role: "ADMIN",
@@ -14,7 +15,7 @@ describe("AuthClient", () => {
   it("exchanges credentials with an include-credentials request and validates the user", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(user), { status: 200 }));
     const result = await new AuthClient("https://api.example.test", fetcher).exchange("fictional-id-token");
-    expect(result).toMatchObject({ userId: user.user_id, role: "ADMIN", authorizationVersion: 2 });
+    expect(result).toMatchObject({ userId: user.user_id, googleSubject: user.google_subject, role: "ADMIN", authorizationVersion: 2 });
     expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/auth/exchange", expect.objectContaining({ method: "POST", credentials: "include", body: JSON.stringify({ credential: "fictional-id-token" }) }));
   });
 

@@ -61,6 +61,7 @@ def test_exchange_sets_http_only_session_and_readable_csrf_cookie() -> None:
     result = exchange(CredentialInput(credential="fictional-id-token"), response, auth, settings)
 
     assert result.role == Role.ADMIN.value
+    assert result.google_subject == "fictional-google-subject"
     set_cookies = [value.decode() for key, value in response.raw_headers if key == b"set-cookie"]
     assert any("vadhiyar_session=" in value and "HttpOnly" in value for value in set_cookies)
     assert any("vadhiyar_csrf=" in value and "HttpOnly" not in value for value in set_cookies)

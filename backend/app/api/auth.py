@@ -19,6 +19,7 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     user_id: str
+    google_subject: str
     email: str
     display_name: str
     role: str
@@ -28,7 +29,7 @@ class UserResponse(BaseModel):
     @classmethod
     def from_user(cls, user: ApplicationUser) -> "UserResponse":
         return cls(
-            user_id=str(user.user_id), email=user.email, display_name=user.display_name,
+            user_id=str(user.user_id), google_subject=user.google_subject, email=user.email, display_name=user.display_name,
             role=user.role.value, colleague_id=str(user.colleague_id) if user.colleague_id else None,
             authorization_version=user.authorization_version,
         )

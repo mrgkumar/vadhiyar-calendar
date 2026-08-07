@@ -3,6 +3,7 @@ import { ROLES, type Role } from "../domain/enums";
 
 const userSchema = z.object({
   user_id: z.string().uuid(),
+  google_subject: z.string().min(1),
   email: z.string().email(),
   display_name: z.string().min(1),
   role: z.enum(ROLES),
@@ -12,6 +13,7 @@ const userSchema = z.object({
 
 export interface CurrentUser {
   userId: string;
+  googleSubject: string;
   email: string;
   displayName: string;
   role: Role;
@@ -65,6 +67,7 @@ export class AuthClient {
     const user = userSchema.parse(await response.json());
     return {
       userId: user.user_id,
+      googleSubject: user.google_subject,
       email: user.email,
       displayName: user.display_name,
       role: user.role,

@@ -32,14 +32,18 @@ paths:
               properties:
                 credential: {type: string}
       responses:
-        "200": {description: Session established}
+        "200":
+          description: Session established
+          content: {application/json: {schema: {$ref: "#/components/schemas/CurrentUser"}}}
         "401": {description: Invalid credential or inactive user}
 
   /auth/me:
     get:
       operationId: getCurrentUser
       responses:
-        "200": {description: Current app user}
+        "200":
+          description: Current app user
+          content: {application/json: {schema: {$ref: "#/components/schemas/CurrentUser"}}}
         "401": {description: No valid session}
 
   /auth/logout:
@@ -641,6 +645,18 @@ components:
       schema: {type: integer, minimum: 1}
 
   schemas:
+    CurrentUser:
+      type: object
+      required: [user_id, google_subject, email, display_name, role, colleague_id, authorization_version]
+      properties:
+        user_id: {type: string, format: uuid}
+        google_subject: {type: string}
+        email: {type: string, format: email}
+        display_name: {type: string}
+        role: {type: string, enum: [ADMIN, ASSISTANT]}
+        colleague_id: {type: [string, "null"], format: uuid}
+        authorization_version: {type: integer, minimum: 1}
+
     RecordState:
       type: string
       enum: [DRAFT, INCOMPLETE, ACTIVE, INACTIVE, ARCHIVED]

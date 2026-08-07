@@ -1,5 +1,6 @@
 import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
+import { resolveSession, type SessionState } from "../auth/session";
 import { VadhiyarDatabase, seedLocalFixtures, type ClientRecord, type SyncState } from "../db/database";
 import type { EventSummary, Role } from "../domain/enums";
 import { flushOutboxInBackground, reconcileInBackground } from "../sync/background";
@@ -35,19 +36,31 @@ function More({ sync, outbox, onRetry }: { sync?: SyncState; outbox: OutboxSnaps
   return <main><p className="eyebrow">System status</p><h1>More</h1><section className="panel"><h2>Last sync</h2><p className="muted">{sync?.lastSyncAt ? new Date(sync.lastSyncAt).toLocaleString() : "Not synchronized yet"}</p><p className="muted">Dataset: {sync?.datasetGeneration ?? "local fixture"}</p></section><section className="panel"><h2>Offline changes</h2>{outbox.pending ? <p className="muted">{outbox.pending} change{outbox.pending === 1 ? "" : "s"} waiting to sync{outbox.scheduledRetry ? ` · ${outbox.scheduledRetry} scheduled for retry` : ""}.</p> : <p className="muted">No pending offline changes.</p>}{outbox.needsReview > 0 && <><p className="reason">{outbox.needsReview} change{outbox.needsReview === 1 ? "" : "s"} need review before retry.</p>{outbox.needsReviewIds.map((requestId) => <button key={requestId} type="button" onClick={() => onRetry(requestId)}>Retry reviewed change</button>)}</>}</section></main>;
 }
 
+function SessionBoundary({ session }: { session: Exclude<SessionState, { status: "FIXTURE" }> }) {
+  if (session.status === "LOADING") return <main><p className="eyebrow">Secure session</p><h1>Checking session</h1><p className="muted">Verifying access before loading authorized data.</p></main>;
+  if (session.status === "AUTH_REQUIRED") return <main><p className="eyebrow">Secure session</p><h1>Sign-in required</h1><p className="muted">No valid application session was found. Sign in with the configured Google Identity flow to continue.</p></main>;
+  if (session.status === "ERROR") return <main><p className="eyebrow">Secure session</p><h1>Session unavailable</h1><p className="muted">The application could not verify the current session. Try again when the API is available.</p></main>;
+  return <main><p className="eyebrow">Authorized session</p><h1>Preparing your workspace</h1><p className="muted">Signed in as {session.user.displayName}. Authorized cache bootstrap will load before operational data is shown.</p></main>;
+}
+
 export default function App() {
   const [role, setRole] = useState<Role>("ADMIN");
+  const fixtureMode = !import.meta.env.VITE_API_ORIGIN;
+  const [session, setSession] = useState<SessionState>(fixtureMode ? { status: "FIXTURE" } : { status: "LOADING" });
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [sync, setSync] = useState<SyncState>();
   const [outbox, setOutbox] = useState<OutboxSnapshot>({ pending: 0, needsReview: 0, scheduledRetry: 0, needsReviewIds: [] });
   const dbRef = useRef<VadhiyarDatabase | undefined>(undefined);
+  useEffect(() => { if (fixtureMode) return; let cancelled = false; void resolveSession().then((next) => { if (!cancelled) setSession(next); }); return () => { cancelled = true; }; }, [fixtureMode]);
   useEffect(() => {
+    if (session.status !== "FIXTURE") return;
     const db = new VadhiyarDatabase({ environment: "local", googleSubject: "fixture-user", datasetGeneration: "fixture" }); dbRef.current = db; let cancelled = false;
     const refresh = async () => { const [nextEvents, nextClients, nextSync, nextOutbox] = await Promise.all([db.events.toArray(), db.clients.toArray(), db.syncState.get("current"), readOutboxSnapshot(db)]); if (!cancelled) { setEvents(nextEvents); setClients(nextClients); setSync(nextSync); setOutbox(nextOutbox); } };
     void seedLocalFixtures(db, role).then(refresh).then(async () => { await reconcileInBackground(db); await flushOutboxInBackground(db); await refresh(); }).catch((error: unknown) => { if (!cancelled) console.error(error); });
     return () => { cancelled = true; if (dbRef.current === db) dbRef.current = undefined; db.close(); };
-  }, [role]);
+  }, [role, session.status]);
+  if (session.status !== "FIXTURE") return <div className="app"><SessionBoundary session={session} /></div>;
   const retryReview = async (requestId: string) => { const db = dbRef.current; if (!db) return; await retryMutation(db, requestId); setOutbox(await readOutboxSnapshot(db)); };
   return <BrowserRouter><div className="app"><header><span className="brand">Vadhiyar Calendar</span><label>Role <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}><option>ADMIN</option><option>ASSISTANT</option></select></label></header><Routes><Route path="/" element={<Home role={role} events={events} />} /><Route path="/today" element={<FieldMode title="Today" events={events.slice(0, 1)} />} /><Route path="/week" element={<FieldMode title="This Week" events={events} />} /><Route path="/clients" element={<Clients clients={clients} />} /><Route path="/clients/:clientId" element={<main><p className="eyebrow">Client detail</p><h1>Client detail</h1><p className="muted">Details load from the authorized local cache in the next domain slice.</p></main>} /><Route path="/more" element={<More sync={sync} outbox={outbox} onRetry={retryReview} />} /></Routes><nav>{[["/", "Home"], ["/today", "Today"], ["/week", "This Week"], ["/clients", "Clients"], ["/more", "More"]].map(([path, label]) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}</nav></div></BrowserRouter>;
 }
