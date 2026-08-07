@@ -382,6 +382,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Client detail now renders authorized ceremony history and resolves linked Gregorian important dates to the cached EventSeries title; assistants receive history from assigned-event projections but no series-management options.
 - Ceremony detail now provides Copy and Share browser actions plus an admin-only explicit Create Follow-up action that queues a lightweight EVENT task; communication wording still records launch/copy/share actions without claiming delivery or contact success.
 - API responses now apply baseline security headers (CSP, frame/content/referrer/permissions policies, and HSTS); the static frontend shell carries a matching CSP allowing only same-origin application code plus explicitly required GIS/API/Map origins.
+- Backend request logs are structured JSON with request ID, method, path, status, and duration; credentials, cookies, request bodies, and authorization headers are intentionally excluded.
 - The live Google Sheets source import and transactional production adapter remain external setup seams; local tests use the exact in-memory schema.
 - EventSeries list and health API reads are ADMIN-only, matching the least-privilege projection rule; assistants receive only assigned event data through bootstrap/delta.
 

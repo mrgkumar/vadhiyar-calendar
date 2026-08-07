@@ -1,4 +1,6 @@
 import logging
+import time
+from uuid import uuid4
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -18,8 +20,9 @@ from app.api.series import router as series_router
 from app.api.calendar import router as calendar_router
 from app.api.health import router as health_router
 from app.api.sync import router as sync_router
+from app.logging_config import configure_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+configure_logging()
 
 
 @asynccontextmanager
@@ -33,6 +36,8 @@ app = FastAPI(title="Vadhiyar Calendar API", version="0.1.0", lifespan=lifespan)
 
 @app.middleware("http")
 async def security_headers(request, call_next):
+    request_id = request.headers.get("X-Request-ID") or str(uuid4())
+    started = time.perf_counter()
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
@@ -40,6 +45,11 @@ async def security_headers(request, call_next):
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
     response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    response.headers["X-Request-ID"] = request_id
+    logging.getLogger("vadhiyar.http").info("http_request", extra={
+        "request_id": request_id, "method": request.method, "path": request.url.path,
+        "status_code": response.status_code, "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+    })
     return response
 
 
