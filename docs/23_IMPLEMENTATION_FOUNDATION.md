@@ -157,6 +157,16 @@ python scripts/smoke_google_sheets.py --live
 - until those steps exist, `python scripts/smoke_google_sheets.py` reports
   `NOT YET VERIFIED` and performs no write.
 
+## Google identity verifier
+
+- `GoogleIdentityVerifier` verifies a GIS credential server-side with Google’s
+  ID-token verifier and the configured OAuth client ID;
+- required `sub`, email, display-name, and `email_verified` claims are enforced;
+- provider failures become authentication failures and never create a session;
+- the default application auth dependency remains fail-closed until a real
+  Users repository is composed, so local identity tests do not imply live GIS
+  integration.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;
