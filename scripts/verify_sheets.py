@@ -33,7 +33,40 @@ def verify(payload: dict[str, Any]) -> list[str]:
         errors.append(f"extra worksheet: {name}")
 
     enum_values = json.loads((ROOT / "contracts/enums.json").read_text())
-    enum_lookup = {value for values in enum_values.values() for value in values if isinstance(value, str)}
+    enum_columns: dict[tuple[str, str], str] = {
+        ("Users", "Role"): "roles",
+        ("Clients", "RecordState"): "recordStates",
+        ("ClientContacts", "ContactType"): "contactTypes",
+        ("ClientContacts", "RecordState"): "recordStates",
+        ("ClientImportantDates", "RecordState"): "recordStates",
+        ("Colleagues", "RecordState"): "recordStates",
+        ("ColleagueContacts", "ContactType"): "contactTypes",
+        ("ColleagueContacts", "RecordState"): "recordStates",
+        ("EventTypes", "RecordState"): "recordStates",
+        ("EventSeries", "RecurrenceMode"): "recurrenceModes",
+        ("EventSeries", "SeriesHealthStatus"): "seriesHealthStatuses",
+        ("EventSeries", "RecordState"): "recordStates",
+        ("PanchangamDates", "Paksha"): "pakshaValues",
+        ("PanchangamDates", "RecordState"): "recordStates",
+        ("Events", "OccurrenceSource"): "occurrenceSources",
+        ("Events", "LifecycleStatus"): "eventLifecycleStatuses",
+        ("Events", "ClientConfirmationStatus"): "clientConfirmationStatuses",
+        ("Events", "AssistantCoverageStatus"): "assistantCoverageStatuses",
+        ("Events", "ReadinessStatus"): "eventReadinessStatuses",
+        ("Events", "RecordState"): "recordStates",
+        ("EventAssignments", "AssignmentStatus"): "assignmentStatuses",
+        ("Tasks", "RelatedEntityType"): "taskRelatedEntityTypes",
+        ("Tasks", "TaskStatus"): "taskStatuses",
+        ("DetectedConflicts", "ConflictType"): "operationalConflictTypes",
+        ("DetectedConflicts", "Severity"): "operationalConflictSeverities",
+        ("DetectedConflicts", "ConflictStatus"): "operationalConflictStatuses",
+        ("OutreachLog", "Channel"): "outreachChannels",
+        ("IntakeRequests", "RequestType"): "intakeRequestTypes",
+        ("IntakeRequests", "IntakeStatus"): "intakeStatuses",
+        ("SyncChanges", "Operation"): "syncOperations",
+        ("CalendarSyncQueue", "Operation"): "calendarQueueOperations",
+        ("CalendarSyncQueue", "Status"): "calendarSyncStatuses",
+    }
     for name, table in actual.items():
         rows = table.get("rows", [])
         columns = table.get("columns", [])
@@ -45,8 +78,9 @@ def verify(payload: dict[str, Any]) -> list[str]:
                 if key.endswith("JSON") and value not in (None, ""):
                     try: json.loads(value)
                     except (TypeError, json.JSONDecodeError): errors.append(f"{name} row {index}: invalid JSON in {key}")
-                if key in {"Role", "LifecycleStatus", "ClientConfirmationStatus", "AssignmentStatus", "TaskStatus", "ConflictType", "ConflictStatus", "SeriesHealthStatus", "RecurrenceMode", "Operation"} and value not in (None, "") and value not in enum_lookup:
-                    errors.append(f"{name} row {index}: unknown enum {key}={value}")
+                enum_name = enum_columns.get((name, key))
+                if enum_name and value not in (None, "") and value not in enum_values[enum_name]:
+                    errors.append(f"{name} row {index}: unknown {enum_name} value {key}={value}")
                 if key in {"Active", "Verified", "IsPrimary", "WhatsAppEnabled", "OccurrenceOverride", "LocationPending", "CalendarProjectionRequired", "Enabled", "IsBlocking"} and value not in (None, "", True, False, "TRUE", "FALSE"):
                     errors.append(f"{name} row {index}: invalid boolean {key}={value}")
             for id_column in [column for column in columns if column.endswith("ID") and column not in {"RelatedEntityID", "SourceID", "SourceResponseID"}]:
