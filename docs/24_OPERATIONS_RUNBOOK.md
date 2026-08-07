@@ -104,7 +104,8 @@ public build variables documented in `infra/github/README.md`.
 Cloud Run requires Python 3.12, a dedicated least-privilege service identity,
 Secret Manager-backed configuration, HTTPS origins, secure session cookies,
 and a production Google auth/repository composition. Never set
-`VADHIYAR_RUNTIME_MODE=local` in Cloud Run.
+`VADHIYAR_RUNTIME_MODE=local` in Cloud Run; set `ENVIRONMENT=production`
+explicitly so readiness and configuration validation use production rules.
 
 The deployment smoke is:
 

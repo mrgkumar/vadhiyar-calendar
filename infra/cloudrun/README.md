@@ -11,7 +11,7 @@ curl -fsS https://api.example.in/api/v1/health/live
 
 The image installs the optional `backend[google]` dependencies. Production
 configuration must be supplied through Secret Manager/environment wiring, at
-minimum `AUTH_MODE=google`, `GOOGLE_OAUTH_CLIENT_ID`,
+minimum `ENVIRONMENT=production`, `AUTH_MODE=google`, `GOOGLE_OAUTH_CLIENT_ID`,
 `OPERATIONAL_SPREADSHEET_ID`, `CALENDAR_ID`,
 `PANCHANGAM_SOURCE_SPREADSHEET_ID`, `SESSION_SECRET`, HTTPS `APP_ORIGIN` and
 `API_ORIGIN`, and `SESSION_COOKIE_SECURE=true`. The runtime must not set
