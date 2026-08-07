@@ -334,3 +334,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Assignment mutations use idempotency keys and optimistic assignment versions.
 - Assignment create/update and the affected event's derived coverage/readiness fields are applied as one local transaction. Coverage remains derived from active assignments; it is not client-writable.
 - The service uses the existing repository batch seam. The credentialed Google Sheets implementation still requires a production transaction adapter before live mutation integration.
+
+## Task foundation
+
+- `TaskService` and `/api/v1/tasks` support ADMIN creation, authorized listing, optimistic update, and archive tombstones.
+- Tasks support the contract's `EVENT`, `CLIENT`, `ASSIGNMENT`, `INTAKE`, and standalone `NONE` targets; linked targets must exist before creation/update.
+- `WAITING` plus `WaitingOn` remains lightweight task state and does not introduce a workflow/dependency engine.
+- ASSISTANT users see tasks assigned to their application user or linked to their assigned events, and may update only their own progress fields.

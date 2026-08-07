@@ -1,0 +1,45 @@
+from datetime import UTC, datetime
+from uuid import uuid4
+
+import pytest
+
+from app.auth.models import ApplicationUser
+from app.models.enums import EventLifecycleStatus, Role, TaskRelatedEntityType, TaskStatus
+from app.repositories.transactional import RepositoryVersionConflict, TransactionalInMemorySheetsRepository
+from app.services.clients import ClientCreationService
+from app.services.events import EventCreate, EventService
+from app.services.tasks import TaskCreate, TaskService, TaskTargetError
+from app.tests_support import client_create_input
+
+
+def admin() -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+
+
+def test_tasks_support_all_targets_and_explain_waiting_state_without_workflow_engine() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+        start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
+        timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    service = TaskService(repo)
+    created = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.EVENT, related_entity_id=event.event_id,
+        title="Confirm fictional client", task_status=TaskStatus.WAITING, is_blocking=True, waiting_on="client confirmation"), request_id=uuid4())
+    assert created.task_status is TaskStatus.WAITING
+    assert service.list(owner)[0]["WaitingOn"] == "client confirmation"
+    standalone = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE, title="Review queue",
+        task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4())
+    assert standalone.version == 1
+
+
+def test_task_rejects_missing_target_and_enforces_versioned_archive() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = TaskService(repo)
+    with pytest.raises(TaskTargetError):
+        service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.CLIENT, title="Invalid", task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4())
+    created = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE, title="Archive me", task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4())
+    service.update(owner, created.task_id, {"TaskStatus": "DONE"}, expected_version=1, request_id=uuid4())
+    with pytest.raises(RepositoryVersionConflict):
+        service.archive(owner, created.task_id, expected_version=1, request_id=uuid4())
+    service.archive(owner, created.task_id, expected_version=2, request_id=uuid4())
+    assert repo.get_row("Tasks", created.task_id)["DeletedAt"]

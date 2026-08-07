@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any, Protocol
+from uuid import NAMESPACE_URL, UUID, uuid5
+
+from pydantic import BaseModel, Field
+
+from app.auth.models import ApplicationUser
+from app.models.enums import Role, TaskRelatedEntityType, TaskStatus
+from app.repositories.transactional import MutationRequest
+
+
+class TaskCreate(BaseModel):
+    related_entity_type: TaskRelatedEntityType
+    related_entity_id: UUID | None = None
+    title: str = Field(min_length=1)
+    due_at_utc: datetime | None = None
+    timezone: str | None = None
+    assigned_user_id: UUID | None = None
+    task_status: TaskStatus
+    is_blocking: bool
+    waiting_on: str | None = None
+    note: str | None = None
+
+
+class TaskMutationResult(BaseModel):
+    task_id: UUID
+    version: int
+    task_status: TaskStatus
+    replayed: bool = False
+
+
+class TaskRepository(Protocol):
+    def list_rows(self, sheet_name: str) -> list[dict[str, Any]]: ...
+    def get_row(self, sheet: str, entity_id: UUID) -> dict[str, Any] | None: ...
+    def apply(self, request: MutationRequest, *, now: datetime | None = None): ...
+    def get_processed(self, request_id: UUID): ...
+
+
+class TaskNotFoundError(KeyError):
+    pass
+
+
+class TaskTargetError(ValueError):
+    pass
+
+
+class TaskService:
+    def __init__(self, repository: TaskRepository) -> None:
+        self.repository = repository
+
+    def list(self, user: ApplicationUser) -> list[dict[str, Any]]:
+        rows = [row for row in self.repository.list_rows("Tasks") if not row.get("DeletedAt")]
+        if user.role is Role.ADMIN:
+            return rows
+        event_ids = {str(row.get("EventID")) for row in self.repository.list_rows("EventAssignments")
+                     if str(row.get("ColleagueID")) == str(user.colleague_id) and not row.get("DeletedAt")}
+        return [row for row in rows if str(row.get("AssignedUserID")) == str(user.user_id)
+                or (row.get("RelatedEntityType") == TaskRelatedEntityType.EVENT.value and str(row.get("RelatedEntityID")) in event_ids)]
+
+    def create(self, user: ApplicationUser, data: TaskCreate, *, request_id: UUID,
+               now: datetime | None = None) -> TaskMutationResult:
+        self._validate_target(data.related_entity_type, data.related_entity_id)
+        if data.assigned_user_id is not None:
+            self._require_user(data.assigned_user_id)
+        task_id = uuid5(NAMESPACE_URL, f"vadhiyar/task/{request_id}")
+        timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        record = {
+            "TaskID": str(task_id), "RelatedEntityType": data.related_entity_type.value,
+            "RelatedEntityID": str(data.related_entity_id) if data.related_entity_id else None,
+            "Title": data.title, "DueAtUTC": data.due_at_utc.astimezone(UTC).isoformat() if data.due_at_utc else None,
+            "Timezone": data.timezone, "AssignedUserID": str(data.assigned_user_id) if data.assigned_user_id else None,
+            "TaskStatus": data.task_status.value, "IsBlocking": data.is_blocking, "WaitingOn": data.waiting_on,
+            "Note": data.note, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id),
+            "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None,
+        }
+        result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="task.create", entity_type="Tasks", entity_id=task_id, operation="CREATE", record=record), now=now)
+        return TaskMutationResult(task_id=task_id, version=result.version, task_status=data.task_status, replayed=result.replayed)
+
+    def update(self, user: ApplicationUser, task_id: UUID, patch: dict[str, Any], *, expected_version: int,
+               request_id: UUID, now: datetime | None = None) -> TaskMutationResult:
+        existing = self.repository.get_row("Tasks", task_id)
+        if existing is None or existing.get("DeletedAt"):
+            raise TaskNotFoundError(task_id)
+        if user.role is not Role.ADMIN and str(existing.get("AssignedUserID")) != str(user.user_id):
+            raise PermissionError("task is not assigned to the current assistant")
+        if user.role is not Role.ADMIN and set(patch) - {"TaskStatus", "WaitingOn", "Note"}:
+            raise PermissionError("assistants may update only task progress fields")
+        prior = self.repository.get_processed(request_id)
+        if prior is not None:
+            return TaskMutationResult(task_id=task_id, version=prior.version,
+                                      task_status=TaskStatus(str(existing["TaskStatus"])), replayed=True)
+        merged = dict(existing)
+        merged.update(patch)
+        if "RelatedEntityType" in patch:
+            self._validate_target(TaskRelatedEntityType(str(merged["RelatedEntityType"])),
+                                  UUID(str(merged["RelatedEntityID"])) if merged.get("RelatedEntityID") else None)
+        result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="task.update", entity_type="Tasks", entity_id=task_id, operation="UPDATE", record=patch,
+            expected_version=expected_version), now=now)
+        return TaskMutationResult(task_id=task_id, version=result.version,
+                                  task_status=TaskStatus(str(merged["TaskStatus"])), replayed=result.replayed)
+
+    def archive(self, user: ApplicationUser, task_id: UUID, *, expected_version: int, request_id: UUID,
+                now: datetime | None = None) -> None:
+        existing = self.repository.get_row("Tasks", task_id)
+        if existing is None or existing.get("DeletedAt"):
+            raise TaskNotFoundError(task_id)
+        if user.role is not Role.ADMIN and str(existing.get("AssignedUserID")) != str(user.user_id):
+            raise PermissionError("task is not assigned to the current assistant")
+        self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="task.archive", entity_type="Tasks", entity_id=task_id, operation="DELETE", record={},
+            expected_version=expected_version), now=now)
+
+    def _validate_target(self, kind: TaskRelatedEntityType, entity_id: UUID | None) -> None:
+        if kind is TaskRelatedEntityType.NONE:
+            if entity_id is not None:
+                raise TaskTargetError("standalone tasks cannot have a related entity")
+            return
+        if entity_id is None:
+            raise TaskTargetError("relatedEntityId is required for linked tasks")
+        sheet = {TaskRelatedEntityType.EVENT: "Events", TaskRelatedEntityType.CLIENT: "Clients",
+                 TaskRelatedEntityType.ASSIGNMENT: "EventAssignments", TaskRelatedEntityType.INTAKE: "IntakeRequests"}[kind]
+        if self.repository.get_row(sheet, entity_id) is None:
+            raise TaskTargetError("related entity was not found")
+
+    def _require_user(self, user_id: UUID) -> None:
+        row = self.repository.get_row("Users", user_id)
+        if row is None or row.get("DeletedAt") or row.get("Active") is False:
+            raise TaskTargetError("assigned user was not found or is inactive")
+
+
+class TaskServiceUnavailable(RuntimeError):
+    pass
+
+
+class UnavailableTaskService:
+    def list(self, *args, **kwargs): raise TaskServiceUnavailable("authoritative task repository is not configured")
+    def create(self, *args, **kwargs): raise TaskServiceUnavailable("authoritative task repository is not configured")
+    def update(self, *args, **kwargs): raise TaskServiceUnavailable("authoritative task repository is not configured")
+    def archive(self, *args, **kwargs): raise TaskServiceUnavailable("authoritative task repository is not configured")
