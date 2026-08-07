@@ -516,3 +516,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   authorized fictional projection in local fixtures.
 - The Command Center and More route now expose cached task attention without
   introducing dependencies, workflow orchestration, or a full task CRUD UI.
+- More links to a cache-backed task detail route. Authorized users can queue
+  only lightweight progress fields (`taskStatus`, `waitingOn`, and `note`),
+  using the cached version; assistants are editable only when the task is
+  assigned to their authenticated user.

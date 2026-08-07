@@ -91,7 +91,7 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
     return { id, eventId: String(row.EventID ?? ""), colleagueId: String(row.ColleagueID ?? ""), assignedRole: String(row.AssignedRole ?? ""), assignmentStatus: row.AssignmentStatus, ...(typeof row.AssistantNote === "string" ? { assistantNote: row.AssistantNote } : {}), version: Number(row.Version ?? 1) };
   }
   if (entity === "tasks") {
-    return { id, title: String(row.Title ?? ""), status: row.TaskStatus, relatedEntityType: row.RelatedEntityType ?? "NONE", ...(typeof row.RelatedEntityID === "string" ? { relatedEntityId: row.RelatedEntityID } : {}), isBlocking: asBool(row.IsBlocking), ...(typeof row.WaitingOn === "string" ? { waitingOn: row.WaitingOn } : {}), version: Number(row.Version ?? 1) };
+    return { id, title: String(row.Title ?? ""), status: row.TaskStatus, relatedEntityType: row.RelatedEntityType ?? "NONE", ...(typeof row.RelatedEntityID === "string" ? { relatedEntityId: row.RelatedEntityID } : {}), ...(typeof row.AssignedUserID === "string" ? { assignedUserId: row.AssignedUserID } : {}), isBlocking: asBool(row.IsBlocking), ...(typeof row.WaitingOn === "string" ? { waitingOn: row.WaitingOn } : {}), ...(typeof row.Note === "string" ? { note: row.Note } : {}), version: Number(row.Version ?? 1) };
   }
   return { id, version: row.Version ?? 1, ...row };
 }

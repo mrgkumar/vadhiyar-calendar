@@ -85,6 +85,18 @@ describe("cache-first role views", () => {
     expect(screen.getByText("Assistant coverage: CONFIRMED")).toBeInTheDocument();
   });
 
+  it("opens cached task detail and exposes only lightweight progress fields", async () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
+    fireEvent.click(screen.getByText("More"));
+    fireEvent.click(await screen.findByText("Review fictional ceremony note"));
+    expect(await screen.findByText("Task detail · cached")).toBeInTheDocument();
+    expect(screen.getByText("Status: OPEN")).toBeInTheDocument();
+    expect(screen.getByText("Update task")).toBeInTheDocument();
+    expect(screen.getByLabelText("Task status")).toBeInTheDocument();
+    expect(screen.queryByText("Create workflow")).not.toBeInTheDocument();
+  });
+
   it("queues an admin client edit optimistically and reports it as pending", async () => {
     render(<App />);
     fireEvent.click(screen.getByText("Clients"));
