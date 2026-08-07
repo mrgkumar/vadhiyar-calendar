@@ -362,3 +362,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - `OutreachService` and `/api/v1/outreach` support WhatsApp, phone, and email launch logging for authorized event/client/assignment targets.
 - `OutreachLog` records the launch actor, channel, target, context, and timestamp only; it does not claim delivery, answered calls, or successful contact.
 - Launch retries replay the original record idempotently. The repository now correctly supports the contract's non-versioned append-only `OutreachLog` worksheet.
+
+## Source-driven recurrence foundation
+
+- `SeriesService` exposes curated Panchangam preview/import, EventSeries creation, occurrence generation, and Series Health reads.
+- Panchangam dates are accepted only as supplied Gregorian source rows with source label/version; no astronomical calculation or invented date is performed.
+- Generation supports the existing Gregorian and source-driven recurrence modes, writes independent Events with `SERIES_GENERATED` provenance, avoids duplicate occurrence keys, and preserves occurrence overrides.
+- Generation retries use deterministic child request IDs. A source-coverage warning is retained when the curated source ends before the requested rolling horizon.
+- The live Google Sheets source import and transactional production adapter remain external setup seams; local tests use the exact in-memory schema.

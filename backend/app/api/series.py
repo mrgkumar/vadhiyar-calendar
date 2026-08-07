@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+from datetime import date, time
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, HTTPException, status
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.auth.dependencies import current_session, require_admin_session, require_csrf
+from app.auth.models import AuthenticatedSession
+from app.models.enums import RecurrenceMode
+from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
+from app.services.events import EventNotFoundError
+from app.services.series import (EventSeriesCreate, PanchangamImportResult, SeriesGenerationResult, SeriesMutationResult,
+                                 SeriesNotFoundError, SeriesService, SeriesServiceUnavailable, UnavailableSeriesService)
+
+router = APIRouter(tags=["recurrence"])
+
+
+class PanchangamImportInput(BaseModel):
+    apply: bool
+    records: list[dict[str, object]] = Field(default_factory=list)
+
+
+class EventSeriesInput(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    client_id: UUID = Field(alias="clientId")
+    event_type_id: UUID | None = Field(default=None, alias="eventTypeId")
+    title: str = Field(min_length=1)
+    recurrence_mode: RecurrenceMode = Field(alias="recurrenceMode")
+    recurrence_config: dict[str, object] = Field(default_factory=dict, alias="recurrenceConfig")
+    start_date: date = Field(alias="startDate")
+    end_date: date | None = Field(default=None, alias="endDate")
+    default_start_time: time = Field(alias="defaultStartTime")
+    default_duration_minutes: int = Field(default=60, alias="defaultDurationMinutes", ge=1)
+    default_location: str | None = Field(default=None, alias="defaultLocation")
+    default_maps_url: str | None = Field(default=None, alias="defaultMapsUrl")
+    default_requirements: str | None = Field(default=None, alias="defaultRequirements")
+
+    def to_domain(self) -> EventSeriesCreate:
+        return EventSeriesCreate.model_validate(self.model_dump())
+
+
+def get_series_service() -> SeriesService | UnavailableSeriesService:
+    return UnavailableSeriesService()
+
+
+@router.get("/panchangam/dates", response_model=list[dict[str, object]])
+def list_panchangam(session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
+    try: return service.list_panchangam(session.user)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+
+
+@router.post("/panchangam/import", response_model=PanchangamImportResult)
+def import_panchangam(payload: PanchangamImportInput, idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
+    try: return service.import_panchangam(session.user, payload.records, apply=payload.apply, request_id=idempotency_key)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
+
+
+@router.get("/event-series", response_model=list[dict[str, object]])
+def list_series(session: AuthenticatedSession = Depends(current_session), service=Depends(get_series_service)):
+    if isinstance(service, UnavailableSeriesService): raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE")
+    return [row for row in service.repository.list_rows("EventSeries") if not row.get("DeletedAt")]
+
+
+@router.post("/event-series", response_model=SeriesMutationResult, status_code=status.HTTP_201_CREATED)
+def create_series(payload: EventSeriesInput, idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
+    try: return service.create_series(session.user, payload.to_domain(), request_id=idempotency_key)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+    except EventNotFoundError as error: raise HTTPException(status_code=404, detail="RELATED_RECORD_NOT_FOUND") from error
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
+
+
+@router.post("/event-series/{series_id}/generate", response_model=SeriesGenerationResult)
+def generate_series(series_id: UUID, idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
+    try: return service.generate(session.user, series_id, request_id=idempotency_key)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+    except SeriesNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="RECURRENCE_RECONCILIATION_REQUIRED") from error
+
+
+@router.get("/event-series/{series_id}/health")
+def series_health(series_id: UUID, session: AuthenticatedSession = Depends(current_session), service=Depends(get_series_service)):
+    if isinstance(service, UnavailableSeriesService): raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE")
+    row = service.repository.get_row("EventSeries", series_id)
+    if row is None or row.get("DeletedAt"): raise HTTPException(status_code=404, detail="NOT_FOUND")
+    return {"seriesId": str(series_id), "healthStatus": row["SeriesHealthStatus"], "healthReason": row["SeriesHealthReasonJSON"]}

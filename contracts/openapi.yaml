@@ -530,12 +530,19 @@ paths:
               type: object
               properties:
                 apply: {type: boolean, default: false}
+                records:
+                  type: array
+                  description: Curated source rows supplied by an authorized backend import; no astronomical calculation is performed.
+                  items: {type: object, additionalProperties: true}
               required: [apply]
       responses:
         "200": {description: Preview or applied import summary}
         "422": {description: PANCHANGAM_SOURCE_INVALID}
 
   /event-series:
+    get:
+      operationId: listEventSeries
+      responses: {"200": {description: Authorized event series}}
     post:
       operationId: createEventSeries
       parameters:

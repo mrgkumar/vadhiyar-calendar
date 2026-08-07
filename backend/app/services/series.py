@@ -1,0 +1,161 @@
+from __future__ import annotations
+
+import json
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
+from uuid import NAMESPACE_URL, UUID, uuid5
+
+from pydantic import BaseModel, Field
+
+from app.auth.models import ApplicationUser
+from app.models.enums import CalendarSyncStatus, ClientConfirmationStatus, EventLifecycleStatus, OccurrenceSource, RecordState, RecurrenceMode, SeriesHealthStatus
+from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
+from app.recurrence.service import EventSeriesDefinition, GeneratedOccurrence, PanchangamDate, RecurrenceGenerator
+from app.services.events import EventNotFoundError
+
+
+class PanchangamImportResult(BaseModel):
+    preview: bool
+    received: int
+    accepted: int
+    written: int
+    warnings: list[str] = Field(default_factory=list)
+
+
+class EventSeriesCreate(BaseModel):
+    client_id: UUID
+    event_type_id: UUID | None = None
+    title: str = Field(min_length=1)
+    recurrence_mode: RecurrenceMode
+    recurrence_config: dict[str, Any] = Field(default_factory=dict)
+    start_date: date
+    end_date: date | None = None
+    default_start_time: time
+    default_duration_minutes: int = Field(default=60, ge=1)
+    default_location: str | None = None
+    default_maps_url: str | None = None
+    default_requirements: str | None = None
+
+
+class SeriesMutationResult(BaseModel):
+    series_id: UUID
+    version: int
+    replayed: bool = False
+
+
+class SeriesGenerationResult(BaseModel):
+    series_id: UUID
+    generated: int
+    preserved_overrides: int
+    health_status: SeriesHealthStatus
+    health_reason: str
+    source_coverage_end: date | None = None
+    replayed: bool = False
+
+
+class SeriesNotFoundError(KeyError):
+    pass
+
+
+class SeriesService:
+    def __init__(self, repository: TransactionalInMemorySheetsRepository) -> None:
+        self.repository = repository
+        self.generator = RecurrenceGenerator()
+
+    def list_panchangam(self, user: ApplicationUser) -> list[dict[str, Any]]:
+        return [dict(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
+
+    def import_panchangam(self, user: ApplicationUser, records: list[dict[str, Any]], *, apply: bool, request_id: UUID,
+                          now: datetime | None = None) -> PanchangamImportResult:
+        warnings: list[str] = []
+        normalized: list[dict[str, Any]] = []
+        for index, source in enumerate(records):
+            try: normalized.append(self._normalize_panchangam(source, user, index, now=now))
+            except ValueError as error: warnings.append(f"record {index}: {error}")
+        if not apply:
+            return PanchangamImportResult(preview=True, received=len(records), accepted=len(normalized), written=0, warnings=warnings)
+        requests = [MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/{row['PanchangamDateID']}"), user_id=user.user_id, user_email=user.email,
+            action="panchangam.import", entity_type="PanchangamDates", entity_id=UUID(row["PanchangamDateID"]), operation="CREATE", record=row) for row in normalized]
+        if requests: self.repository.apply_batch(requests, now=now)
+        return PanchangamImportResult(preview=False, received=len(records), accepted=len(normalized), written=len(requests), warnings=warnings)
+
+    def create_series(self, user: ApplicationUser, data: EventSeriesCreate, *, request_id: UUID, now: datetime | None = None) -> SeriesMutationResult:
+        if self.repository.get_row("Clients", data.client_id) is None: raise EventNotFoundError(data.client_id)
+        if data.event_type_id and self.repository.get_row("EventTypes", data.event_type_id) is None: raise EventNotFoundError(data.event_type_id)
+        definition = EventSeriesDefinition(series_id=uuid5(NAMESPACE_URL, f"vadhiyar/series/{request_id}"), recurrence_mode=data.recurrence_mode,
+            recurrence_config=data.recurrence_config, start_date=data.start_date, end_date=data.end_date, default_start_time=data.default_start_time)
+        series_id = definition.series_id
+        timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        row = {"EventSeriesID": str(series_id), "ClientID": str(data.client_id), "EventTypeID": str(data.event_type_id) if data.event_type_id else None,
+            "Title": data.title, "RecurrenceMode": data.recurrence_mode.value, "RecurrenceConfigJSON": data.recurrence_config,
+            "StartDate": data.start_date.isoformat(), "EndDate": data.end_date.isoformat() if data.end_date else None, "GenerationHorizonDate": None,
+            "DefaultStartTime": data.default_start_time.isoformat(), "DefaultDurationMinutes": data.default_duration_minutes, "DefaultLocation": data.default_location,
+            "DefaultMapsURL": data.default_maps_url, "DefaultRequirements": data.default_requirements, "SeriesHealthStatus": SeriesHealthStatus.NOT_EVALUATED.value,
+            "SeriesHealthReasonJSON": [], "LastGeneratedAt": None, "LastCalculatedAt": timestamp, "RecordState": RecordState.ACTIVE.value,
+            "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
+        result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email, action="series.create", entity_type="EventSeries", entity_id=series_id, operation="CREATE", record=row), now=now)
+        return SeriesMutationResult(series_id=series_id, version=result.version, replayed=result.replayed)
+
+    def generate(self, user: ApplicationUser, series_id: UUID, *, request_id: UUID, now: datetime | None = None) -> SeriesGenerationResult:
+        series = self.repository.get_row("EventSeries", series_id)
+        if series is None or series.get("DeletedAt"): raise SeriesNotFoundError(series_id)
+        prior = self.repository.get_processed(uuid5(NAMESPACE_URL, f"{request_id}/series"))
+        if prior is not None:
+            rows = [row for row in self.repository.list_rows("Events") if str(row.get("EventSeriesID")) == str(series_id) and not row.get("DeletedAt")]
+            health = SeriesHealthStatus(str(series.get("SeriesHealthStatus", "NOT_EVALUATED")))
+            reason = (series.get("SeriesHealthReasonJSON") or [{}])[0].get("explanation", "")
+            return SeriesGenerationResult(series_id=series_id, generated=len(rows), preserved_overrides=sum(bool(row.get("OccurrenceOverride")) for row in rows), health_status=health, health_reason=reason, replayed=True)
+        definition = EventSeriesDefinition(series_id=series_id, recurrence_mode=RecurrenceMode(str(series["RecurrenceMode"])), recurrence_config=series.get("RecurrenceConfigJSON") or {},
+            start_date=date.fromisoformat(str(series["StartDate"])), end_date=date.fromisoformat(str(series["EndDate"])) if series.get("EndDate") else None,
+            generation_horizon_date=date.fromisoformat(str(series["GenerationHorizonDate"])) if series.get("GenerationHorizonDate") else None,
+            default_start_time=time.fromisoformat(str(series["DefaultStartTime"])), series_version=int(series.get("Version", 1)))
+        panchangam = [self._panchangam(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
+        existing_events = [row for row in self.repository.list_rows("Events") if str(row.get("EventSeriesID")) == str(series_id) and not row.get("DeletedAt")]
+        existing = [GeneratedOccurrence(occurrence_key=str(row["OccurrenceKey"]), local_date=datetime.fromisoformat(str(row["StartDateTimeUTC"])).date(), start_time=datetime.fromisoformat(str(row["StartDateTimeUTC"])).time(), occurrence_source=OccurrenceSource(str(row["OccurrenceSource"])), generated_from_series_version=int(row.get("GeneratedFromSeriesVersion") or 1), occurrence_override=bool(row.get("OccurrenceOverride"))) for row in existing_events]
+        generated = self.generator.generate(definition, panchangam_dates=panchangam, existing=existing, system_horizon_date=(datetime.now(UTC).date() + timedelta(days=365)),)
+        existing_by_key = {str(row.get("OccurrenceKey")): row for row in existing_events}
+        mutations: list[MutationRequest] = []
+        for occurrence in generated.occurrences:
+            if occurrence.occurrence_key in existing_by_key: continue
+            event_id = uuid5(NAMESPACE_URL, f"vadhiyar/occurrence/{occurrence.occurrence_key}")
+            start = datetime.combine(occurrence.local_date, occurrence.start_time).astimezone(UTC)
+            end = start + timedelta(minutes=int(series.get("DefaultDurationMinutes") or 60))
+            record = self._event_record(event_id, series, occurrence, start, end, user, now=now)
+            mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/{occurrence.occurrence_key}"), user_id=user.user_id, user_email=user.email, action="series.generate_event", entity_type="Events", entity_id=event_id, operation="CREATE", record=record))
+        timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        series_patch = {"SeriesHealthStatus": generated.health_status.value, "SeriesHealthReasonJSON": [{"code": generated.health_status.value, "explanation": generated.health_reason}], "LastGeneratedAt": timestamp, "LastCalculatedAt": timestamp}
+        mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/series"), user_id=user.user_id, user_email=user.email, action="series.generate", entity_type="EventSeries", entity_id=series_id, operation="UPDATE", record=series_patch, expected_version=int(series["Version"])))
+        results = self.repository.apply_batch(mutations, now=now) if mutations else []
+        return SeriesGenerationResult(series_id=series_id, generated=len(generated.occurrences), preserved_overrides=sum(1 for item in generated.occurrences if item.occurrence_override), health_status=generated.health_status, health_reason=generated.health_reason, source_coverage_end=generated.source_coverage_end, replayed=bool(results and all(item.replayed for item in results)))
+
+    @staticmethod
+    def _normalize_panchangam(source: dict[str, Any], user: ApplicationUser, index: int, *, now: datetime | None) -> dict[str, Any]:
+        value = source.get("gregorianDate") or source.get("GregorianDate")
+        if not value: raise ValueError("GregorianDate is required")
+        parsed = date.fromisoformat(str(value))
+        source_label = str(source.get("sourceLabel") or source.get("SourceLabel") or "")
+        source_version = str(source.get("sourceVersion") or source.get("SourceVersion") or "")
+        if not source_label or not source_version: raise ValueError("sourceLabel and sourceVersion are required")
+        timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        item_id = uuid5(NAMESPACE_URL, f"vadhiyar/panchangam/{source_label}/{source_version}/{parsed.isoformat()}")
+        return {"PanchangamDateID": str(item_id), "GregorianDate": parsed.isoformat(), "Timezone": source.get("timezone") or "Asia/Kolkata", "Masa": source.get("masa"), "Paksha": source.get("paksha"), "Tithi": source.get("tithi"), "Nakshatra": source.get("nakshatra"), "IsAmavasya": bool(source.get("isAmavasya", False)), "SourceLabel": source_label, "SourceVersion": source_version, "Verified": bool(source.get("verified", False)), "ImportedAt": timestamp, "RecordState": RecordState.ACTIVE.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
+
+    @staticmethod
+    def _panchangam(row: dict[str, Any]) -> PanchangamDate:
+        return PanchangamDate(gregorian_date=date.fromisoformat(str(row["GregorianDate"])), timezone=str(row["Timezone"]), masa=row.get("Masa"), paksha=row.get("Paksha"), tithi=row.get("Tithi"), nakshatra=row.get("Nakshatra"), is_amavasya=bool(row.get("IsAmavasya")), source_label=str(row["SourceLabel"]), source_version=str(row["SourceVersion"]), verified=bool(row.get("Verified")), record_state=RecordState(str(row.get("RecordState", "ACTIVE"))))
+
+    @staticmethod
+    def _event_record(event_id: UUID, series: dict[str, Any], occurrence: GeneratedOccurrence, start: datetime, end: datetime, user: ApplicationUser, *, now: datetime | None) -> dict[str, Any]:
+        timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        return {"EventID": str(event_id), "EventSeriesID": str(series["EventSeriesID"]), "OccurrenceKey": occurrence.occurrence_key, "OccurrenceSource": OccurrenceSource.SERIES_GENERATED.value, "OccurrenceOverride": occurrence.occurrence_override, "GeneratedFromSeriesVersion": occurrence.generated_from_series_version, "ClientID": str(series["ClientID"]), "EventTypeID": series.get("EventTypeID"), "Title": series["Title"], "StartDateTimeUTC": start.isoformat(), "EndDateTimeUTC": end.isoformat(), "Timezone": "UTC", "Location": series.get("DefaultLocation"), "LocationPending": not bool(series.get("DefaultLocation")), "MapsURL": series.get("DefaultMapsURL"), "LifecycleStatus": EventLifecycleStatus.TENTATIVE.value, "ClientConfirmationStatus": ClientConfirmationStatus.UNKNOWN.value, "AssistantCoverageStatus": "NOT_REQUIRED", "ReadinessStatus": "NOT_EVALUATED", "ReadinessReasonJSON": [{"code": "LIFECYCLE_NOT_CONFIRMED", "explanation": "The generated occurrence requires confirmation before operation."}], "LastOperationalCalculatedAt": timestamp, "Requirements": series.get("DefaultRequirements"), "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": CalendarSyncStatus.NOT_REQUIRED.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
+
+
+class SeriesServiceUnavailable(RuntimeError):
+    pass
+
+
+class UnavailableSeriesService:
+    def list_panchangam(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
+    def import_panchangam(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
+    def create_series(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
+    def generate(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")

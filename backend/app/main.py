@@ -14,6 +14,7 @@ from app.api.tasks import router as tasks_router
 from app.api.conflicts import router as conflicts_router
 from app.api.intake import router as intake_router
 from app.api.outreach import router as outreach_router
+from app.api.series import router as series_router
 from app.api.health import router as health_router
 from app.api.sync import router as sync_router
 
@@ -39,4 +40,5 @@ app.include_router(tasks_router, prefix="/api/v1")
 app.include_router(conflicts_router, prefix="/api/v1")
 app.include_router(intake_router, prefix="/api/v1")
 app.include_router(outreach_router, prefix="/api/v1")
+app.include_router(series_router, prefix="/api/v1")
 app.include_router(sync_router, prefix="/api/v1")
