@@ -18,5 +18,5 @@ export const OUTREACH_CHANNELS = contractEnums.outreachChannels;
 
 export interface EventSummary {
   id: string; time: string; title: string; client: string; location: string;
-  lifecycleStatus: LifecycleStatus; readinessStatus: ReadinessStatus; reason?: string;
+  lifecycleStatus: LifecycleStatus; clientConfirmationStatus?: (typeof CLIENT_CONFIRMATION_STATUSES)[number]; coverageStatus?: (typeof COVERAGE_STATUSES)[number]; readinessStatus: ReadinessStatus; reason?: string; version: number;
 }

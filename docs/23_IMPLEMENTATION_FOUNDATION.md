@@ -481,3 +481,15 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   authoritative delta is accepted.
 - ASSISTANT client detail remains read-only, and no client mutation is sent
   without an ADMIN role projection.
+
+## Ceremony mutation UX slice
+
+- Today/This Week rows open a cache-backed ceremony detail view with the
+  independent lifecycle, client-confirmation, assistant-coverage, and
+  readiness dimensions visible together.
+- ADMIN can edit only authoritative event fields currently supported by the
+  MVP form: title, lifecycle, and client confirmation. Coverage, readiness,
+  and readiness reasons remain derived/read-only.
+- Ceremony edits use the cached event version and outbox idempotency; the UI
+  reports local queue acceptance and preserves the derived state until a
+  canonical delta arrives.

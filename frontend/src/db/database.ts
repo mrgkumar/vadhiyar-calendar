@@ -45,9 +45,9 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
     { id: "contact-1", clientId: "client-1", contactType: "PHONE", contactValue: "+91 90000 00001", label: "Primary", isPrimary: true, whatsAppEnabled: true, version: 1 },
     { id: "contact-2", clientId: "client-2", contactType: "PHONE", contactValue: "+91 90000 00002", label: "Primary", isPrimary: true, whatsAppEnabled: false, version: 1 },
   ]);
-  await db.events.bulkPut(role === "ASSISTANT" ? [{ id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", location: "Whitefield", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" }] : [
-    { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", location: "Whitefield", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" },
-    { id: "fixture-2", time: "10:30", title: "Upanayanam", client: "Fictional Narayan Family", location: "Varthur", lifecycleStatus: "CONFIRMED", readinessStatus: "AT_RISK", reason: "Assistant confirmation is pending." },
+  await db.events.bulkPut(role === "ASSISTANT" ? [{ id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", location: "Whitefield", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] : [
+    { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", location: "Whitefield", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", version: 1 },
+    { id: "fixture-2", time: "10:30", title: "Upanayanam", client: "Fictional Narayan Family", location: "Varthur", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "PENDING", readinessStatus: "AT_RISK", reason: "Assistant confirmation is pending.", version: 1 },
   ]);
   await db.syncState.put({ id: "current", cursor: 0, environment: "local", subject: "fixture-user", datasetGeneration: "fixture", lastSyncAt: new Date().toISOString() });
 }

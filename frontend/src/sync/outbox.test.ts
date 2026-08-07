@@ -28,7 +28,7 @@ describe("offline mutation outbox", () => {
 
   it("supports safe optimistic state while retaining the outbox record", async () => {
     db = database();
-    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Before", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" }] } }, { environment: "test", subject: "outbox-user" });
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Before", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] } }, { environment: "test", subject: "outbox-user" });
     await enqueueMutation(db, { requestId: "request-1", entityType: "events", entityId: "event-1", operation: "UPDATE", baseVersion: 1, payload: { title: "Optimistic" } }, true);
     expect(await db.events.get("event-1")).toMatchObject({ title: "Optimistic", client: "Fictional", readinessStatus: "READY" });
     expect(await db.pendingMutations.count()).toBe(1);

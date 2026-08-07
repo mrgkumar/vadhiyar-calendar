@@ -48,6 +48,32 @@ describe("cache-first role views", () => {
     expect(screen.queryByText("Edit client")).not.toBeInTheDocument();
   });
 
+  it("shows independent ceremony state dimensions and admin edit controls", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("Today"));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByText("State breakdown")).toBeInTheDocument();
+    expect(screen.getByText("Lifecycle: CONFIRMED")).toBeInTheDocument();
+    expect(screen.getByText("Client confirmation: CONFIRMED")).toBeInTheDocument();
+    expect(screen.getByText("Assistant coverage: CONFIRMED")).toBeInTheDocument();
+    expect(screen.getByText("Readiness: READY")).toBeInTheDocument();
+    expect(screen.getByText("Edit ceremony")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Ceremony title"), { target: { value: "Updated Fictional Ceremony" } });
+    fireEvent.click(screen.getByText("Save ceremony changes"));
+    expect(await screen.findByText("Updated Fictional Ceremony")).toBeInTheDocument();
+    expect(await screen.findByText("Saved locally and queued for server synchronization.")).toBeInTheDocument();
+    expect(screen.getByText("Readiness: READY")).toBeInTheDocument();
+  });
+
+  it("keeps assistant ceremony details read-only", async () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
+    fireEvent.click(screen.getByText("Today"));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByText("State breakdown")).toBeInTheDocument();
+    expect(screen.queryByText("Edit ceremony")).not.toBeInTheDocument();
+  });
+
   it("queues an admin client edit optimistically and reports it as pending", async () => {
     render(<App />);
     fireEvent.click(screen.getByText("Clients"));
@@ -58,6 +84,6 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Fictional Updated Family")).toBeInTheDocument();
     expect(await screen.findByText("Saved locally and queued for server synchronization.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("More"));
-    expect(await screen.findByText("1 change waiting to sync.")).toBeInTheDocument();
+    expect(await screen.findByText("2 changes waiting to sync.")).toBeInTheDocument();
   });
 });

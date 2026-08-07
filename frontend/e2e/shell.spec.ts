@@ -18,7 +18,7 @@ test("assistant Home is assigned-first and Today uses compact field actions", as
   await page.getByRole("link", { name: "Today" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByTestId("compact-event-row")).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "View" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Map" })).toBeVisible();
   await expect(page.getByRole("button", { name: "WhatsApp" })).toBeVisible();
 });
