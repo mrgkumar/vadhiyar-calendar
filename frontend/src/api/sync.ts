@@ -1,0 +1,89 @@
+import { z } from "zod";
+import type { BootstrapPayload, DeltaChange, DeltaPage, SyncEntity, SyncTransport } from "../sync/types";
+
+const operationSchema = z.enum(["UPSERT", "DELETE", "REVOKE", "RESET"]);
+const backendChangeSchema = z.object({
+  entity_type: z.string(), entity_id: z.string().uuid(), operation: operationSchema,
+  payload: z.unknown().nullable().optional(), record_version: z.number(), detail_version: z.number(),
+});
+const backendDeltaSchema = z.object({ cursor: z.number(), next_cursor: z.number(), dataset_generation: z.string(), has_more: z.boolean(), changes: z.array(backendChangeSchema) });
+const backendBootstrapSchema = z.object({ environment: z.string(), dataset_generation: z.string(), cursor: z.number(), records: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))) });
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) { super(message); this.name = "ApiError"; }
+}
+
+type FetchLike = typeof fetch;
+
+export class HttpSyncTransport implements SyncTransport {
+  constructor(private readonly apiOrigin: string, private readonly fetcher: FetchLike = fetch) {}
+
+  async fetchBootstrap(): Promise<BootstrapPayload> {
+    const response = await this.request("/bootstrap");
+    const payload = backendBootstrapSchema.parse(await response.json());
+    return { cursor: payload.cursor, datasetGeneration: payload.dataset_generation, records: mapBootstrapRecords(payload.records) };
+  }
+
+  async fetchDelta(cursor: number, limit: number): Promise<DeltaPage> {
+    const response = await this.request(`/sync?cursor=${encodeURIComponent(cursor)}&limit=${encodeURIComponent(limit)}`);
+    const payload = backendDeltaSchema.parse(await response.json());
+    return { cursor: payload.next_cursor, datasetGeneration: payload.dataset_generation, hasMore: payload.has_more, changes: payload.changes.map(mapChange) };
+  }
+
+  private async request(path: string): Promise<Response> {
+    const response = await this.fetcher(`${this.apiOrigin.replace(/\/$/, "")}/api/v1${path}`, { credentials: "include", headers: { Accept: "application/json" } });
+    if (!response.ok) throw new ApiError(response.status, `API request failed: ${response.status}`);
+    return response;
+  }
+}
+
+export function createHttpSyncTransport(): HttpSyncTransport {
+  const origin = import.meta.env.VITE_API_ORIGIN;
+  if (!origin) throw new Error("VITE_API_ORIGIN is required for network synchronization");
+  return new HttpSyncTransport(origin);
+}
+
+function mapChange(change: z.infer<typeof backendChangeSchema>): DeltaChange {
+  return { operation: change.operation, entityType: mapEntity(change.entity_type), entityId: change.entity_id, recordVersion: change.record_version, detailVersion: change.detail_version, payload: change.payload == null ? undefined : mapRecord(mapEntity(change.entity_type), change.payload) };
+}
+
+function mapBootstrapRecords(records: Record<string, Array<Record<string, unknown>>>): BootstrapPayload["records"] {
+  const result: BootstrapPayload["records"] = {};
+  for (const [name, rows] of Object.entries(records)) {
+    const entity = mapEntity(name);
+    if (entity in result || rows.length) result[entity] = rows.map((row) => mapRecord(entity, row)) as never;
+  }
+  return result;
+}
+
+function mapEntity(name: string): SyncEntity {
+  const mapping: Record<string, SyncEntity> = {
+    Clients: "clients", ClientContacts: "clientDetails", Colleagues: "colleagues", Events: "events",
+    EventAssignments: "assignments", Tasks: "tasks", EventSeries: "eventSeries", EventTypes: "eventTypes",
+    DetectedConflicts: "detectedConflicts",
+  };
+  const entity = mapping[name];
+  if (!entity) throw new Error(`unsupported sync entity: ${name}`);
+  return entity;
+}
+
+function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error(`invalid ${entity} sync record`);
+  const row = input as Record<string, unknown>;
+  const idKey: Record<SyncEntity, string> = {
+    clients: "ClientID", clientDetails: "ClientContactID", colleagues: "ColleagueID", events: "EventID", eventDetails: "EventID",
+    eventSeries: "EventSeriesID", assignments: "AssignmentID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID",
+  };
+  const id = row.id ?? row[idKey[entity]];
+  if (typeof id !== "string") throw new Error(`sync ${entity} record has no ID`);
+  if (entity === "events") {
+    const reasons = typeof row.ReadinessReasonJSON === "string" ? safeJson(row.ReadinessReasonJSON) : row.ReadinessReasonJSON;
+    const firstReason = Array.isArray(reasons) && reasons[0] && typeof reasons[0] === "object" ? (reasons[0] as Record<string, unknown>).explanation : undefined;
+    return { id, time: String(row.StartDateTimeUTC ?? "").slice(11, 16), title: String(row.Title ?? ""), client: String(row.ClientID ?? ""), location: String(row.Location ?? ""), lifecycleStatus: row.LifecycleStatus, readinessStatus: row.ReadinessStatus, ...(firstReason ? { reason: String(firstReason) } : {}), version: row.Version };
+  }
+  return { id, version: row.Version ?? 1, ...row };
+}
+
+function safeJson(value: string): unknown {
+  try { return JSON.parse(value); } catch { return []; }
+}

@@ -149,6 +149,17 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   smoke testing remains pending because the current environment's Starlette /
   httpx test-client combination hangs even on `/health/live`.
 
+## Frontend sync transport
+
+- `HttpSyncTransport` calls the authenticated `/api/v1/bootstrap` and
+  `/api/v1/sync` endpoints with credentials included;
+- Zod validates response envelopes before data enters Dexie;
+- backend worksheet names and fields are mapped into canonical frontend sync
+  entities, including event readiness explanations;
+- HTTP failures remain errors and cannot advance the local cursor;
+- no API origin, OAuth secret, or Google credential is bundled as a frontend
+  default.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.

@@ -40,6 +40,7 @@ class BootstrapDataset(BaseModel):
 class DeltaPage(BaseModel):
     cursor: int = Field(ge=0)
     next_cursor: int = Field(ge=0)
+    dataset_generation: str
     has_more: bool
     changes: list[SyncRecord]
 
@@ -99,7 +100,8 @@ class AuthorizedSyncService:
                                             operation=SyncOperation.REVOKE, payload=None,
                                             record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
         next_cursor = int(page[-1]["ChangeSeq"]) if page else cursor
-        return DeltaPage(cursor=cursor, next_cursor=next_cursor, has_more=len(changes) > limit, changes=projected)
+        return DeltaPage(cursor=cursor, next_cursor=next_cursor, dataset_generation=self.dataset_generation,
+                         has_more=len(changes) > limit, changes=projected)
 
     @staticmethod
     def _id(row: dict[str, Any], key: str) -> str:
