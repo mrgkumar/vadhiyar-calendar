@@ -2,6 +2,9 @@
 
 This document records the greenfield foundation delivered after the handoff audit.
 
+Operational startup, validation, and external smoke procedures are maintained
+in `docs/24_OPERATIONS_RUNBOOK.md`.
+
 `CHECKSUMS.sha256` remains the immutable checksum snapshot for the original
 handoff package. It is not a CI gate after implementation files and normative
 contract closure changes are added.

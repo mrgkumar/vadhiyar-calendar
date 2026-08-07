@@ -70,3 +70,6 @@ Today and This Week use Compact Field Mode: one primary action, no more than two
 ## Integrity
 
 `MANIFEST.md` enumerates the package. `CHECKSUMS.sha256` hashes every file except itself. `AUDIT_REPORT.md` records the package consistency audit.
+
+Implementation startup, validation, and Phase 0B smoke procedures are in
+[`docs/24_OPERATIONS_RUNBOOK.md`](docs/24_OPERATIONS_RUNBOOK.md).

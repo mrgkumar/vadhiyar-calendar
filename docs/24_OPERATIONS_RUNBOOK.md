@@ -1,0 +1,127 @@
+# Operations Runbook
+
+This runbook covers the credential-free local foundation and the external
+verification boundary. It does not authorize production use of local fixtures.
+
+## Local development
+
+From the repository root:
+
+```bash
+source .venv/bin/activate
+uvicorn app.main:app --app-dir backend --reload --port 8000
+```
+
+In a second terminal:
+
+```bash
+cd frontend
+npm run dev
+```
+
+The local fixture shell is selected when `VITE_API_ORIGIN` is unset. It uses
+fictional records only. Set `VADHIYAR_RUNTIME_MODE=local` only for local
+backend repository/service tests.
+
+## Required local validation
+
+```bash
+.venv/bin/python scripts/validate_contracts.py
+.venv/bin/python -m pytest -q
+cd frontend && npm run lint && npm run typecheck && npm run test -- --run && npm run build
+cd frontend && npm run test:e2e
+```
+
+The frontend commands must be run from `frontend/`; there is intentionally no
+root JavaScript package.
+
+## Phase 0B external verification
+
+These commands report `NOT YET VERIFIED` unless `--live` and the dedicated
+resources are configured. The default paths do not make Google writes.
+
+### Google Identity and session
+
+Required environment:
+
+```text
+SMOKE_TEST_API_ORIGIN=https://api.example.in
+SMOKE_TEST_GOOGLE_ID_TOKEN=<short-lived GIS ID token>
+```
+
+Run:
+
+```bash
+.venv/bin/python scripts/smoke_google_identity.py --live
+```
+
+The token is supplied through the environment and is never printed by the
+script. The API must have `AUTH_MODE=google`, the configured OAuth client ID,
+the session secret, and an active matching `Users` row.
+
+### Google Sheets
+
+Required setup:
+
+- enable the Sheets API;
+- grant the Cloud Run service identity access to a dedicated test workbook;
+- set `SMOKE_TEST_SPREADSHEET_ID`;
+- install `backend[google]` and provide Application Default Credentials.
+
+Run:
+
+```bash
+.venv/bin/pip install -e 'backend[google]'
+.venv/bin/python scripts/smoke_google_sheets.py --live
+```
+
+Use only a dedicated test workbook. Do not use the operational workbook for
+the smoke write.
+
+### Google Calendar
+
+Required setup:
+
+- enable the Calendar API;
+- grant the Cloud Run service identity access to a dedicated test Calendar;
+- set `SMOKE_TEST_CALENDAR_ID` and the test timezone;
+- install `backend[google]` and provide Application Default Credentials.
+
+Run:
+
+```bash
+.venv/bin/python scripts/smoke_google_calendar.py --live
+```
+
+The created test event must be deleted or otherwise isolated by the smoke
+harness. Calendar remains an outward projection, never operational truth.
+
+### Deployment
+
+GitHub Pages requires the repository Pages source to be GitHub Actions plus the
+public build variables documented in `infra/github/README.md`.
+
+Cloud Run requires Python 3.12, a dedicated least-privilege service identity,
+Secret Manager-backed configuration, HTTPS origins, secure session cookies,
+and a production Google auth/repository composition. Never set
+`VADHIYAR_RUNTIME_MODE=local` in Cloud Run.
+
+The deployment smoke is:
+
+```bash
+gcloud run deploy vadhiyar-calendar-api --source backend --region REGION --max 1 --concurrency 1
+curl -fsS https://api.example.in/api/v1/health/live
+```
+
+Live deployment, Sheets mutation, Calendar projection, and GIS verification
+remain `NOT YET VERIFIED` until those external prerequisites exist.
+
+## Failure boundaries
+
+- A Google API failure must not remove or rewrite authoritative local/domain
+  state.
+- A Sheets version conflict is a technical concurrency failure; operational
+  overlap warnings remain domain records.
+- A pending browser mutation stays in IndexedDB until a canonical response is
+  applied or the item is marked `NEEDS_REVIEW`.
+- Never report an outreach launch as delivery or successful contact.
