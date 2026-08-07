@@ -279,6 +279,18 @@ python scripts/smoke_google_sheets.py --live
 - assignment mutation, event PATCH/archive, recurrence generation, and Calendar
   projection remain separate subsequent slices.
 
+## Ceremony update/archive slice
+
+- event PATCH accepts only authoritative input fields; derived coverage,
+  readiness, reason JSON, and operational-calculation timestamps are server-owned;
+- material changes on confirmed events increment the version, set client
+  confirmation to `NEEDS_FOLLOW_UP`, recalculate readiness, and preserve
+  Calendar projection intent;
+- stale writes produce `VERSION_CONFLICT`, while archive emits a tombstone and
+  the contract’s `204` response;
+- assignments, operational-conflict materialization, and actual Calendar API
+  writes remain independent follow-on integrations.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;

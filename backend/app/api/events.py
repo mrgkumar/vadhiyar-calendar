@@ -11,7 +11,10 @@ from app.auth.models import AuthenticatedSession
 from app.models.enums import ClientConfirmationStatus, EventLifecycleStatus
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
 from app.services.clients import ClientNotFoundError
-from app.services.events import EventCreate, EventDetail, EventMutationResult, EventNotFoundError, EventService, EventServiceUnavailable, UnavailableEventService
+from app.services.events import (
+    EventCreate, EventDetail, EventMutationResult,
+    EventNotFoundError, EventService, EventServiceUnavailable, UnavailableEventService,
+)
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -39,6 +42,31 @@ class EventInput(BaseModel):
         if data.get("maps_url") is not None:
             data["maps_url"] = str(data["maps_url"])
         return EventCreate.model_validate(data)
+
+
+class EventPatch(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    title: str | None = Field(default=None, min_length=1)
+    start_datetime_utc: datetime | None = Field(default=None, alias="startDateTimeUtc")
+    end_datetime_utc: datetime | None = Field(default=None, alias="endDateTimeUtc")
+    location: str | None = None
+    location_pending: bool | None = Field(default=None, alias="locationPending")
+    maps_url: AnyUrl | None = Field(default=None, alias="mapsUrl")
+    lifecycle_status: EventLifecycleStatus | None = Field(default=None, alias="lifecycleStatus")
+    client_confirmation_status: ClientConfirmationStatus | None = Field(default=None, alias="clientConfirmationStatus")
+    requirements: str | None = None
+    assistant_visible_notes: str | None = Field(default=None, alias="assistantVisibleNotes")
+    internal_notes: str | None = Field(default=None, alias="internalNotes")
+    calendar_projection_required: bool | None = Field(default=None, alias="calendarProjectionRequired")
+
+    def to_patch(self) -> dict[str, object]:
+        names = {"title": "Title", "start_datetime_utc": "StartDateTimeUTC", "end_datetime_utc": "EndDateTimeUTC",
+                 "location": "Location", "location_pending": "LocationPending", "maps_url": "MapsURL",
+                 "lifecycle_status": "LifecycleStatus", "client_confirmation_status": "ClientConfirmationStatus",
+                 "requirements": "Requirements", "assistant_visible_notes": "AssistantVisibleNotes",
+                 "internal_notes": "InternalNotes", "calendar_projection_required": "CalendarProjectionRequired"}
+        return {names[key]: (str(value) if isinstance(value, AnyUrl) else value.value if hasattr(value, "value") else value)
+                for key, value in self.model_dump(exclude_unset=True).items()}
 
 
 def get_event_service() -> EventService | UnavailableEventService:
@@ -91,3 +119,45 @@ def get_event(
     if result is None:
         raise HTTPException(status_code=404, detail="NOT_FOUND")
     return result
+
+
+@router.patch("/{event_id}", response_model=EventMutationResult)
+def update_event(
+    event_id: UUID,
+    payload: EventPatch,
+    idempotency_key: UUID = Header(alias="Idempotency-Key"),
+    expected_version: int = Header(alias="If-Match-Version", ge=1),
+    session: AuthenticatedSession = Depends(require_admin_session),
+    _csrf_token: str = Depends(require_csrf),
+    service: EventService | UnavailableEventService = Depends(get_event_service),
+) -> EventMutationResult:
+    try:
+        return service.update(session.user, event_id, payload.to_patch(), expected_version=expected_version, request_id=idempotency_key)
+    except EventServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="EVENT_SERVICE_UNAVAILABLE") from error
+    except EventNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error:
+        raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
+
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def archive_event(
+    event_id: UUID,
+    idempotency_key: UUID = Header(alias="Idempotency-Key"),
+    expected_version: int = Header(alias="If-Match-Version", ge=1),
+    session: AuthenticatedSession = Depends(require_admin_session),
+    _csrf_token: str = Depends(require_csrf),
+    service: EventService | UnavailableEventService = Depends(get_event_service),
+) -> None:
+    try:
+        service.archive(session.user, event_id, expected_version=expected_version, request_id=idempotency_key)
+        return None
+    except EventServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="EVENT_SERVICE_UNAVAILABLE") from error
+    except EventNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error:
+        raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
-from app.api.events import EventInput, create_event, get_event, list_events
+from app.api.events import EventInput, EventPatch, create_event, get_event, list_events, update_event, archive_event
 from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
 from app.models.enums import EventLifecycleStatus, Role
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
@@ -45,3 +45,23 @@ def test_event_api_create_list_and_detail_routes_use_service() -> None:
     assert result.version == 1
     assert list_events(session(owner), service)[0]["EventID"] == str(result.event_id)
     assert get_event(result.event_id, session(owner), service).event["Title"] == "Fictional ceremony"
+
+
+def test_material_event_patch_requests_client_follow_up_and_calendar_projection() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = EventService(repo)
+    created = service.create(owner, EventCreate(client_id=client_id, title="Fictional ceremony", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC),
+                              end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", location="Fictional locality",
+                              lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status="CONFIRMED"), request_id=uuid4())
+    updated = service.update(owner, created.event_id, {"StartDateTimeUTC": "2026-08-08T11:00:00+00:00"}, expected_version=1, request_id=uuid4())
+    assert updated.version == 2
+    row = repo.get_row("Events", created.event_id)
+    assert row["ClientConfirmationStatus"] == "NEEDS_FOLLOW_UP"
+    assert row["CalendarProjectionRequired"] is True
+    archive_event(created.event_id, uuid4(), 2, session(owner), "csrf", service)
+    assert repo.get_row("Events", created.event_id)["DeletedAt"]
+
+
+def test_event_patch_api_does_not_accept_derived_fields() -> None:
+    assert "readinessStatus" not in EventPatch.model_fields

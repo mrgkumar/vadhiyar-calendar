@@ -8,11 +8,12 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.auth.models import ApplicationUser
 from app.authorization.policy import project_event
-from app.domain.entities import CeremonyState
-from app.domain.state import derive_coverage, derive_readiness
+from app.domain.entities import AssignmentState, CeremonyState, OperationalRisk, TaskState
+from app.domain.state import apply_material_change, derive_coverage, derive_readiness
 from app.models.enums import (
-    AssistantCoverageStatus, CalendarSyncStatus, ClientConfirmationStatus,
-    EventLifecycleStatus, EventReadinessStatus,
+    AssistantCoverageStatus, AssignmentStatus, CalendarSyncStatus, ClientConfirmationStatus,
+    EventLifecycleStatus, EventReadinessStatus, OperationalConflictSeverity, OperationalConflictStatus,
+    OperationalConflictType, TaskRelatedEntityType, TaskStatus,
 )
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientNotFoundError
@@ -71,6 +72,10 @@ class EventRepository(Protocol):
 
 class EventNotFoundError(KeyError):
     pass
+
+
+class EventMutationResultWithArchive(EventMutationResult):
+    archived: bool = False
 
 
 class EventService:
@@ -143,6 +148,99 @@ class EventService:
                                    readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
                                    replayed=result.replayed)
 
+    def update(self, user: ApplicationUser, event_id: UUID, patch: dict[str, Any], *, expected_version: int,
+               request_id: UUID, now: datetime | None = None) -> EventMutationResult:
+        existing = self.repository.get_row("Events", event_id)
+        if existing is None or existing.get("DeletedAt"):
+            raise EventNotFoundError(event_id)
+        prior = getattr(self.repository, "get_processed", lambda _request_id: None)(request_id)
+        if prior is not None:
+            return self._result_from_record(prior.record, prior.version, replayed=True)
+        merged = dict(existing)
+        merged.update(patch)
+        state = self._state_from_row(merged)
+        changed = {self._state_field(key) for key in patch}
+        material = apply_material_change(state, changed)
+        readiness = derive_readiness(state, now=now)
+        coverage = derive_coverage(state)
+        timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        server_patch = dict(patch)
+        server_patch.update({
+            "ClientConfirmationStatus": material.client_confirmation_status.value,
+            "CalendarProjectionRequired": material.calendar_projection_required,
+            "AssistantCoverageStatus": coverage.status.value,
+            "ReadinessStatus": readiness.status.value,
+            "ReadinessReasonJSON": [reason.model_dump() for reason in readiness.reasons],
+            "LastOperationalCalculatedAt": timestamp,
+        })
+        result = self.repository.apply(MutationRequest(
+            request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="event.update", entity_type="Events", entity_id=event_id,
+            operation="UPDATE", record=server_patch, expected_version=expected_version,
+        ), now=now)
+        return EventMutationResult(event_id=event_id, version=result.version, coverage_status=coverage.status,
+                                   readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
+                                   replayed=result.replayed)
+
+    def archive(self, user: ApplicationUser, event_id: UUID, *, expected_version: int,
+                request_id: UUID, now: datetime | None = None) -> EventMutationResultWithArchive:
+        existing = self.repository.get_row("Events", event_id)
+        if existing is None or existing.get("DeletedAt"):
+            raise EventNotFoundError(event_id)
+        result = self.repository.apply(MutationRequest(
+            request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="event.archive", entity_type="Events", entity_id=event_id,
+            operation="DELETE", record={}, expected_version=expected_version,
+        ), now=now)
+        return EventMutationResultWithArchive(event_id=event_id, version=result.version,
+                                              coverage_status=AssistantCoverageStatus(existing.get("AssistantCoverageStatus", "NOT_REQUIRED")),
+                                              readiness_status=EventReadinessStatus(existing.get("ReadinessStatus", "NOT_EVALUATED")),
+                                              readiness_reasons=existing.get("ReadinessReasonJSON") or [], replayed=result.replayed, archived=True)
+
+    @staticmethod
+    def _state_field(sheet_field: str) -> str:
+        return {
+            "StartDateTimeUTC": "start_datetime_utc", "EndDateTimeUTC": "end_datetime_utc",
+            "Location": "location", "EventTypeID": "event_type_id", "CoverageRequired": "coverage_required",
+        }.get(sheet_field, sheet_field)
+
+    def _state_from_row(self, row: dict[str, Any]) -> CeremonyState:
+        assignments: list[AssignmentState] = []
+        for item in self.repository.list_rows("EventAssignments"):
+            if str(item.get("EventID")) != str(row.get("EventID")) or item.get("DeletedAt"):
+                continue
+            assignments.append(AssignmentState(assignment_id=UUID(str(item["AssignmentID"])), colleague_id=UUID(str(item["ColleagueID"])),
+                                              status=AssignmentStatus(str(item["AssignmentStatus"])), assigned_role=str(item.get("AssignedRole") or "")))
+        tasks: list[TaskState] = []
+        for item in self.repository.list_rows("Tasks"):
+            if str(item.get("RelatedEntityID")) != str(row.get("EventID")) or item.get("DeletedAt"):
+                continue
+            tasks.append(TaskState(task_id=UUID(str(item["TaskID"])), related_entity_type=TaskRelatedEntityType(str(item["RelatedEntityType"])),
+                                   related_entity_id=UUID(str(item["RelatedEntityID"])), title=str(item["Title"]),
+                                   due_at_utc=datetime.fromisoformat(item["DueAtUTC"]) if item.get("DueAtUTC") else None,
+                                   task_status=TaskStatus(str(item["TaskStatus"])), is_blocking=_as_bool(item.get("IsBlocking"))))
+        risks: list[OperationalRisk] = []
+        for item in self.repository.list_rows("DetectedConflicts"):
+            if str(item.get("EventID")) != str(row.get("EventID")) or item.get("DeletedAt"):
+                continue
+            risks.append(OperationalRisk(conflict_id=UUID(str(item["ConflictID"])), conflict_type=OperationalConflictType(str(item["ConflictType"])),
+                                         severity=OperationalConflictSeverity(str(item["Severity"])), reason_code=str(item["ReasonCode"]),
+                                         reason_text=str(item["ReasonText"]), suggested_action=str(item["SuggestedAction"]),
+                                         status=OperationalConflictStatus(str(item["ConflictStatus"]))))
+        return CeremonyState(lifecycle_status=EventLifecycleStatus(str(row["LifecycleStatus"])),
+                             client_confirmation_status=ClientConfirmationStatus(str(row["ClientConfirmationStatus"])),
+                             start_datetime_utc=_as_datetime(row["StartDateTimeUTC"]), end_datetime_utc=_as_datetime(row["EndDateTimeUTC"]) if row.get("EndDateTimeUTC") else None,
+                             location=row.get("Location"), location_pending=_as_bool(row.get("LocationPending")),
+                             coverage_required=bool(assignments), assignments=assignments, tasks=tasks, operational_risks=risks,
+                             calendar_projection_required=_as_bool(row.get("CalendarProjectionRequired")), version=int(row.get("Version", 1)))
+
+    @staticmethod
+    def _result_from_record(record: dict[str, Any], version: int, *, replayed: bool) -> EventMutationResult:
+        return EventMutationResult(event_id=UUID(str(record["EventID"])), version=version,
+                                   coverage_status=AssistantCoverageStatus(str(record["AssistantCoverageStatus"])),
+                                   readiness_status=EventReadinessStatus(str(record["ReadinessStatus"])),
+                                   readiness_reasons=record.get("ReadinessReasonJSON") or [], replayed=replayed)
+
     def _allowed_event_ids(self, user: ApplicationUser) -> set[str] | None:
         from app.models.enums import Role
         if user.role is Role.ADMIN:
@@ -163,3 +261,15 @@ class UnavailableEventService:
     def list(self, *args, **kwargs): raise EventServiceUnavailable("authoritative event repository is not configured")
     def get(self, *args, **kwargs): raise EventServiceUnavailable("authoritative event repository is not configured")
     def create(self, *args, **kwargs): raise EventServiceUnavailable("authoritative event repository is not configured")
+    def update(self, *args, **kwargs): raise EventServiceUnavailable("authoritative event repository is not configured")
+    def archive(self, *args, **kwargs): raise EventServiceUnavailable("authoritative event repository is not configured")
+
+
+def _as_datetime(value: Any) -> datetime:
+    if isinstance(value, datetime):
+        return value
+    return datetime.fromisoformat(str(value))
+
+
+def _as_bool(value: Any) -> bool:
+    return value is True or str(value).strip().upper() in {"TRUE", "1", "YES"}
