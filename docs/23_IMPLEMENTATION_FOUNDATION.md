@@ -167,6 +167,16 @@ python scripts/smoke_google_sheets.py --live
   Users repository is composed, so local identity tests do not imply live GIS
   integration.
 
+## Sheets-backed authorization directory
+
+- `SheetsUserDirectory` resolves active authorization by Google `sub` from the
+  protected `Users` worksheet;
+- inactive/deleted users, malformed rows, and unknown roles fail closed;
+- role, colleague linkage, and authorization version are carried into the
+  application session model;
+- the default local auth dependency still uses an unavailable verifier and an
+  empty in-memory directory until the credentialed repository is composed.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;
