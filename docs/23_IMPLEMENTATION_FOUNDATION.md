@@ -27,6 +27,11 @@ python scripts/smoke_google_sheets.py
 python scripts/smoke_google_calendar.py
 ```
 
+The Sheets and Calendar scripts are non-invasive by default. Their `--live`
+paths use ADC and dedicated test resources, write only a marker, verify the
+result, and clean up where applicable. They remain `NOT YET VERIFIED` until
+the real service identity, workbook, and Calendar are configured.
+
 Required setup: Google OAuth client ID, Cloud Run service, Secret Manager session secret, dedicated service account, test operational workbook, test Calendar, app/api custom subdomains, GitHub Pages repository settings, and GitHub Actions secrets.
 
 ## Phase 3 local foundation
