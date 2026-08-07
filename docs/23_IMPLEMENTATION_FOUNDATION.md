@@ -719,3 +719,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   assignments for the changed event, matching bootstrap projection behavior.
 - Regression coverage verifies assigned assistants receive minimized UPSERTs
   while unrelated assistants receive explicit REVOKEs.
+
+## Admin task archival slice
+
+- Admin task detail can queue version-checked archival through the existing
+  task DELETE endpoint.
+- The cached task remains visible until the authoritative tombstone/delta is
+  applied; assistant task editing remains limited to authorized assigned work.

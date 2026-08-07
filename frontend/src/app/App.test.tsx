@@ -247,6 +247,16 @@ describe("cache-first role views", () => {
     expect(screen.queryByText("Create workflow")).not.toBeInTheDocument();
   });
 
+  it("lets an admin queue task archival while retaining cached task state", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    fireEvent.click(await screen.findByText("Confirm fictional client details"));
+    expect(await screen.findByText("Task detail · cached")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Queue archive"));
+    expect(await screen.findByText("Task archive saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+    expect(screen.getByText("Confirm fictional client details")).toBeInTheDocument();
+  });
+
   it("shows quarantined intake only in the lead review queue", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "More" }));
