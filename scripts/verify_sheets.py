@@ -47,14 +47,41 @@ def verify(payload: dict[str, Any]) -> list[str]:
                     except (TypeError, json.JSONDecodeError): errors.append(f"{name} row {index}: invalid JSON in {key}")
                 if key in {"Role", "LifecycleStatus", "ClientConfirmationStatus", "AssignmentStatus", "TaskStatus", "ConflictType", "ConflictStatus", "SeriesHealthStatus", "RecurrenceMode", "Operation"} and value not in (None, "") and value not in enum_lookup:
                     errors.append(f"{name} row {index}: unknown enum {key}={value}")
-            for id_column in [column for column in columns if column.endswith("ID") and column not in {"RelatedEntityID"}]:
+                if key in {"Active", "Verified", "IsPrimary", "WhatsAppEnabled", "OccurrenceOverride", "LocationPending", "CalendarProjectionRequired", "Enabled", "IsBlocking"} and value not in (None, "", True, False, "TRUE", "FALSE"):
+                    errors.append(f"{name} row {index}: invalid boolean {key}={value}")
+            for id_column in [column for column in columns if column.endswith("ID") and column not in {"RelatedEntityID", "SourceID", "SourceResponseID"}]:
                 value = row.get(id_column)
                 if value and id_column != "ChangeSeq" and not re.fullmatch(r"[0-9a-fA-F-]{8,}", str(value)):
                     errors.append(f"{name} row {index}: malformed {id_column}")
 
-    for table_name, key_columns in {"Events": ["EventID", "OccurrenceKey"], "EventAssignments": ["EventID", "ColleagueID"], "IntakeRequests": ["SourceID", "SourceResponseID"]}.items():
-        for key, count in Counter(tuple(row.get(column) for column in key_columns) for row in actual.get(table_name, {}).get("rows", []) if all(row.get(column) for column in key_columns)).items():
+    for table_name, key_columns in {"Events": ["EventSeriesID", "OccurrenceKey"], "EventAssignments": ["EventID", "ColleagueID"], "IntakeRequests": ["SourceID", "SourceResponseID"]}.items():
+        active_rows = [row for row in actual.get(table_name, {}).get("rows", []) if not row.get("DeletedAt")]
+        for key, count in Counter(tuple(row.get(column) for column in key_columns) for row in active_rows if all(row.get(column) for column in key_columns)).items():
             if count > 1: errors.append(f"active uniqueness violation: {table_name} {key}")
+
+    for table_name, table in actual.items():
+        id_columns = [column for column in table.get("columns", []) if column.endswith("ID") and column not in {"RelatedEntityID", "SourceID", "SourceResponseID", "ChangeSeq"}]
+        active_rows = [row for row in table.get("rows", []) if not row.get("DeletedAt")]
+        for id_column in id_columns:
+            values = [row.get(id_column) for row in active_rows if row.get(id_column)]
+            for value, count in Counter(values).items():
+                if count > 1: errors.append(f"duplicate active ID: {table_name}.{id_column}={value}")
+
+    foreign_keys = {
+        ("ClientContacts", "ClientID"): ("Clients", "ClientID"),
+        ("ClientImportantDates", "ClientID"): ("Clients", "ClientID"),
+        ("Events", "ClientID"): ("Clients", "ClientID"),
+        ("Events", "EventTypeID"): ("EventTypes", "EventTypeID"),
+        ("EventAssignments", "EventID"): ("Events", "EventID"),
+        ("EventAssignments", "ColleagueID"): ("Colleagues", "ColleagueID"),
+        ("Tasks", "AssignedUserID"): ("Users", "UserID"),
+    }
+    for (child_table, child_column), (parent_table, parent_column) in foreign_keys.items():
+        parent_values = {row.get(parent_column) for row in actual.get(parent_table, {}).get("rows", []) if not row.get("DeletedAt")}
+        for row in actual.get(child_table, {}).get("rows", []):
+            value = row.get(child_column)
+            if value and value not in parent_values:
+                errors.append(f"foreign-key violation: {child_table}.{child_column}={value} missing in {parent_table}")
     return errors
 
 

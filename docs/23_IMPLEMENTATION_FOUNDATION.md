@@ -10,6 +10,8 @@ contract closure changes are added.
 
 - repository structure and CI scaffolding;
 - contract and sheet-schema validation without Google credentials;
+- typed backend enum/row models and an in-memory Sheets repository seam;
+- active-ID, foreign-key, JSON, enum, boolean, and uniqueness verification;
 - FastAPI liveness/readiness surface;
 - frontend route shell;
 - Dexie schema and account/dataset-partitioned database identity;
