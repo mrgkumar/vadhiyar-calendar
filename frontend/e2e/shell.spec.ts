@@ -23,6 +23,17 @@ test("assistant Home is assigned-first and Today uses compact field actions", as
   await expect(page.getByRole("button", { name: "WhatsApp" })).toBeVisible();
 });
 
+test("Compact Field Mode preserves the mobile action-count contract", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/today");
+  const row = page.getByTestId("compact-event-row");
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole("link", { name: "View" })).toHaveCount(1);
+  await expect(row.getByRole("button")).toHaveCount(2);
+  await expect(row.getByRole("button", { name: "Map" })).toHaveCount(1);
+  await expect(row.getByRole("button", { name: "WhatsApp" })).toHaveCount(1);
+});
+
 test("assistant Clients view excludes the unauthorized fictional client", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Role").selectOption("ASSISTANT");
