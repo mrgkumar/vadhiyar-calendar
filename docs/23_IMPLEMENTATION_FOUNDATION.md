@@ -680,3 +680,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Admins can queue a version-checked archive mutation; the cached row remains
   visible until the authoritative tombstone/delta arrives.
 - Assistants receive neither archive controls nor an admin mutation surface.
+
+## Admin colleague editing slice
+
+- More exposes versioned editing for colleague role description, area, and
+  record state alongside the existing colleague/contact management surface.
+- Changes use the existing `/colleagues/{id}` patch endpoint and outbox; the
+  server remains responsible for authorization and authoritative row version.
+- Assistants continue to receive only their own minimized colleague projection.
