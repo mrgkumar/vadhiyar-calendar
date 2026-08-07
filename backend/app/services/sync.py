@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
-from app.authorization.policy import project_client, project_event
+from app.authorization.policy import project_client, project_event, project_intake
 from app.models.enums import Role, SyncOperation
 
 
@@ -65,6 +65,7 @@ class AuthorizedSyncService:
             "Clients": [],
             "EventAssignments": [],
             "Tasks": [],
+            "IntakeRequests": [],
         }
         for row in self.repository.list_rows("Clients"):
             projected = project_client(user, row, authorized_client_ids=allowed_client_ids)
@@ -74,6 +75,8 @@ class AuthorizedSyncService:
                                         if self._id(row, "EventID") in allowed_event_ids
                                         and (user.role is Role.ADMIN or self._id(row, "ColleagueID") == str(user.colleague_id))]
         records["Tasks"] = self._project_tasks(user, allowed_event_ids)
+        if user.role is Role.ADMIN:
+            records["IntakeRequests"] = [project_intake(user, row) for row in self.repository.list_rows("IntakeRequests") if not row.get("DeletedAt")]
         cursor = max((int(row["ChangeSeq"]) for row in self.repository.list_changes()), default=0)
         return BootstrapDataset(environment=self.environment, dataset_generation=self.dataset_generation,
                                 cursor=cursor, records=records)
@@ -140,6 +143,8 @@ class AuthorizedSyncService:
             return project_client(user, payload, authorized_client_ids=event_ids)
         if entity_type in {"EventAssignments", "Tasks"}:
             return payload if (entity_type == "EventAssignments" and self._id(payload, "ColleagueID") == str(user.colleague_id)) else None
+        if entity_type == "IntakeRequests":
+            return project_intake(user, payload)
         return None
 
 

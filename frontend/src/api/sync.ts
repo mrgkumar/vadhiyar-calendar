@@ -60,7 +60,7 @@ function mapEntity(name: string): SyncEntity {
   const mapping: Record<string, SyncEntity> = {
     Clients: "clients", ClientContacts: "clientDetails", Colleagues: "colleagues", Events: "events",
     EventAssignments: "assignments", Tasks: "tasks", EventSeries: "eventSeries", EventTypes: "eventTypes",
-    DetectedConflicts: "detectedConflicts",
+    DetectedConflicts: "detectedConflicts", IntakeRequests: "intakeRequests",
   };
   const entity = mapping[name];
   if (!entity) throw new Error(`unsupported sync entity: ${name}`);
@@ -72,7 +72,7 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   const row = input as Record<string, unknown>;
   const idKey: Record<SyncEntity, string> = {
     clients: "ClientID", clientDetails: "ClientContactID", colleagues: "ColleagueID", events: "EventID", eventDetails: "EventID",
-    eventSeries: "EventSeriesID", assignments: "AssignmentID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID",
+    eventSeries: "EventSeriesID", assignments: "AssignmentID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID", intakeRequests: "IntakeRequestID",
   };
   const id = row.id ?? row[idKey[entity]];
   if (typeof id !== "string") throw new Error(`sync ${entity} record has no ID`);
@@ -92,6 +92,9 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   }
   if (entity === "tasks") {
     return { id, title: String(row.Title ?? ""), status: row.TaskStatus, relatedEntityType: row.RelatedEntityType ?? "NONE", ...(typeof row.RelatedEntityID === "string" ? { relatedEntityId: row.RelatedEntityID } : {}), ...(typeof row.AssignedUserID === "string" ? { assignedUserId: row.AssignedUserID } : {}), isBlocking: asBool(row.IsBlocking), ...(typeof row.WaitingOn === "string" ? { waitingOn: row.WaitingOn } : {}), ...(typeof row.Note === "string" ? { note: row.Note } : {}), version: Number(row.Version ?? 1) };
+  }
+  if (entity === "intakeRequests") {
+    return { id, requestType: String(row.RequestType ?? ""), ...(typeof row.SubmitterName === "string" ? { submitterName: row.SubmitterName } : {}), ...(typeof row.ClientName === "string" ? { clientName: row.ClientName } : {}), ...(typeof row.RequestedDate === "string" ? { requestedDate: row.RequestedDate } : {}), intakeStatus: String(row.IntakeStatus ?? "NEW"), ...(typeof row.Notes === "string" ? { notes: row.Notes } : {}), version: Number(row.Version ?? 1) };
   }
   return { id, version: row.Version ?? 1, ...row };
 }

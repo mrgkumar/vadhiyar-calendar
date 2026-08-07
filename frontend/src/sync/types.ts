@@ -5,7 +5,7 @@ import type { VadhiyarDatabase } from "../db/database";
 export const SYNC_OPERATIONS = ["UPSERT", "DELETE", "REVOKE", "RESET"] as const;
 export type SyncOperation = (typeof SYNC_OPERATIONS)[number];
 
-export type SyncEntity = "clients" | "clientDetails" | "colleagues" | "events" | "eventDetails" | "eventSeries" | "assignments" | "tasks" | "eventTypes" | "detectedConflicts";
+export type SyncEntity = "clients" | "clientDetails" | "colleagues" | "events" | "eventDetails" | "eventSeries" | "assignments" | "tasks" | "eventTypes" | "detectedConflicts" | "intakeRequests";
 
 export type SyncRecord = {
   clients: { id: string; displayName?: string; familyName?: string; version: number };
@@ -18,6 +18,7 @@ export type SyncRecord = {
   tasks: TaskRecord;
   eventTypes: { id: string; name: string };
   detectedConflicts: { id: string; eventId: string; reason: string };
+  intakeRequests: { id: string; requestType: string; submitterName?: string; clientName?: string; requestedDate?: string; intakeStatus: string; notes?: string; version: number };
 };
 
 export interface DeltaChange {

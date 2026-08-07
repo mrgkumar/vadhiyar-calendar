@@ -44,3 +44,20 @@ def test_admin_bootstrap_includes_authorized_rows() -> None:
     payload = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
     assert payload.environment == "development"
     assert payload.cursor == 0
+
+
+def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    intake_id = uuid4()
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.intake", entity_type="IntakeRequests", entity_id=intake_id, operation="CREATE", record={
+        "IntakeRequestID": str(intake_id), "SourceID": "fictional-form", "SourceResponseID": "1", "RequestType": "NEW_CLIENT",
+        "SubmitterName": "Fictional Submitter", "SubmitterContact": None, "ClientName": "Fictional Intake Family", "EventTypeText": None,
+        "RequestedDate": None, "RequestedTime": None, "Location": None, "PreferredLanguage": None, "Notes": "Fictional request",
+        "RawPayloadJSON": {}, "IntakeStatus": "NEW", "ReviewedBy": None, "ReviewedAt": None, "PromotedEntityRefsJSON": [],
+        "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }))
+    admin_payload = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
+    assistant_payload = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, uuid4()))
+    assert admin_payload.records["IntakeRequests"][0]["IntakeRequestID"] == str(intake_id)
+    assert assistant_payload.records["IntakeRequests"] == []
+    assert admin_payload.records["Clients"] == []

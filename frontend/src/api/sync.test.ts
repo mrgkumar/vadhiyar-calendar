@@ -53,4 +53,14 @@ describe("HttpSyncTransport", () => {
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
     expect(payload.records.tasks?.[0]).toMatchObject({ id, title: "Confirm fictional details", status: "WAITING", isBlocking: true, waitingOn: "client confirmation", version: 4 });
   });
+
+  it("maps admin-only quarantined intake rows without turning them into clients", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-10", cursor: 10,
+      records: { IntakeRequests: [{ IntakeRequestID: id, RequestType: "NEW_CLIENT", SubmitterName: "Fictional Submitter", ClientName: "Fictional Intake Family", RequestedDate: "2026-08-15", IntakeStatus: "NEW", Notes: "Fictional request", Version: 1 }] },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.intakeRequests?.[0]).toMatchObject({ id, requestType: "NEW_CLIENT", intakeStatus: "NEW", clientName: "Fictional Intake Family" });
+    expect(payload.records.clients).toBeUndefined();
+  });
 });

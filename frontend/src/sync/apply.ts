@@ -2,7 +2,7 @@ import type { Table } from "dexie";
 import type { VadhiyarDatabase } from "../db/database";
 import type { BootstrapPayload, DeltaChange, DeltaPage, SyncEntity, SyncRecord } from "./types";
 
-const projectionEntities: SyncEntity[] = ["clients", "clientDetails", "colleagues", "events", "eventDetails", "eventSeries", "assignments", "tasks", "eventTypes", "detectedConflicts"];
+const projectionEntities: SyncEntity[] = ["clients", "clientDetails", "colleagues", "events", "eventDetails", "eventSeries", "assignments", "tasks", "eventTypes", "detectedConflicts", "intakeRequests"];
 
 export class CursorResetRequired extends Error {
   constructor() { super("CURSOR_RESET_REQUIRED"); this.name = "CursorResetRequired"; }

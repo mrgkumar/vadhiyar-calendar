@@ -107,6 +107,15 @@ describe("cache-first role views", () => {
     expect(screen.queryByText("Create workflow")).not.toBeInTheDocument();
   });
 
+  it("shows quarantined intake only in the lead review queue", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("More"));
+    expect(await screen.findByText("Intake review queue")).toBeInTheDocument();
+    fireEvent.click(await screen.findByText("Fictional Intake Family"));
+    expect(await screen.findByText("Quarantined intake · cached")).toBeInTheDocument();
+    expect(screen.getByText(/does not create a client or event/)).toBeInTheDocument();
+  });
+
   it("queues an admin client edit optimistically and reports it as pending", async () => {
     render(<App />);
     fireEvent.click(screen.getByText("Clients"));

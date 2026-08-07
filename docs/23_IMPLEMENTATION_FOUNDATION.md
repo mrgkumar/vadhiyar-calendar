@@ -531,3 +531,15 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   not pretend to have written an authoritative OutreachLog.
 - UI copy says “outreach launched” and explicitly avoids claims about message
   delivery, answered calls, or successful contact.
+
+## Intake cache and review visibility slice
+
+- Admin-authorized `IntakeRequests` rows now participate in bootstrap/delta
+  projection and have a dedicated typed IndexedDB store. Assistants receive
+  neither the rows nor the queue.
+- More exposes the admin intake review queue and a cached request detail view.
+  The detail explicitly remains quarantined: viewing it does not create a
+  client or event.
+- Review, reject, and promote remain protected mutation operations for the
+  next slice; no frontend control currently bypasses the explicit review
+  boundary.
