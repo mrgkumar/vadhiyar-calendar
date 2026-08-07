@@ -487,6 +487,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   correctly partitioned IndexedDB identity.
 - The provisional bootstrap database transfers pending outbox records before
   it is removed; a failed bootstrap does not leave a final cache behind.
+- The last successful dataset generation is tracked only as a local cache hint;
+  when a new authenticated bootstrap arrives, pending outbox records from that
+  prior generation are transferred before the old cache is retired. If local
+  storage is unavailable, bootstrap remains correct and simply loses this
+  best-effort cross-generation hint.
 - After bootstrap, normal delta reconciliation and outbox flushing reuse the
   same authenticated database. Browser code never accesses Sheets directly.
 

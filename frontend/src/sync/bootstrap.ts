@@ -10,6 +10,26 @@ export interface AuthenticatedCache {
   datasetGeneration: string;
 }
 
+function generationRegistryKey(environment: string, googleSubject: string): string {
+  return `vadhiyar-cache-generation:${environment}:${googleSubject}`;
+}
+
+function readRegisteredGeneration(environment: string, googleSubject: string): string | undefined {
+  try {
+    return globalThis.localStorage?.getItem(generationRegistryKey(environment, googleSubject)) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeRegisteredGeneration(environment: string, googleSubject: string, generation: string): void {
+  try {
+    globalThis.localStorage?.setItem(generationRegistryKey(environment, googleSubject), generation);
+  } catch {
+    // Cache correctness does not depend on localStorage being available.
+  }
+}
+
 /**
  * Bootstrap an authorized user's cache without ever rendering a full Sheets
  * read in the browser. Pending mutations are transferred across the provisional
@@ -21,14 +41,23 @@ export async function bootstrapAuthenticatedCache(
   transport: SyncTransport = createHttpSyncTransport(),
 ): Promise<AuthenticatedCache> {
   const provisional = new VadhiyarDatabase({ environment, googleSubject: user.googleSubject, datasetGeneration: "bootstrap" });
+  const previousGeneration = readRegisteredGeneration(environment, user.googleSubject);
   try {
     const payload = await transport.fetchBootstrap();
-    const pending = await provisional.pendingMutations.toArray();
+    const previous = previousGeneration && previousGeneration !== "bootstrap"
+      ? new VadhiyarDatabase({ environment, googleSubject: user.googleSubject, datasetGeneration: previousGeneration })
+      : undefined;
+    const pending = [
+      ...(await provisional.pendingMutations.toArray()),
+      ...(previous ? await previous.pendingMutations.toArray() : []),
+    ];
     const db = new VadhiyarDatabase({ environment, googleSubject: user.googleSubject, datasetGeneration: payload.datasetGeneration });
     await applyBootstrap(db, payload, { environment, subject: user.googleSubject });
     const existingIds = new Set((await db.pendingMutations.toArray()).map((record) => record.requestId));
     await db.pendingMutations.bulkPut(pending.filter((record) => !existingIds.has(record.requestId)));
     await provisional.delete();
+    if (previous && previous.name !== db.name) await previous.delete();
+    writeRegisteredGeneration(environment, user.googleSubject, payload.datasetGeneration);
     return { db, environment, datasetGeneration: payload.datasetGeneration };
   } catch (error) {
     await provisional.delete();
