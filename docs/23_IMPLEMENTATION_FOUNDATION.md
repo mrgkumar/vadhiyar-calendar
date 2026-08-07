@@ -440,7 +440,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 - `reconcileInBackground` runs after IndexedDB data is rendered and uses the existing cursor/delta transport when `VITE_API_ORIGIN` is configured.
 - Missing API configuration skips network work; transient/offline failures leave cached records and cursor unchanged.
-- Cursor reset is reported distinctly for a future bootstrap/recovery surface; no routine screen open performs a blocking full reload.
+- Cursor or dataset reset is recovered by an atomic authorized bootstrap using
+  the existing cache identity; transient bootstrap failures leave the prior
+  cache untouched. No routine screen open performs a blocking full reload.
 
 ## Browser mutation transport
 

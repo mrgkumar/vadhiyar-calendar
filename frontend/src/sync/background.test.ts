@@ -27,6 +27,21 @@ describe("background synchronization", () => {
     expect((await db.events.get("event-1"))?.title).toBe("Cached");
   });
 
+  it("recovers a cursor reset through a fresh atomic bootstrap", async () => {
+    db = new VadhiyarDatabase(identity);
+    await applyBootstrap(db, { cursor: 9, datasetGeneration: "one", records: { events: [{ id: "event-old", time: "06:30", title: "Stale fictional ceremony", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] } }, { environment: identity.environment, subject: identity.googleSubject });
+    const transport: SyncTransport = {
+      fetchDelta: async () => ({ cursor: 0, datasetGeneration: "one", resetRequired: true, changes: [] }),
+      fetchBootstrap: async () => ({ cursor: 12, datasetGeneration: "two", records: { events: [{ id: "event-new", time: "07:00", title: "Current fictional ceremony", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 2 }] } }),
+    };
+
+    const result = await reconcileInBackground(db, transport);
+    expect(result.status).toBe("SYNCED");
+    expect(await db.events.get("event-old")).toBeUndefined();
+    expect((await db.events.get("event-new"))?.title).toBe("Current fictional ceremony");
+    expect((await db.syncState.get("current"))?.datasetGeneration).toBe("two");
+  });
+
   it("flushes through an injected mutation transport after cached state exists", async () => {
     db = new VadhiyarDatabase({ environment: "test", googleSubject: "background-flush", datasetGeneration: "one" });
     await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "background-flush" });

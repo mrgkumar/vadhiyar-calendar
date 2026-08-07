@@ -13,8 +13,16 @@ export async function reconcileInBackground(db: VadhiyarDatabase, transport?: Sy
   if (!activeTransport && !import.meta.env.VITE_API_ORIGIN) return { status: "SKIPPED" };
   try {
     activeTransport ??= createHttpSyncTransport();
-    const result = await new SyncClient(db, activeTransport).reconcile();
-    return result.resetRequired ? { status: "RESET_REQUIRED" } : { status: "SYNCED" };
+    const client = new SyncClient(db, activeTransport);
+    const result = await client.reconcile();
+    if (result.resetRequired) {
+      const identity = await db.syncState.get("current");
+      if (!identity) throw new Error("sync bootstrap required");
+      // A reset is recovered through the same atomic bootstrap path; the
+      // screen may keep showing its old cache until this completes.
+      await client.bootstrap({ environment: identity.environment, subject: identity.subject });
+    }
+    return { status: "SYNCED" };
   } catch (error) {
     return { status: "FAILED", error };
   }
