@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { EventSummary, Role } from "../domain/enums";
 
-export interface ClientRecord { id: string; displayName: string; familyName?: string; version: number; }
+export interface ClientRecord { id: string; displayName: string; familyName?: string; locality?: string; version: number; }
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
@@ -33,6 +33,12 @@ export function databaseName(identity: { environment: string; googleSubject: str
 }
 
 export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promise<void> {
+  await db.events.clear();
+  await db.clients.clear();
+  await db.clients.bulkPut(role === "ASSISTANT" ? [{ id: "client-1", displayName: "Fictional Srinivasan Family", locality: "Whitefield", version: 1 }] : [
+    { id: "client-1", displayName: "Fictional Srinivasan Family", locality: "Whitefield", version: 1 },
+    { id: "client-2", displayName: "Fictional Narayan Family", locality: "Varthur", version: 1 },
+  ]);
   await db.events.bulkPut(role === "ASSISTANT" ? [{ id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", location: "Whitefield", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" }] : [
     { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", location: "Whitefield", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" },
     { id: "fixture-2", time: "10:30", title: "Upanayanam", client: "Fictional Narayan Family", location: "Varthur", lifecycleStatus: "CONFIRMED", readinessStatus: "AT_RISK", reason: "Assistant confirmation is pending." },

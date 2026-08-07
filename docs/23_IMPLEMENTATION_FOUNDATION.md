@@ -394,3 +394,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Preview performs zero repository writes. Apply requires `--apply`, writes valid client/colleague records through domain services, and quarantines incomplete client rows as reviewable `IntakeRequests`.
 - Missing phone numbers, names, dates, or other required values produce explicit warnings; the migration never fabricates authoritative values.
 - The current utility is credential-free and operates on an injected repository; production Sheets apply remains pending external setup.
+
+## Cache-first UX foundation
+
+- The React shell now renders Home, Today, This Week, Clients, and More from IndexedDB-backed fixture records without a blocking network request.
+- Lead Home shows Command Center sections and explainable attention reasons; assistant Home is assigned-ceremony-first.
+- Today/This Week use Compact Field Mode rows with one primary action and two secondary communication/map actions.
+- Assistant client views use the authorized fixture projection; no broader client list is exposed by the local UI seam.
