@@ -234,6 +234,17 @@ python scripts/smoke_google_sheets.py --live
 - unauthorized client access returns `404`, and the unconfigured repository
   boundary remains fail-closed.
 
+## Colleague and colleague-contact slice
+
+- colleague list/detail/create/update endpoints are implemented with named
+  schema fields and optimistic versions;
+- ADMIN receives full colleague records, while ASSISTANT projections omit
+  internal colleague notes;
+- colleague contacts support authorized list/create operations with server-side
+  phone normalization and duplicate/primary checks;
+- colleague mutations use idempotency, audit, and sync evidence and fail closed
+  until an authoritative repository service is composed.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;

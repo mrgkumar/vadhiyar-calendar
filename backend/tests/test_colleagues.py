@@ -1,0 +1,52 @@
+from uuid import uuid4
+
+import pytest
+
+from app.api.colleagues import ColleagueInput, ColleaguePatch, create_colleague, create_colleague_contact, get_colleague, list_colleagues
+from app.auth.models import ApplicationUser
+from app.models.enums import ContactType, Role
+from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.services.colleagues import ColleagueContactService, ColleagueCreate, ColleagueMutationService, ColleagueReadService
+from app.api.clients import ContactInput
+
+
+def user(role: Role = Role.ADMIN) -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="fixture", email="fixture@example.test", display_name="Fictional User", role=role)
+
+
+def test_colleague_crud_projection_and_contact_management() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    admin = user()
+    created = ColleagueMutationService(repo).create(admin, ColleagueCreate(display_name="Fictional Purohit", notes="admin note", record_state="ACTIVE"), request_id=uuid4())
+    reader = ColleagueReadService(repo)
+    assert reader.get(admin, created.colleague_id).colleague["Notes"] == "admin note"
+    assert "Notes" not in reader.get(user(Role.ASSISTANT), created.colleague_id).colleague
+    updated = ColleagueMutationService(repo).update(admin, created.colleague_id, {"Area": "Fictional Area"}, expected_version=1, request_id=uuid4())
+    assert updated.version == 2
+    contacts = ColleagueContactService(repo)
+    contact = contacts.create(admin, created.colleague_id, ContactInput.model_validate({"contactType": "PHONE", "contactValue": "98765 43210", "isPrimary": True, "whatsAppEnabled": True}).to_domain(), request_id=uuid4())
+    assert repo.get_row("ColleagueContacts", contact.contact_id)["ContactValue"] == "+9876543210"
+    with pytest.raises(ValueError, match="duplicate"):
+        contacts.create(admin, created.colleague_id, ContactInput.model_validate({"contactType": "PHONE", "contactValue": "9876543210", "isPrimary": False, "whatsAppEnabled": False}).to_domain(), request_id=uuid4())
+
+
+def test_colleague_api_contract_routes_use_services() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    admin = user()
+    service = ColleagueMutationService(repo)
+    created = create_colleague(ColleagueInput.model_validate({"displayName": "Fictional Purohit", "recordState": "ACTIVE"}),
+                               idempotency_key=uuid4(), session=admin_session(admin), _csrf_token="csrf", service=service)
+    read_service = ColleagueReadService(repo)
+    assert list_colleagues(session=admin_session(admin), service=read_service)[0]["DisplayName"] == "Fictional Purohit"
+    assert get_colleague(colleague_id=created.colleague_id, session=admin_session(admin), service=read_service).colleague["DisplayName"] == "Fictional Purohit"
+    contact_service = ColleagueContactService(repo)
+    result = create_colleague_contact(created.colleague_id, ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "fictional@example.test", "isPrimary": False, "whatsAppEnabled": False}), uuid4(), admin_session(admin), "csrf", contact_service)
+    assert result.version == 1
+
+
+def admin_session(admin: ApplicationUser):
+    from datetime import UTC, datetime, timedelta
+    from app.auth.models import AuthenticatedSession, SessionClaims
+    now = datetime.now(UTC)
+    return AuthenticatedSession(claims=SessionClaims(session_id="fixture", user_id=admin.user_id, google_subject=admin.google_subject,
+                             role=admin.role, csrf_token="csrf", issued_at=now, expires_at=now + timedelta(hours=1)), user=admin)

@@ -63,6 +63,7 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
         "Users": "UserID",
         "Colleagues": "ColleagueID",
         "ClientContacts": "ClientContactID",
+        "ColleagueContacts": "ColleagueContactID",
         "ClientImportantDates": "ClientImportantDateID",
         "EventTypes": "EventTypeID",
         "PanchangamDates": "PanchangamDateID",
