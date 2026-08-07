@@ -114,6 +114,31 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - import/reconciliation persistence and destructive preview/approval flows are
   intentionally still outside this credential-free seam.
 
+## Repository transaction foundation
+
+- `TransactionalInMemorySheetsRepository` is the credential-free executable
+  seam for the future Google Sheets adapter;
+- CREATE/UPDATE/DELETE/REVOKE mutations require stable IDs and expected row
+  versions where applicable;
+- accepted mutations atomically produce the authoritative row, `AuditLog`,
+  `SyncChanges`, and `ProcessedRequests` evidence;
+- duplicate RequestIDs replay the original result only when the mutation body is
+  identical; changed bodies fail closed;
+- deletes remain tombstones and emit the corresponding delta operation;
+- worksheet coordinates remain behind the repository and all rows are checked
+  against the exact schema.
+
+## Authorized sync projection foundation
+
+- bootstrap and delta payload construction is separated from worksheet access;
+- ADMIN receives authorized operational rows, while ASSISTANT receives only
+  assigned events and minimum related client/task/assignment data;
+- internal event notes are excluded from assistant payloads;
+- DELETE/REVOKE changes remain explicit sync records, including when a cached
+  assistant record is no longer authorized;
+- dataset generation and cursor are included in bootstrap metadata; network API
+  wiring remains behind the authenticated service boundary.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.

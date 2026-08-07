@@ -4,3 +4,18 @@ from app.repositories.sheet_schema import InMemorySheetRepository, SheetSchema, 
 from app.repositories.row_mapper import RowMapper
 
 __all__ = ["InMemorySheetRepository", "RowMapper", "SheetSchema", "SheetSchemaError"]
+from .transactional import (
+    IdempotencyConflict,
+    MutationRequest,
+    MutationResult,
+    RepositoryVersionConflict,
+    TransactionalInMemorySheetsRepository,
+)
+
+__all__ = [
+    "IdempotencyConflict",
+    "MutationRequest",
+    "MutationResult",
+    "RepositoryVersionConflict",
+    "TransactionalInMemorySheetsRepository",
+]

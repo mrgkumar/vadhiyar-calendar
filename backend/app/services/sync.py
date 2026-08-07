@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+import json
+from typing import Any, Protocol
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from app.auth.models import ApplicationUser
+from app.authorization.policy import project_client, project_event
+from app.models.enums import Role, SyncOperation
+
+
+class SyncRepository(Protocol):
+    def list_rows(self, sheet_name: str) -> list[dict[str, Any]]: ...
+
+    def list_changes(self, after_sequence: int = 0) -> list[dict[str, Any]]: ...
+
+
+class SyncRecord(BaseModel):
+    entity_type: str
+    entity_id: UUID
+    operation: SyncOperation
+    payload: dict[str, Any] | None = None
+    record_version: int = Field(ge=0)
+    detail_version: int = Field(ge=0)
+
+
+class BootstrapDataset(BaseModel):
+    environment: str
+    dataset_generation: str
+    cursor: int = Field(ge=0)
+    records: dict[str, list[dict[str, Any]]]
+
+
+class DeltaPage(BaseModel):
+    cursor: int = Field(ge=0)
+    next_cursor: int = Field(ge=0)
+    has_more: bool
+    changes: list[SyncRecord]
+
+
+class AuthorizedSyncService:
+    """Build role-scoped bootstrap/delta payloads from repository records."""
+
+    def __init__(self, repository: SyncRepository, *, environment: str = "development",
+                 dataset_generation: str = "fixture-1") -> None:
+        self.repository = repository
+        self.environment = environment
+        self.dataset_generation = dataset_generation
+
+    def bootstrap(self, user: ApplicationUser) -> BootstrapDataset:
+        events = self.repository.list_rows("Events")
+        assignments = self.repository.list_rows("EventAssignments")
+        allowed_events = self._allowed_events(user, events, assignments)
+        allowed_event_ids = {self._id(row, "EventID") for row in allowed_events}
+        allowed_client_ids = {self._id(row, "ClientID") for row in allowed_events}
+        records: dict[str, list[dict[str, Any]]] = {
+            "Events": [self._project_event(user, row, assignments) for row in allowed_events],
+            "Clients": [],
+            "EventAssignments": [],
+            "Tasks": [],
+        }
+        for row in self.repository.list_rows("Clients"):
+            projected = project_client(user, row, authorized_client_ids=allowed_client_ids)
+            if projected is not None and not row.get("DeletedAt"):
+                records["Clients"].append(projected)
+        records["EventAssignments"] = [dict(row) for row in assignments
+                                        if self._id(row, "EventID") in allowed_event_ids
+                                        and (user.role is Role.ADMIN or self._id(row, "ColleagueID") == str(user.colleague_id))]
+        records["Tasks"] = self._project_tasks(user, allowed_event_ids)
+        cursor = max((int(row["ChangeSeq"]) for row in self.repository.list_changes()), default=0)
+        return BootstrapDataset(environment=self.environment, dataset_generation=self.dataset_generation,
+                                cursor=cursor, records=records)
+
+    def delta(self, user: ApplicationUser, cursor: int, *, limit: int = 200) -> DeltaPage:
+        changes = self.repository.list_changes(cursor)
+        page = changes[:limit]
+        projected: list[SyncRecord] = []
+        for change in page:
+            payload = json.loads(change["PayloadJSON"]) if change.get("PayloadJSON") else None
+            if change["Operation"] in {SyncOperation.DELETE.value, SyncOperation.REVOKE.value}:
+                projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
+                                            operation=SyncOperation(change["Operation"]), payload=None,
+                                            record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
+                continue
+            authorized = self._payload_allowed(user, change["EntityType"], payload)
+            if authorized and payload is not None:
+                projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
+                                            operation=SyncOperation.UPSERT, payload=authorized,
+                                            record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
+            elif user.role is Role.ASSISTANT:
+                # Access withdrawal is explicit; a previously cached record must not linger.
+                projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
+                                            operation=SyncOperation.REVOKE, payload=None,
+                                            record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
+        next_cursor = int(page[-1]["ChangeSeq"]) if page else cursor
+        return DeltaPage(cursor=cursor, next_cursor=next_cursor, has_more=len(changes) > limit, changes=projected)
+
+    @staticmethod
+    def _id(row: dict[str, Any], key: str) -> str:
+        return str(row.get(key, ""))
+
+    def _allowed_events(self, user: ApplicationUser, events: list[dict[str, Any]], assignments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if user.role is Role.ADMIN:
+            return [row for row in events if not row.get("DeletedAt")]
+        own_event_ids = {self._id(row, "EventID") for row in assignments if self._id(row, "ColleagueID") == str(user.colleague_id) and not row.get("DeletedAt")}
+        return [row for row in events if self._id(row, "EventID") in own_event_ids and not row.get("DeletedAt")]
+
+    def _project_event(self, user: ApplicationUser, row: dict[str, Any], assignments: list[dict[str, Any]]) -> dict[str, Any]:
+        assigned = {self._id(item, "ColleagueID") for item in assignments if self._id(item, "EventID") == self._id(row, "EventID")}
+        return project_event(user, row, assigned_colleague_ids=assigned) or {}
+
+    def _project_tasks(self, user: ApplicationUser, event_ids: set[str]) -> list[dict[str, Any]]:
+        rows = self.repository.list_rows("Tasks")
+        if user.role is Role.ADMIN:
+            return [dict(row) for row in rows if not row.get("DeletedAt")]
+        return [dict(row) for row in rows if self._id(row, "RelatedEntityID") in event_ids
+                and not row.get("DeletedAt")]
+
+    def _payload_allowed(self, user: ApplicationUser, entity_type: str, payload: dict[str, Any] | None) -> dict[str, Any] | None:
+        if payload is None:
+            return None
+        if user.role is Role.ADMIN:
+            return payload
+        if entity_type == "Events":
+            assignment_ids = {self._id(row, "EventID") for row in self.repository.list_rows("EventAssignments")
+                              if self._id(row, "ColleagueID") == str(user.colleague_id)}
+            return project_event(user, payload, assigned_colleague_ids=assignment_ids)
+        if entity_type == "Clients":
+            event_ids = {self._id(row, "ClientID") for row in self.repository.list_rows("Events")
+                         if self._id(row, "EventID") in {self._id(a, "EventID") for a in self.repository.list_rows("EventAssignments")
+                                                          if self._id(a, "ColleagueID") == str(user.colleague_id)}}
+            return project_client(user, payload, authorized_client_ids=event_ids)
+        if entity_type in {"EventAssignments", "Tasks"}:
+            return payload if (entity_type == "EventAssignments" and self._id(payload, "ColleagueID") == str(user.colleague_id)) else None
+        return None
