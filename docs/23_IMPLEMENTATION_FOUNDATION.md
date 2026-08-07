@@ -213,6 +213,17 @@ python scripts/smoke_google_sheets.py --live
 - retrying an accepted patch or archive replays without duplicating audit or
   sync evidence.
 
+## Client contact slice
+
+- nested contact list/create/update/archive endpoints are implemented behind
+  client authorization checks;
+- PHONE contacts are normalized server-side, duplicate active phone values are
+  rejected, and only one active primary contact is permitted per client;
+- contact mutations use the same admin/CSRF/idempotency/expected-version rules
+  and produce audit and sync evidence;
+- contact archive is a tombstone, and unauthorized client/contact access is
+  represented as `404`.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;

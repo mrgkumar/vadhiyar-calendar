@@ -4,11 +4,15 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from app.api.clients import ClientCreateBody, ClientPatchBody, archive_client, create_client, get_client, list_clients, update_client
+from app.api.clients import (
+    ClientCreateBody, ClientPatchBody, ContactInput, ContactPatchBody, archive_client, archive_client_contact,
+    create_client, create_client_contact, get_client, list_client_contacts, list_clients,
+    update_client, update_client_contact,
+)
 from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
 from app.models.enums import Role
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
-from app.services.clients import ClientCreationService, ClientMutationService, ClientReadService, UnavailableClientCreationService
+from app.services.clients import ClientContactService, ClientCreationService, ClientMutationService, ClientReadService, UnavailableClientCreationService
 
 
 def session(role: Role) -> AuthenticatedSession:
@@ -88,3 +92,25 @@ def valid_input_for_api():
         "client": {"displayName": "Fictional Client", "recordState": "ACTIVE"},
         "contacts": [{"contactType": "PHONE", "contactValue": "9876543210", "isPrimary": True, "whatsAppEnabled": True}],
     }).to_domain()
+
+
+def test_nested_contact_api_supports_read_create_update_and_archive() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    owner = session(Role.ADMIN)
+    created = ClientCreationService(repo).create(valid_input_for_api(), request_id=uuid4())
+    service = ClientContactService(repo)
+    assert len(list_client_contacts(client_id=created.client_id, session=owner, service=service)) == 1
+    new_contact = create_client_contact(
+        client_id=created.client_id,
+        payload=ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "fictional@example.test", "isPrimary": False, "whatsAppEnabled": False}),
+        idempotency_key=uuid4(), session=owner, _csrf_token="csrf", service=service,
+    )
+    updated = update_client_contact(
+        client_id=created.client_id, contact_id=new_contact.contact_id,
+        payload=ContactPatchBody.model_validate({"label": "Email"}),
+        idempotency_key=uuid4(), expected_version=1, session=owner, _csrf_token="csrf", service=service,
+    )
+    assert updated.version == 2
+    archive_client_contact(client_id=created.client_id, contact_id=new_contact.contact_id,
+                           idempotency_key=uuid4(), expected_version=2, session=owner,
+                           _csrf_token="csrf", service=service)
