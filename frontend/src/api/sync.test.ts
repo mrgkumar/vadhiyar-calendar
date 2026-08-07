@@ -21,4 +21,17 @@ describe("HttpSyncTransport", () => {
     await expect(new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap()).rejects.toEqual(expect.any(ApiError));
     await expect(new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap()).rejects.toMatchObject({ status: 503 });
   });
+
+  it("maps authorized client and contact rows into cache-safe records", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-7", cursor: 7,
+      records: {
+        Clients: [{ ClientID: id, DisplayName: "Fictional Family", Locality: "Whitefield", RecordState: "ACTIVE", Version: 3 }],
+        ClientContacts: [{ ClientContactID: "00000000-0000-4000-8000-000000000002", ClientID: id, ContactType: "PHONE", ContactValue: "+91 90000 00001", IsPrimary: "TRUE", WhatsAppEnabled: "FALSE", Version: 1 }],
+      },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.clients?.[0]).toMatchObject({ id, displayName: "Fictional Family", locality: "Whitefield", version: 3 });
+    expect(payload.records.clientDetails?.[0]).toMatchObject({ clientId: id, contactType: "PHONE", isPrimary: true, whatsAppEnabled: false });
+  });
 });

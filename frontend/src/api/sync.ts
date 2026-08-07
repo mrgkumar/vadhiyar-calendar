@@ -81,9 +81,17 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
     const firstReason = Array.isArray(reasons) && reasons[0] && typeof reasons[0] === "object" ? (reasons[0] as Record<string, unknown>).explanation : undefined;
     return { id, time: String(row.StartDateTimeUTC ?? "").slice(11, 16), title: String(row.Title ?? ""), client: String(row.ClientID ?? ""), location: String(row.Location ?? ""), lifecycleStatus: row.LifecycleStatus, readinessStatus: row.ReadinessStatus, ...(firstReason ? { reason: String(firstReason) } : {}), version: row.Version };
   }
+  if (entity === "clients") {
+    return { id, displayName: String(row.DisplayName ?? ""), familyName: typeof row.FamilyName === "string" ? row.FamilyName : undefined, locality: typeof row.Locality === "string" ? row.Locality : undefined, city: typeof row.City === "string" ? row.City : undefined, recordState: typeof row.RecordState === "string" ? row.RecordState : undefined, version: Number(row.Version ?? 1) };
+  }
+  if (entity === "clientDetails") {
+    return { id, clientId: String(row.ClientID ?? ""), contactType: row.ContactType === "EMAIL" ? "EMAIL" : "PHONE", contactValue: String(row.ContactValue ?? ""), label: typeof row.Label === "string" ? row.Label : undefined, isPrimary: asBool(row.IsPrimary), whatsAppEnabled: asBool(row.WhatsAppEnabled), version: Number(row.Version ?? 1) };
+  }
   return { id, version: row.Version ?? 1, ...row };
 }
 
 function safeJson(value: string): unknown {
   try { return JSON.parse(value); } catch { return []; }
 }
+
+function asBool(value: unknown): boolean { return value === true || ["TRUE", "1", "YES"].includes(String(value).toUpperCase()); }

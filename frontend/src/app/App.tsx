@@ -1,7 +1,7 @@
-import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, NavLink, Route, Routes, useParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { resolveSession, type SessionState } from "../auth/session";
-import { VadhiyarDatabase, seedLocalFixtures, type ClientRecord, type SyncState } from "../db/database";
+import { VadhiyarDatabase, seedLocalFixtures, type ClientContactRecord, type ClientRecord, type SyncState } from "../db/database";
 import type { EventSummary, Role } from "../domain/enums";
 import { flushOutboxInBackground, reconcileInBackground } from "../sync/background";
 import { readOutboxSnapshot, retryMutation, type OutboxSnapshot } from "../sync/outbox";
@@ -33,6 +33,18 @@ function Clients({ clients }: { clients: ClientRecord[] }) {
   return <main><p className="eyebrow">Authorized cache</p><h1>Clients</h1><p className="muted">Only clients included in the current authorized dataset are shown.</p><section className="panel">{clients.map((client) => <article className="client-row" key={client.id}><strong>{client.displayName}</strong><span>{client.locality ?? "Locality pending"}</span><Link to={`/clients/${client.id}`}>View</Link></article>)}</section></main>;
 }
 
+function ClientDetailView({ clientId, clients, contacts }: { clientId: string; clients: ClientRecord[]; contacts: ClientContactRecord[] }) {
+  const client = clients.find((item) => item.id === clientId);
+  if (!client) return <main><p className="eyebrow">Authorized cache</p><h1>Client not found</h1><p className="muted">This client is not present in the current authorized dataset.</p></main>;
+  const clientContacts = contacts.filter((contact) => contact.clientId === clientId);
+  return <main><p className="eyebrow">Client detail · cached</p><h1>{client.displayName}</h1><p className="muted">{[client.familyName, client.locality, client.city].filter(Boolean).join(" · ") || "Location pending"}</p><section className="panel"><h2>Record</h2><p className="muted">State: {client.recordState ?? "ACTIVE"}</p><p className="muted">Version: {client.version}</p></section><section className="panel"><h2>Contacts</h2>{clientContacts.length ? clientContacts.map((contact) => <p className="muted" key={contact.id}>{contact.contactType}: {contact.contactValue}{contact.isPrimary ? " · Primary" : ""}{contact.whatsAppEnabled ? " · WhatsApp" : ""}</p>) : <p className="muted">No contacts in the authorized cache.</p>}</section></main>;
+}
+
+function ClientDetailRoute({ clients, contacts }: { clients: ClientRecord[]; contacts: ClientContactRecord[] }) {
+  const { clientId = "" } = useParams();
+  return <ClientDetailView clientId={clientId} clients={clients} contacts={contacts} />;
+}
+
 function More({ sync, outbox, onRetry }: { sync?: SyncState; outbox: OutboxSnapshot; onRetry: (requestId: string) => void }) {
   return <main><p className="eyebrow">System status</p><h1>More</h1><section className="panel"><h2>Last sync</h2><p className="muted">{sync?.lastSyncAt ? new Date(sync.lastSyncAt).toLocaleString() : "Not synchronized yet"}</p><p className="muted">Dataset: {sync?.datasetGeneration ?? "local fixture"}</p></section><section className="panel"><h2>Offline changes</h2>{outbox.pending ? <p className="muted">{outbox.pending} change{outbox.pending === 1 ? "" : "s"} waiting to sync{outbox.scheduledRetry ? ` · ${outbox.scheduledRetry} scheduled for retry` : ""}.</p> : <p className="muted">No pending offline changes.</p>}{outbox.needsReview > 0 && <><p className="reason">{outbox.needsReview} change{outbox.needsReview === 1 ? "" : "s"} need review before retry.</p>{outbox.needsReviewIds.map((requestId) => <button key={requestId} type="button" onClick={() => onRetry(requestId)}>Retry reviewed change</button>)}</>}</section></main>;
 }
@@ -55,6 +67,7 @@ export default function App() {
   const sessionSubject = authenticatedUser?.googleSubject ?? "";
   const [events, setEvents] = useState<EventSummary[]>([]);
   const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [clientDetails, setClientDetails] = useState<ClientContactRecord[]>([]);
   const [sync, setSync] = useState<SyncState>();
   const [outbox, setOutbox] = useState<OutboxSnapshot>({ pending: 0, needsReview: 0, scheduledRetry: 0, needsReviewIds: [] });
   const dbRef = useRef<VadhiyarDatabase | undefined>(undefined);
@@ -62,7 +75,7 @@ export default function App() {
   useEffect(() => {
     if (session.status !== "FIXTURE" && session.status !== "AUTHENTICATED") return;
     let db: VadhiyarDatabase | undefined; let cancelled = false;
-    const refresh = async (database: VadhiyarDatabase) => { const [nextEvents, nextClients, nextSync, nextOutbox] = await Promise.all([database.events.toArray(), database.clients.toArray(), database.syncState.get("current"), readOutboxSnapshot(database)]); if (!cancelled) { setEvents(nextEvents); setClients(nextClients); setSync(nextSync); setOutbox(nextOutbox); } };
+    const refresh = async (database: VadhiyarDatabase) => { const [nextEvents, nextClients, nextClientDetails, nextSync, nextOutbox] = await Promise.all([database.events.toArray(), database.clients.toArray(), database.clientDetails.toArray(), database.syncState.get("current"), readOutboxSnapshot(database)]); if (!cancelled) { setEvents(nextEvents); setClients(nextClients); setClientDetails(nextClientDetails); setSync(nextSync); setOutbox(nextOutbox); } };
     const load = async () => { db = session.status === "FIXTURE" ? new VadhiyarDatabase({ environment: "local", googleSubject: "fixture-user", datasetGeneration: "fixture" }) : (await bootstrapAuthenticatedCache(authenticatedUser!)).db; dbRef.current = db; if (session.status === "FIXTURE") await seedLocalFixtures(db, role); await refresh(db); if (!cancelled) setWorkspaceReady(true); await reconcileInBackground(db); await flushOutboxInBackground(db); await refresh(db); };
     void load().catch((error: unknown) => { if (!cancelled) { setWorkspaceError(error); console.error(error); } });
     return () => { cancelled = true; if (dbRef.current === db) dbRef.current = undefined; void db?.close(); };
@@ -70,5 +83,5 @@ export default function App() {
   if (session.status !== "FIXTURE" && !(session.status === "AUTHENTICATED" && workspaceReady)) return <div className="app"><SessionBoundary session={session} workspaceError={workspaceError} /></div>;
   const effectiveRole = session.status === "AUTHENTICATED" ? session.user.role : role;
   const retryReview = async (requestId: string) => { const db = dbRef.current; if (!db) return; await retryMutation(db, requestId); setOutbox(await readOutboxSnapshot(db)); };
-  return <BrowserRouter><div className="app"><header><span className="brand">Vadhiyar Calendar</span>{session.status === "FIXTURE" ? <label>Role <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}><option>ADMIN</option><option>ASSISTANT</option></select></label> : <span className="muted">{session.user.displayName}</span>}</header><Routes><Route path="/" element={<Home role={effectiveRole} events={events} />} /><Route path="/today" element={<FieldMode title="Today" events={events.slice(0, 1)} />} /><Route path="/week" element={<FieldMode title="This Week" events={events} />} /><Route path="/clients" element={<Clients clients={clients} />} /><Route path="/clients/:clientId" element={<main><p className="eyebrow">Client detail</p><h1>Client detail</h1><p className="muted">Details load from the authorized local cache in the next domain slice.</p></main>} /><Route path="/more" element={<More sync={sync} outbox={outbox} onRetry={retryReview} />} /></Routes><nav>{[["/", "Home"], ["/today", "Today"], ["/week", "This Week"], ["/clients", "Clients"], ["/more", "More"]].map(([path, label]) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}</nav></div></BrowserRouter>;
+  return <BrowserRouter><div className="app"><header><span className="brand">Vadhiyar Calendar</span>{session.status === "FIXTURE" ? <label>Role <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}><option>ADMIN</option><option>ASSISTANT</option></select></label> : <span className="muted">{session.user.displayName}</span>}</header><Routes><Route path="/" element={<Home role={effectiveRole} events={events} />} /><Route path="/today" element={<FieldMode title="Today" events={events.slice(0, 1)} />} /><Route path="/week" element={<FieldMode title="This Week" events={events} />} /><Route path="/clients" element={<Clients clients={clients} />} /><Route path="/clients/:clientId" element={<ClientDetailRoute clients={clients} contacts={clientDetails} />} /><Route path="/more" element={<More sync={sync} outbox={outbox} onRetry={retryReview} />} /></Routes><nav>{[["/", "Home"], ["/today", "Today"], ["/week", "This Week"], ["/clients", "Clients"], ["/more", "More"]].map(([path, label]) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}</nav></div></BrowserRouter>;
 }

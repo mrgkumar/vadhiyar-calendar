@@ -1,14 +1,15 @@
 import Dexie, { type Table } from "dexie";
 import type { EventSummary, Role } from "../domain/enums";
 
-export interface ClientRecord { id: string; displayName: string; familyName?: string; locality?: string; version: number; }
+export interface ClientRecord { id: string; displayName: string; familyName?: string; locality?: string; city?: string; recordState?: string; version: number; }
+export interface ClientContactRecord { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
 
 export class VadhiyarDatabase extends Dexie {
-  clients!: Table<ClientRecord, string>; clientDetails!: Table<ClientRecord, string>;
+  clients!: Table<ClientRecord, string>; clientDetails!: Table<ClientContactRecord, string>;
   colleagues!: Table<{ id: string; displayName: string }, string>;
   events!: Table<EventSummary, string>; eventDetails!: Table<EventDetailRecord, string>;
   eventSeries!: Table<{ id: string; title: string; health: string }, string>;
@@ -35,9 +36,14 @@ export function databaseName(identity: { environment: string; googleSubject: str
 export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promise<void> {
   await db.events.clear();
   await db.clients.clear();
+  await db.clientDetails.clear();
   await db.clients.bulkPut(role === "ASSISTANT" ? [{ id: "client-1", displayName: "Fictional Srinivasan Family", locality: "Whitefield", version: 1 }] : [
     { id: "client-1", displayName: "Fictional Srinivasan Family", locality: "Whitefield", version: 1 },
     { id: "client-2", displayName: "Fictional Narayan Family", locality: "Varthur", version: 1 },
+  ]);
+  await db.clientDetails.bulkPut(role === "ASSISTANT" ? [{ id: "contact-1", clientId: "client-1", contactType: "PHONE", contactValue: "+91 90000 00001", label: "Primary", isPrimary: true, whatsAppEnabled: true, version: 1 }] : [
+    { id: "contact-1", clientId: "client-1", contactType: "PHONE", contactValue: "+91 90000 00001", label: "Primary", isPrimary: true, whatsAppEnabled: true, version: 1 },
+    { id: "contact-2", clientId: "client-2", contactType: "PHONE", contactValue: "+91 90000 00002", label: "Primary", isPrimary: true, whatsAppEnabled: false, version: 1 },
   ]);
   await db.events.bulkPut(role === "ASSISTANT" ? [{ id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", location: "Whitefield", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" }] : [
     { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", location: "Whitefield", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" },

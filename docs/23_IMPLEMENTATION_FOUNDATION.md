@@ -461,3 +461,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   it is removed; a failed bootstrap does not leave a final cache behind.
 - After bootstrap, normal delta reconciliation and outbox flushing reuse the
   same authenticated database. Browser code never accesses Sheets directly.
+
+## Cache-backed client read slice
+
+- Authorized `Clients` and `ClientContacts` rows are mapped into typed cache
+  records with normalized IDs, contact flags, and version fields.
+- The Clients route now opens a detail view from IndexedDB, showing record
+  state, version, locality, and cached contact information without a network
+  read on navigation.
+- Fictional assistant fixtures contain only the authorized client/contact
+  projection; an absent client renders an explicit not-found state.

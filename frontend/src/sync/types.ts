@@ -8,7 +8,7 @@ export type SyncEntity = "clients" | "clientDetails" | "colleagues" | "events" |
 
 export type SyncRecord = {
   clients: { id: string; displayName?: string; familyName?: string; version: number };
-  clientDetails: { id: string; version: number; [key: string]: unknown };
+  clientDetails: { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number };
   colleagues: { id: string; displayName: string };
   events: EventSummary;
   eventDetails: { id: string; version: number; [key: string]: unknown };

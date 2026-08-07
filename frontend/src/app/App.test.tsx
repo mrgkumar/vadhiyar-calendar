@@ -28,4 +28,14 @@ describe("cache-first role views", () => {
     fireEvent.click(screen.getByText("More"));
     expect(await screen.findByText("No pending offline changes.")).toBeInTheDocument();
   });
+
+  it("opens an authorized cached client detail with contact information", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("Clients"));
+    expect(await screen.findByText("Fictional Srinivasan Family")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByText("View")[0]);
+    expect(await screen.findByText("Client detail · cached")).toBeInTheDocument();
+    expect(screen.getByText("Contacts")).toBeInTheDocument();
+    expect(screen.getByText((_, element) => element?.textContent === "PHONE: +91 90000 00001 · Primary · WhatsApp")).toBeInTheDocument();
+  });
 });
