@@ -5,7 +5,7 @@ import type { SyncTransport } from "../sync/types";
 
 const eventId = "00000000-0000-4000-8000-000000000001";
 
-function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" = "events"): SyncTransport {
+function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" | "assignments" = "events"): SyncTransport {
   return {
     fetchBootstrap: vi.fn(),
     fetchDelta: vi.fn(async () => ({
@@ -95,5 +95,14 @@ describe("HttpMutationTransport", () => {
     const request: MutationRequest & { idempotencyKey: string } = { requestId: "colleague-contact-create", entityType: "colleagueDetails", operation: "CREATE", payload, idempotencyKey: "colleague-contact-create" };
     await new HttpMutationTransport("https://api.example.test", syncTransport("colleagueDetails"), async () => 2, fetcher).send(request);
     expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/colleagues/${colleagueId}/contacts`, expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
+  });
+
+  it("sends assignment creation to the assignments endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ assignment_id: eventId, version: 1 }), { status: 201 }));
+    const payload = { eventId, colleagueId: "00000000-0000-4000-8000-000000000003", assignedRole: "ASSISTANT", assignmentStatus: "PENDING" };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "assignment-create", entityType: "assignments", operation: "CREATE", payload, idempotencyKey: "assignment-create" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("assignments"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/assignments", expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 });

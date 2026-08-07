@@ -131,6 +131,15 @@ describe("cache-first role views", () => {
     expect(screen.getByText("Assistant coverage: CONFIRMED")).toBeInTheDocument();
   });
 
+  it("lets an admin queue a new assignment from ceremony detail", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Today" }));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByText("Add assignment")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Queue assignment"));
+    expect(await screen.findByText("Assignment saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
   it("opens cached task detail and exposes only lightweight progress fields", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });

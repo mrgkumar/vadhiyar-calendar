@@ -623,3 +623,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   contact creation forms.
 - Colleague contact creation uses the protected nested endpoint through the
   outbox and preserves server-side normalization and primary-contact rules.
+
+## Admin assignment creation UX slice
+
+- Admin ceremony detail can queue an assignment for a cached colleague with an
+  explicit assigned role and independent assignment status.
+- Assignment creation uses the existing idempotent `/assignments` endpoint;
+  the backend recalculates event coverage/readiness atomically and the browser
+  waits for the authoritative event and assignment deltas.
+- Assistants retain only their own assignment status/note editing surface and
+  cannot create assignments.
