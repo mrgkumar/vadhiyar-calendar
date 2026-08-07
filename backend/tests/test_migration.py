@@ -37,3 +37,18 @@ def test_migration_applies_ready_events_and_series_and_quarantines_invalid_rows(
     applied = service.apply(owner, source, request_id=uuid4())
     assert applied.events_written == 1 and applied.series_written == 1 and applied.intake_rows_written == 1
     assert len(repo.list_rows("Events")) == 1 and len(repo.list_rows("EventSeries")) == 1
+
+
+def test_migration_duplicate_phone_is_visible_and_quarantined() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    source = {"clients": [
+        {"displayName": "Fictional First", "recordState": "ACTIVE", "contacts": [{"contactType": "PHONE", "contactValue": "+91 9876543212", "isPrimary": True}]},
+        {"displayName": "Fictional Duplicate", "recordState": "ACTIVE", "contacts": [{"contactType": "PHONE", "contactValue": "+91 9876543212", "isPrimary": True}]},
+    ]}
+    service = LegacyMigrationService(repo)
+    preview = service.preview(source)
+    assert preview.clients_ready == 1
+    assert any(issue.code == "DUPLICATE" and "duplicate" in issue.explanation for issue in preview.issues)
+    applied = service.apply(owner, source, request_id=uuid4())
+    assert applied.clients_written == 1 and applied.intake_rows_written == 1
+    assert len(repo.list_rows("Clients")) == 1 and len(repo.list_rows("IntakeRequests")) == 1

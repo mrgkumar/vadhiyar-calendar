@@ -7,7 +7,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
-from app.domain.entities import ClientCreateInput
+from app.domain.entities import ClientCreateInput, normalize_phone
 from app.models.enums import ClientConfirmationStatus, EventLifecycleStatus, IntakeRequestType, IntakeStatus, RecordState, RecurrenceMode
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
@@ -54,13 +54,16 @@ class LegacyMigrationService:
 
     def preview(self, source: dict[str, Any]) -> MigrationPreview:
         result = MigrationPreview()
+        duplicate_clients = self._duplicate_client_indices(source.get("clients", []))
         for index, item in enumerate(source.get("clients", [])):
             try:
                 self._client(item)
+                if index in duplicate_clients:
+                    raise ValueError("duplicate normalized phone requires review")
                 result.clients_ready += 1
             except ValueError as error:
                 result.incomplete_for_review += 1
-                result.issues.append(MigrationIssue(entity_type="CLIENT", source_index=index, code="INCOMPLETE", explanation=str(error)))
+                result.issues.append(MigrationIssue(entity_type="CLIENT", source_index=index, code="DUPLICATE" if index in duplicate_clients else "INCOMPLETE", explanation=str(error)))
         for index, item in enumerate(source.get("colleagues", [])):
             if not str(item.get("displayName") or item.get("name") or "").strip():
                 result.issues.append(MigrationIssue(entity_type="COLLEAGUE", source_index=index, code="DISPLAY_NAME_REQUIRED", explanation="A colleague display name is required."))
@@ -90,6 +93,9 @@ class LegacyMigrationService:
         client_service = ClientCreationService(self.repository)
         colleague_service = ColleagueMutationService(self.repository)
         for index, item in enumerate(source.get("clients", [])):
+            if index in self._duplicate_client_indices(source.get("clients", [])):
+                intake_written += self._quarantine(user, item, index, request_id=request_id, request_type=IntakeRequestType.NEW_CLIENT, now=now)
+                continue
             try:
                 data = self._client(item)
             except ValueError:
@@ -137,6 +143,25 @@ class LegacyMigrationService:
             raise ValueError("at least one usable phone contact is required")
         normalized_contacts = [{"contact_type": contact.get("contactType") or contact.get("contact_type"), "contact_value": contact.get("contactValue") or contact.get("contact_value"), "label": contact.get("label"), "is_primary": contact.get("isPrimary", contact.get("is_primary", False)), "whatsapp_enabled": contact.get("whatsAppEnabled", contact.get("whatsapp_enabled", False))} for contact in contacts]
         return ClientCreateInput(display_name=item.get("displayName") or item.get("display_name"), family_name=item.get("familyName") or item.get("family_name"), record_state=RecordState(str(item.get("recordState", "ACTIVE"))), contacts=normalized_contacts)
+
+    def _duplicate_client_indices(self, items: list[dict[str, Any]]) -> set[int]:
+        seen: dict[str, int] = {}
+        duplicates: set[int] = set()
+        existing_phones = {str(row.get("NormalizedValue")) for row in self.repository.list_rows("ClientContacts") if row.get("ContactType") == "PHONE" and not row.get("DeletedAt")}
+        for index, item in enumerate(items):
+            for contact in item.get("contacts") or []:
+                value = contact.get("contactValue") or contact.get("contact_value")
+                if not value:
+                    continue
+                try:
+                    normalized = normalize_phone(str(value))
+                except ValueError:
+                    continue
+                if normalized in seen or normalized in existing_phones:
+                    duplicates.add(index)
+                else:
+                    seen[normalized] = index
+        return duplicates
 
     @staticmethod
     def _event(item: dict[str, Any]) -> EventCreate:

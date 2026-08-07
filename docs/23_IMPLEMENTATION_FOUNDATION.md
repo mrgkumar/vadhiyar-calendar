@@ -780,6 +780,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Invalid event or series records are quarantined as `IntakeRequests` for
   explicit review; they are never silently dropped or filled with fabricated
   values.
+- Client migration detects normalized phone duplicates within the source and
+  against existing contacts, reports them in preview, and quarantines them on
+  apply instead of attempting an ambiguous authoritative create.
 - The credential-free migration CLI remains a local preview/apply harness;
   authoritative Google Sheets apply and production verification remain
   external-setup work.
