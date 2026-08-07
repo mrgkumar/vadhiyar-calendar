@@ -451,3 +451,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - `compose_google_auth_service` provides the explicit `AUTH_MODE=google` composition: server-side Google ID-token verification plus the protected Google Sheets `Users` directory. The default `AUTH_MODE=unavailable` path rejects all credentials, including fictional development tokens.
 - `frontend/src/api/auth.ts` provides a typed browser seam for credential exchange, current-session lookup, and CSRF-cookie-backed logout. Requests include browser credentials; the frontend never verifies Google tokens or stores Google secrets.
 - `/auth/me` now returns the authenticated Google subject as part of the typed principal. `resolveSession` uses fixture mode only when no API origin exists; configured API deployments remain loading/authenticated/auth-required/error states and never render fictional data for an unauthenticated browser.
+
+## Authenticated cache bootstrap
+
+- `bootstrapAuthenticatedCache` fetches the authorized bootstrap through the
+  API, learns the server dataset generation, and applies records to the
+  correctly partitioned IndexedDB identity.
+- The provisional bootstrap database transfers pending outbox records before
+  it is removed; a failed bootstrap does not leave a final cache behind.
+- After bootstrap, normal delta reconciliation and outbox flushing reuse the
+  same authenticated database. Browser code never accesses Sheets directly.
