@@ -71,6 +71,15 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Event type saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
+  it("lets an admin edit an event type catalog row", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText("Event types")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Edit event type duration event-type-homam"), { target: { value: "90" } });
+    fireEvent.click(screen.getByText("Save event type"));
+    expect(await screen.findByText("Event type saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
   it("shows admin colleague management and queues a colleague contact", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "More" }));

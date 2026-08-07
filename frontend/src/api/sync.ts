@@ -112,7 +112,8 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
     return { id, colleagueId: String(row.ColleagueID ?? ""), contactType: row.ContactType === "EMAIL" ? "EMAIL" : "PHONE", contactValue: String(row.ContactValue ?? ""), label: typeof row.Label === "string" ? row.Label : undefined, isPrimary: asBool(row.IsPrimary), whatsAppEnabled: asBool(row.WhatsAppEnabled), version: Number(row.Version ?? 1) };
   }
   if (entity === "eventTypes") {
-    return { id, name: String(row.Name ?? ""), ...(typeof row.DefaultDurationMinutes === "number" ? { defaultDurationMinutes: row.DefaultDurationMinutes } : {}), ...(typeof row.DefaultPreparationNote === "string" ? { defaultPreparationNote: row.DefaultPreparationNote } : {}), ...(typeof row.DefaultRequirements === "string" ? { defaultRequirements: row.DefaultRequirements } : {}), ...(typeof row.RecordState === "string" ? { recordState: row.RecordState } : {}), sortOrder: Number(row.SortOrder ?? 0), version: Number(row.Version ?? 1) };
+    const duration = row.DefaultDurationMinutes === undefined || row.DefaultDurationMinutes === null || row.DefaultDurationMinutes === "" ? undefined : Number(row.DefaultDurationMinutes);
+    return { id, name: String(row.Name ?? ""), ...(duration !== undefined && Number.isFinite(duration) ? { defaultDurationMinutes: duration } : {}), ...(typeof row.DefaultPreparationNote === "string" ? { defaultPreparationNote: row.DefaultPreparationNote } : {}), ...(typeof row.DefaultRequirements === "string" ? { defaultRequirements: row.DefaultRequirements } : {}), ...(typeof row.RecordState === "string" ? { recordState: row.RecordState } : {}), sortOrder: Number(row.SortOrder ?? 0), version: Number(row.Version ?? 1) };
   }
   if (entity === "eventSeries") {
     const reasons = typeof row.SeriesHealthReasonJSON === "string" ? safeJson(row.SeriesHealthReasonJSON) : row.SeriesHealthReasonJSON;

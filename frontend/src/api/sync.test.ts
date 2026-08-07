@@ -120,4 +120,10 @@ describe("HttpSyncTransport", () => {
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
     expect(payload.records.eventTypes?.[0]).toMatchObject({ id, name: "Fictional Homam", defaultDurationMinutes: 60, defaultRequirements: "Fictional requirements", sortOrder: 1, version: 2 });
   });
+
+  it("normalizes string-valued event-type duration cells from Sheets", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ environment: "production", dataset_generation: "generation-16", cursor: 16, records: { EventTypes: [{ EventTypeID: id, Name: "Fictional Puja", DefaultDurationMinutes: "75", SortOrder: "2", Version: "3" }] } })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.eventTypes?.[0]).toMatchObject({ defaultDurationMinutes: 75, sortOrder: 2, version: 3 });
+  });
 });

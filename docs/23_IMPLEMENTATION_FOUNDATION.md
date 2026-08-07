@@ -688,3 +688,12 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Changes use the existing `/colleagues/{id}` patch endpoint and outbox; the
   server remains responsible for authorization and authoritative row version.
 - Assistants continue to receive only their own minimized colleague projection.
+
+## Admin event-type editing slice
+
+- More exposes versioned editing for event-type name, duration, requirements,
+  and record state.
+- Catalog duration and sort-order values from Sheets are normalized from either
+  numeric or string cell representations before entering IndexedDB.
+- Event types remain a catalog/linkage model; templates and workflow behavior
+  remain deferred.
