@@ -190,6 +190,17 @@ python scripts/smoke_google_sheets.py --live
   credentialed client repository service is injected; full client CRUD remains
   a subsequent slice.
 
+## Client read slice
+
+- `ClientReadService` lists and hydrates client details from named repository
+  records, including contacts and important dates;
+- ADMIN receives authorized client records, while ASSISTANT records are limited
+  to clients connected to the assistant’s assigned events;
+- `/api/v1/clients` GET and `/api/v1/clients/{clientId}` GET use the authenticated
+  session and return `503` until the authoritative read service is composed;
+- unknown or unauthorized detail records return `404` rather than leaking
+  existence.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;

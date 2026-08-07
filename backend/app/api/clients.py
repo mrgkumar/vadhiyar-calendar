@@ -5,12 +5,16 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.auth.dependencies import require_admin_session, require_csrf
+from app.auth.dependencies import current_session, require_admin_session, require_csrf
 from app.auth.models import AuthenticatedSession
 from app.domain.entities import ClientCreateInput
 from app.models.enums import ContactType, RecordState
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict, TransactionalInMemorySheetsRepository
-from app.services.clients import ClientCreationResult, ClientCreationService, ClientServiceUnavailable, UnavailableClientCreationService
+from app.services.clients import (
+    ClientCreationResult, ClientCreationService, ClientDetail, ClientReadService,
+    ClientReadServiceUnavailable, ClientServiceUnavailable, UnavailableClientCreationService,
+    UnavailableClientReadService,
+)
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 
@@ -58,6 +62,36 @@ class ClientCreatedResponse(BaseModel):
 
 def get_client_creation_service() -> ClientCreationService | UnavailableClientCreationService:
     return UnavailableClientCreationService()
+
+
+def get_client_read_service() -> ClientReadService | UnavailableClientReadService:
+    return UnavailableClientReadService()
+
+
+@router.get("", response_model=list[dict[str, object]])
+def list_clients(
+    session: AuthenticatedSession = Depends(current_session),
+    service: ClientReadService | UnavailableClientReadService = Depends(get_client_read_service),
+) -> list[dict[str, object]]:
+    try:
+        return service.list(session.user)
+    except ClientReadServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
+
+
+@router.get("/{client_id}", response_model=ClientDetail)
+def get_client(
+    client_id: UUID,
+    session: AuthenticatedSession = Depends(current_session),
+    service: ClientReadService | UnavailableClientReadService = Depends(get_client_read_service),
+) -> ClientDetail:
+    try:
+        result = service.get(session.user, client_id)
+    except ClientReadServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="NOT_FOUND")
+    return result
 
 
 @router.post("", response_model=ClientCreatedResponse, status_code=status.HTTP_201_CREATED)

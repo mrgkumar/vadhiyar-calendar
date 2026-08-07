@@ -1,12 +1,16 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any, Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from pydantic import BaseModel
 
 from app.domain.entities import ClientCreateInput
-from app.repositories.transactional import MutationRequest, MutationResult, TransactionalInMemorySheetsRepository
+from app.auth.models import ApplicationUser
+from app.authorization.policy import project_client
+from app.models.enums import Role
+from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 
 
 class ClientCreationResult(BaseModel):
@@ -67,3 +71,63 @@ class ClientServiceUnavailable(RuntimeError):
 class UnavailableClientCreationService:
     def create(self, *args, **kwargs) -> ClientCreationResult:
         raise ClientServiceUnavailable("authoritative client repository is not configured")
+
+
+class ClientQueryRepository(Protocol):
+    def list_rows(self, sheet_name: str) -> list[dict[str, Any]]: ...
+
+
+class ClientDetail(BaseModel):
+    client: dict[str, Any]
+    contacts: list[dict[str, Any]]
+    important_dates: list[dict[str, Any]]
+
+
+class ClientReadService:
+    def __init__(self, repository: ClientQueryRepository) -> None:
+        self.repository = repository
+
+    def list(self, user: ApplicationUser) -> list[dict[str, Any]]:
+        authorized_ids = self._authorized_client_ids(user)
+        result: list[dict[str, Any]] = []
+        for row in self.repository.list_rows("Clients"):
+            if row.get("DeletedAt"):
+                continue
+            projected = project_client(user, row, authorized_client_ids=authorized_ids)
+            if projected is not None:
+                result.append(projected)
+        return result
+
+    def get(self, user: ApplicationUser, client_id: UUID) -> ClientDetail | None:
+        row = next((candidate for candidate in self.repository.list_rows("Clients")
+                    if str(candidate.get("ClientID")) == str(client_id) and not candidate.get("DeletedAt")), None)
+        if row is None:
+            return None
+        projected = project_client(user, row, authorized_client_ids=self._authorized_client_ids(user))
+        if projected is None:
+            return None
+        contacts = [dict(contact) for contact in self.repository.list_rows("ClientContacts")
+                    if str(contact.get("ClientID")) == str(client_id) and not contact.get("DeletedAt")]
+        dates = [dict(item) for item in self.repository.list_rows("ClientImportantDates")
+                 if str(item.get("ClientID")) == str(client_id) and not item.get("DeletedAt")]
+        return ClientDetail(client=projected, contacts=contacts, important_dates=dates)
+
+    def _authorized_client_ids(self, user: ApplicationUser) -> set[str]:
+        if user.role is Role.ADMIN:
+            return {str(row.get("ClientID")) for row in self.repository.list_rows("Clients")}
+        assigned_event_ids = {str(row.get("EventID")) for row in self.repository.list_rows("EventAssignments")
+                              if str(row.get("ColleagueID")) == str(user.colleague_id) and not row.get("DeletedAt")}
+        return {str(row.get("ClientID")) for row in self.repository.list_rows("Events")
+                if str(row.get("EventID")) in assigned_event_ids and not row.get("DeletedAt")}
+
+
+class ClientReadServiceUnavailable(RuntimeError):
+    pass
+
+
+class UnavailableClientReadService:
+    def list(self, *args, **kwargs) -> list[dict[str, Any]]:
+        raise ClientReadServiceUnavailable("authoritative client repository is not configured")
+
+    def get(self, *args, **kwargs) -> ClientDetail | None:
+        raise ClientReadServiceUnavailable("authoritative client repository is not configured")

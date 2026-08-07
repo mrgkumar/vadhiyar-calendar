@@ -4,11 +4,11 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from app.api.clients import ClientCreateBody, create_client, get_client_creation_service
+from app.api.clients import ClientCreateBody, create_client, get_client, list_clients
 from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
 from app.models.enums import Role
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
-from app.services.clients import ClientCreationService, UnavailableClientCreationService
+from app.services.clients import ClientCreationService, ClientReadService, UnavailableClientCreationService
 
 
 def session(role: Role) -> AuthenticatedSession:
@@ -53,3 +53,18 @@ def test_client_body_requires_a_usable_phone_contact() -> None:
                "contacts": [{"contactType": "EMAIL", "contactValue": "fictional@example.test", "isPrimary": True, "whatsAppEnabled": False}]}
     with pytest.raises(ValueError, match="phone"):
         ClientCreateBody.model_validate(invalid).to_domain()
+
+
+def test_client_read_api_uses_authorized_query_service() -> None:
+    client_id = uuid4()
+
+    class Repo:
+        def list_rows(self, sheet_name: str):
+            return {
+                "Clients": [{"ClientID": str(client_id), "DisplayName": "Fictional Client", "DeletedAt": ""}],
+                "ClientContacts": [], "ClientImportantDates": [], "Events": [], "EventAssignments": [],
+            }[sheet_name]
+
+    service = ClientReadService(Repo())
+    assert list_clients(session=session(Role.ADMIN), service=service)[0]["ClientID"] == str(client_id)
+    assert get_client(client_id=client_id, session=session(Role.ADMIN), service=service).client["DisplayName"] == "Fictional Client"
