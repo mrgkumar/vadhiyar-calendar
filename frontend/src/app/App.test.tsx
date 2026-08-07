@@ -18,9 +18,22 @@ describe("cache-first role views", () => {
   it("limits assistant client cache to authorized fixture records", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
-    fireEvent.click(screen.getByText("Clients"));
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
     expect(await screen.findByText("Fictional Srinivasan Family")).toBeInTheDocument();
     expect(screen.queryByText("Fictional Narayan Family")).not.toBeInTheDocument();
+    expect(screen.queryByText("Create client")).not.toBeInTheDocument();
+  });
+
+  it("validates and queues an admin client creation using the required phone contact", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
+    expect(await screen.findByText("Create client")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Queue client"));
+    expect(await screen.findByText("A display or family name and a usable phone are required.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New client display name"), { target: { value: "Fictional New Family" } });
+    fireEvent.change(screen.getByLabelText("New client phone"), { target: { value: "+91 90000 00009" } });
+    fireEvent.click(screen.getByText("Queue client"));
+    expect(await screen.findByText("Client saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
   it("shows durable outbox status in More", async () => {

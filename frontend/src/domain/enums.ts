@@ -3,6 +3,7 @@ import contractEnums from "../../../contracts/enums.json";
 export const ROLES = contractEnums.roles;
 export type Role = (typeof ROLES)[number];
 export const RECORD_STATES = contractEnums.recordStates;
+export type RecordState = (typeof RECORD_STATES)[number];
 export const LIFECYCLE_STATUSES = contractEnums.eventLifecycleStatuses;
 export type LifecycleStatus = (typeof LIFECYCLE_STATUSES)[number];
 export const CLIENT_CONFIRMATION_STATUSES = contractEnums.clientConfirmationStatuses;

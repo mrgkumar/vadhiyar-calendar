@@ -5,7 +5,7 @@ import type { SyncTransport } from "../sync/types";
 
 const eventId = "00000000-0000-4000-8000-000000000001";
 
-function syncTransport(entityType: "events" | "intakeRequests" | "detectedConflicts" | "calendarQueue" = "events"): SyncTransport {
+function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" = "events"): SyncTransport {
   return {
     fetchBootstrap: vi.fn(),
     fetchDelta: vi.fn(async () => ({
@@ -36,6 +36,15 @@ describe("HttpMutationTransport", () => {
     const request: MutationRequest & { idempotencyKey: string } = { requestId: "create", entityType: "events", operation: "CREATE", payload: { title: "Fictional" }, idempotencyKey: "create" };
     const result = await new HttpMutationTransport("https://api.example.test", syncTransport(), async () => 2, fetcher).send(request);
     expect(result.change.entityId).toBe(eventId);
+  });
+
+  it("sends the cross-resource client creation contract", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ client_id: eventId, contact_ids: [eventId], version: 1 }), { status: 201 }));
+    const payload = { client: { displayName: "Fictional Family", recordState: "ACTIVE" }, contacts: [{ contactType: "PHONE", contactValue: "+91 90000 00009", isPrimary: true, whatsAppEnabled: true }] };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "client-create", entityType: "clients", operation: "CREATE", payload, idempotencyKey: "client-create" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("clients"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/clients", expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 
   it("maps version conflicts without retrying them", async () => {

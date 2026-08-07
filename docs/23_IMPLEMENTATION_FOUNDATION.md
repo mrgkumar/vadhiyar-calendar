@@ -593,3 +593,12 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Command Center and More surface `WARNING`/`ERROR` series health with the
   explanation, while recurrence generation and series-rule mutation remain
   backend domain operations.
+
+## Admin client creation UX slice
+
+- Admin Clients includes a small creation form; assistants do not receive the
+  create surface.
+- The form validates display/family name plus a 7–15 digit phone before it
+  queues the normative `{client, contacts}` payload.
+- Creation remains an outbox mutation with server-generated canonical IDs; the
+  browser does not invent an authoritative client record before its delta.
