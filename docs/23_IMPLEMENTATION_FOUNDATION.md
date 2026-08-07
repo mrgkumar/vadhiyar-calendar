@@ -769,6 +769,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   rejected, and only `IN_REVIEW` can be promoted or rejected.
 - Regression tests cover duplicate warnings, transition rejection, explicit
   promotion, audit/idempotency, and quarantine-before-promotion behavior.
+- ADMIN More now provides a network-only protected manual import form with
+  separate preview and explicit apply actions; it is hidden in fixture/offline
+  mode and never reads Sheets from the browser.
 
 ## Legacy migration event and series coverage
 
