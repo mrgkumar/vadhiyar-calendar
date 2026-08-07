@@ -546,6 +546,7 @@ paths:
   /event-series:
     get:
       operationId: listEventSeries
+      description: ADMIN-only management projection; assistants receive assigned event data through bootstrap/delta instead.
       responses: {"200": {description: Authorized event series}}
     post:
       operationId: createEventSeries
@@ -578,6 +579,7 @@ paths:
   /event-series/{seriesId}/health:
     get:
       operationId: getSeriesHealth
+      description: ADMIN-only explainable management health read.
       parameters:
         - in: path
           name: seriesId

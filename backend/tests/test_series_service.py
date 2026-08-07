@@ -1,16 +1,23 @@
 from datetime import UTC, date, datetime, time
 from uuid import UUID, uuid4
+import inspect
 
 from app.auth.models import ApplicationUser
 from app.models.enums import RecurrenceMode, Role, SeriesHealthStatus
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
 from app.services.series import EventSeriesCreate, SeriesService
+from app.api import series as series_api
 from app.tests_support import client_create_input
 
 
 def admin() -> ApplicationUser:
     return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+
+
+def test_series_management_reads_are_admin_only() -> None:
+    assert inspect.signature(series_api.list_series).parameters["session"].default.dependency is series_api.require_admin_session
+    assert inspect.signature(series_api.series_health).parameters["session"].default.dependency is series_api.require_admin_session
 
 
 def test_panchangam_preview_writes_zero_and_source_driven_series_generates_idempotently() -> None:

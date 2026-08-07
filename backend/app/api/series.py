@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.auth.dependencies import current_session, require_admin_session, require_csrf
+from app.auth.dependencies import require_admin_session, require_csrf
 from app.auth.models import AuthenticatedSession
 from app.models.enums import RecurrenceMode
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
@@ -62,7 +62,7 @@ def import_panchangam(payload: PanchangamImportInput, idempotency_key: UUID = He
 
 
 @router.get("/event-series", response_model=list[dict[str, object]])
-def list_series(session: AuthenticatedSession = Depends(current_session), service=Depends(get_series_service)):
+def list_series(session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
     if isinstance(service, UnavailableSeriesService): raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE")
     return [row for row in service.repository.list_rows("EventSeries") if not row.get("DeletedAt")]
 
@@ -86,7 +86,7 @@ def generate_series(series_id: UUID, idempotency_key: UUID = Header(alias="Idemp
 
 
 @router.get("/event-series/{series_id}/health")
-def series_health(series_id: UUID, session: AuthenticatedSession = Depends(current_session), service=Depends(get_series_service)):
+def series_health(series_id: UUID, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
     if isinstance(service, UnavailableSeriesService): raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE")
     row = service.repository.get_row("EventSeries", series_id)
     if row is None or row.get("DeletedAt"): raise HTTPException(status_code=404, detail="NOT_FOUND")
