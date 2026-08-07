@@ -113,6 +113,8 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Operational risks")).toBeInTheDocument();
     const risks = await screen.findAllByText((_, element) => element?.tagName === "SPAN" && element.textContent?.includes("Fictional travel buffer requires review.") && element.textContent.includes("Review the assignment schedule.") || false);
     expect(risks[0]).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Acknowledge"));
+    expect(await screen.findByText("WARNING · TIME_BUFFER · ACKNOWLEDGED")).toBeInTheDocument();
     expect(await screen.findByText("Intake review queue")).toBeInTheDocument();
     fireEvent.click(await screen.findByText("Fictional Intake Family"));
     expect(await screen.findByText("Quarantined intake · cached")).toBeInTheDocument();

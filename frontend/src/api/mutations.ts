@@ -13,6 +13,7 @@ const routeByEntity: Partial<Record<SyncEntity, string>> = {
   assignments: "/assignments",
   tasks: "/tasks",
   intakeRequests: "/intake-requests",
+  detectedConflicts: "/conflicts",
 };
 
 const responseIdByEntity: Partial<Record<SyncEntity, string>> = {
@@ -24,6 +25,7 @@ const responseIdByEntity: Partial<Record<SyncEntity, string>> = {
   assignments: "assignment_id",
   tasks: "task_id",
   intakeRequests: "intake_request_id",
+  detectedConflicts: "conflict_id",
 };
 
 /**

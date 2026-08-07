@@ -5,7 +5,7 @@ import type { SyncTransport } from "../sync/types";
 
 const eventId = "00000000-0000-4000-8000-000000000001";
 
-function syncTransport(entityType: "events" | "intakeRequests" = "events"): SyncTransport {
+function syncTransport(entityType: "events" | "intakeRequests" | "detectedConflicts" = "events"): SyncTransport {
   return {
     fetchBootstrap: vi.fn(),
     fetchDelta: vi.fn(async () => ({
@@ -60,5 +60,13 @@ describe("HttpMutationTransport", () => {
     const result = await new HttpMutationTransport("https://api.example.test", syncTransport("intakeRequests"), async () => 2, fetcher).send(request);
     expect(result.change.entityId).toBe(eventId);
     expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/intake-requests/${eventId}/review`, expect.objectContaining({ method: "POST", body: JSON.stringify(request.payload) }));
+  });
+
+  it("sends an operational-risk status update to the conflicts endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ conflict_id: eventId, version: 2 }), { status: 200 }));
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "conflict-status", entityType: "detectedConflicts", entityId: eventId, operation: "UPDATE", baseVersion: 1, payload: { conflictStatus: "ACKNOWLEDGED" }, idempotencyKey: "conflict-status" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("detectedConflicts"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/conflicts/${eventId}`, expect.objectContaining({ method: "PATCH", body: JSON.stringify(request.payload), headers: expect.objectContaining({ "If-Match-Version": "1" }) }));
   });
 });

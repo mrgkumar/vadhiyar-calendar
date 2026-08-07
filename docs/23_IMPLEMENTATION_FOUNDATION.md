@@ -564,4 +564,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   receive only warnings attached to their assigned events.
 - More exposes severity, business conflict type, reason, and suggested action
   as operational risks. These records are separate from HTTP `409`
-  `VERSION_CONFLICT` handling and are read-only in this slice.
+  `VERSION_CONFLICT` handling.
+
+## Operational-risk status review slice
+
+- Admins can queue `ACKNOWLEDGED`, `RESOLVED`, or `DISMISSED` status changes
+  with the cached conflict version through `PATCH /conflicts/{id}`.
+- The UI updates only the local risk projection optimistically; the backend
+  remains authoritative and the next bootstrap/delta replaces the record.
+- These actions never represent an operational warning as a
+  `VERSION_CONFLICT`.

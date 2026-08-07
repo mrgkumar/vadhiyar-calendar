@@ -18,6 +18,8 @@ export const SYNC_OPERATIONS = contractEnums.syncOperations;
 export const CALENDAR_SYNC_STATUSES = contractEnums.calendarSyncStatuses;
 export const OUTREACH_CHANNELS = contractEnums.outreachChannels;
 export type OutreachChannel = (typeof OUTREACH_CHANNELS)[number];
+export const OPERATIONAL_CONFLICT_STATUSES = contractEnums.operationalConflictStatuses;
+export type OperationalConflictStatus = (typeof OPERATIONAL_CONFLICT_STATUSES)[number];
 
 export interface EventSummary {
   id: string; time: string; title: string; client: string; location: string;
