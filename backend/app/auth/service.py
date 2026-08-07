@@ -29,9 +29,30 @@ class AuthService:
         if not token:
             raise AuthenticationError("AUTH_REQUIRED")
         try:
-            return self.sessions.read(token)
+            session = self.sessions.read(token)
         except SessionError as error:
             raise AuthenticationError("AUTH_REQUIRED") from error
+        try:
+            current = self.users.find_active_by_subject(session.claims.google_subject)
+        except Exception as error:
+            # A failed authorization lookup must never fall back to the
+            # user embedded in the session.
+            self.sessions.revoke(session.claims.session_id)
+            raise AuthenticationError("AUTH_REQUIRED") from error
+        if current is None or not self._authorization_matches(session, current):
+            self.sessions.revoke(session.claims.session_id)
+            raise AuthenticationError("AUTH_REQUIRED")
+        return self.sessions.refresh_user(session.claims.session_id, current)
+
+    @staticmethod
+    def _authorization_matches(session: AuthenticatedSession, current: ApplicationUser) -> bool:
+        return (
+            current.active
+            and current.user_id == session.claims.user_id
+            and current.role is session.claims.role
+            and current.colleague_id == session.user.colleague_id
+            and current.authorization_version == session.user.authorization_version
+        )
 
     def logout(self, session: AuthenticatedSession, csrf_token: str | None) -> None:
         try:

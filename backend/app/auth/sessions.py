@@ -57,6 +57,14 @@ class SessionManager:
     def revoke(self, session_id: str) -> None:
         self._sessions.pop(session_id, None)
 
+    def refresh_user(self, session_id: str, user: ApplicationUser) -> AuthenticatedSession:
+        session = self._sessions.get(session_id)
+        if session is None:
+            raise SessionError("revoked session")
+        refreshed = AuthenticatedSession(claims=session.claims, user=user)
+        self._sessions[session_id] = refreshed
+        return refreshed
+
     def verify_csrf(self, session: AuthenticatedSession, supplied: str | None) -> None:
         if not supplied or not hmac.compare_digest(supplied, session.claims.csrf_token):
             raise SessionError("invalid CSRF token")

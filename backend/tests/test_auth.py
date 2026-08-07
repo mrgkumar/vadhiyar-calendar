@@ -54,6 +54,22 @@ def test_forged_or_revoked_session_and_bad_csrf_are_rejected() -> None:
         service.authenticate(token)
 
 
+def test_existing_session_is_revoked_when_authorization_directory_changes() -> None:
+    identity = VerifiedGoogleIdentity(subject="google-sub", email="admin@example.test", display_name="Admin")
+    user = ApplicationUser(user_id=uuid4(), google_subject=identity.subject, email=identity.email,
+                           display_name=identity.display_name, role=Role.ADMIN, authorization_version=1)
+    directory = InMemoryUserDirectory([user])
+    service = AuthService(FakeVerifier(identity), directory, SessionManager("a-development-secret-long-enough"))
+    token, session = service.exchange("valid-credential")
+    directory.users[identity.subject] = user.model_copy(update={"role": Role.ASSISTANT, "authorization_version": 2})
+
+    with pytest.raises(AuthenticationError, match="AUTH_REQUIRED"):
+        service.authenticate(token)
+    with pytest.raises(AuthenticationError, match="AUTH_REQUIRED"):
+        service.authenticate(token)
+    assert session.claims.session_id not in service.sessions._sessions
+
+
 def test_expired_session_is_rejected() -> None:
     manager = SessionManager("a-development-secret-long-enough", lifetime=timedelta(seconds=-1))
     identity = VerifiedGoogleIdentity(subject="subject", email="user@example.test", display_name="User")

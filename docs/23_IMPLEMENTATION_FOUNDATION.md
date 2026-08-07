@@ -52,6 +52,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   directory interface.
 - Sessions use signed Secure/HttpOnly cookies, revocable server-side session
   records, bounded lifetime, and a separate CSRF token.
+- Each authenticated request revalidates the user’s active authorization,
+  role, colleague assignment, and authorization version against the directory;
+  drift or lookup failure revokes the session instead of trusting stale claims.
 - ADMIN and ASSISTANT projections are tested separately; assistant payloads
   exclude internal notes, unrelated clients/events, and intake payloads.
 
