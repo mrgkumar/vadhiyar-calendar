@@ -139,6 +139,24 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   no credentialed request is represented as proven;
 - the adapter is backend-only and is not imported by frontend code.
 
+## Credentialed Sheets composition
+
+- `build_sheets_service()` uses Cloud Run/Application Default Credentials with
+  the Sheets scope only; it does not accept browser tokens or add Drive scope;
+- Google SDKs are optional (`pip install -e 'backend[google]'`) and are lazily
+  imported so local foundation tests remain credential-free;
+- live smoke setup is: enable Sheets API, grant the Cloud Run service identity
+  editor access to a dedicated test workbook, set
+  `SMOKE_TEST_SPREADSHEET_ID`, then run:
+
+```bash
+pip install -e 'backend[google]'
+python scripts/smoke_google_sheets.py --live
+```
+
+- until those steps exist, `python scripts/smoke_google_sheets.py` reports
+  `NOT YET VERIFIED` and performs no write.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;
