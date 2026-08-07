@@ -25,6 +25,37 @@ def test_intake_preview_is_zero_write_and_apply_quarantines_records() -> None:
     assert repo.list_rows("IntakeRequests")[0]["IntakeStatus"] == IntakeStatus.NEW.value
 
 
+def test_new_import_request_deduplicates_existing_and_in_batch_responses() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = IntakeService(repo)
+    source = [{"sourceResponseId": "same", "requestType": "NEW_CLIENT", "clientName": "Fictional Family"},
+              {"sourceResponseId": "same", "requestType": "NEW_CLIENT", "clientName": "Fictional Family"}]
+    preview = service.import_records(owner, "fictional-form", source, apply=False, request_id=uuid4())
+    assert preview.accepted == 1 and preview.written == 0
+    assert any("duplicate source response in this import" in warning for warning in preview.warnings)
+    first = service.import_records(owner, "fictional-form", source[:1], apply=True, request_id=uuid4())
+    second = service.import_records(owner, "fictional-form", source[:1], apply=True, request_id=uuid4())
+    assert first.written == 1 and second.written == 0
+    assert len(repo.list_rows("IntakeRequests")) == 1
+
+
+def test_intake_review_enforces_state_transitions() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = IntakeService(repo)
+    service.import_records(owner, "fictional-form", [{"sourceResponseId": "transition", "requestType": "NEW_CLIENT"}], apply=True, request_id=uuid4())
+    intake_id = UUID(repo.list_rows("IntakeRequests")[0]["IntakeRequestID"])
+    try:
+        service.review(owner, intake_id, "PROMOTE", {}, expected_version=1, request_id=uuid4())
+    except ValueError as error:
+        assert "IN_REVIEW" in str(error)
+    else:
+        raise AssertionError("promotion from NEW must be rejected")
+    reviewed = service.review(owner, intake_id, "REVIEW", {}, expected_version=1, request_id=uuid4())
+    assert reviewed.status is IntakeStatus.IN_REVIEW
+    rejected = service.review(owner, intake_id, "REJECT", {}, expected_version=2, request_id=uuid4())
+    assert rejected.status is IntakeStatus.REJECTED
+
+
 def test_admin_can_review_reject_and_promote_intake_idempotently() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = IntakeService(repo)

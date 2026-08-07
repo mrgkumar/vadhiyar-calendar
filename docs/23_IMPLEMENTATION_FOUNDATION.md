@@ -757,3 +757,15 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   authoritative IDs and authorization versions still come from the server.
 - The frontend role-switch regression test verifies the panel disappears for
   assistants, matching the fail-closed sync projection.
+
+## Intake review and promotion hardening
+
+- Protected import preview remains zero-write and now reports duplicate source
+  responses both within a batch and against previously quarantined requests.
+- A new request with the same source response is skipped with a warning rather
+  than producing a repository collision; retries using the same idempotency
+  key replay the original accepted result.
+- Review state transitions are enforced: `NEW` can enter `IN_REVIEW` or be
+  rejected, and only `IN_REVIEW` can be promoted or rejected.
+- Regression tests cover duplicate warnings, transition rejection, explicit
+  promotion, audit/idempotency, and quarantine-before-promotion behavior.

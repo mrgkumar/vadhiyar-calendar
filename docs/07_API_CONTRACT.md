@@ -101,7 +101,7 @@ remain preserved.
 
 ## Forms intake
 
-Raw Form responses never directly create authoritative entities. Promotion is admin-only, validated, duplicate-aware, idempotent, audited and synchronization-aware.
+Raw Form responses never directly create authoritative entities. Promotion is admin-only, validated, duplicate-aware, idempotent, audited and synchronization-aware. Import preview performs zero authoritative writes; repeated source-response IDs are reported as warnings and skipped. Review transitions are `NEW → IN_REVIEW → PROMOTED` or `NEW/IN_REVIEW → REJECTED`; promotion requires `IN_REVIEW`.
 
 ## Retry
 

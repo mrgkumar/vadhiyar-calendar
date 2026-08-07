@@ -42,7 +42,7 @@ Test Amavasya, Nakshatra, exact masa+paksha+tithi, idempotent retry, horizon/sou
 
 ## Forms intake
 
-Test Import creates IntakeRequest only, source-response dedupe, untrusted payload, explicit promotion, duplicate warning, audit/idempotency.
+Test Import creates IntakeRequest only, source-response dedupe, untrusted payload, explicit state-checked promotion, duplicate warning, audit/idempotency.
 
 ## Migration
 

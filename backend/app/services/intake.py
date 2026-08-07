@@ -55,9 +55,20 @@ class IntakeService:
                        request_id: UUID, now: datetime | None = None) -> IntakeImportResult:
         warnings: list[str] = []
         normalized: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
         for index, source in enumerate(records):
             try:
-                normalized.append(self._normalize(source, source_id, index))
+                row = self._normalize(source, source_id, index)
+                if row["IntakeRequestID"] in seen_ids:
+                    warnings.append(f"record {index}: duplicate source response in this import was skipped")
+                    continue
+                seen_ids.add(row["IntakeRequestID"])
+                child_request_id = uuid5(NAMESPACE_URL, f"{request_id}/{row['IntakeRequestID']}")
+                existing = self.repository.get_row("IntakeRequests", UUID(row["IntakeRequestID"]))
+                if existing and not existing.get("DeletedAt") and self.repository.get_processed(child_request_id) is None:
+                    warnings.append(f"record {index}: source response already exists and was skipped")
+                    continue
+                normalized.append(row)
             except IntakeValidationError as error:
                 warnings.append(f"record {index}: {error}")
         if not apply:
@@ -82,11 +93,18 @@ class IntakeService:
                                       status=IntakeStatus(str(prior.record.get("IntakeStatus"))),
                                       promoted_entity_refs=prior.record.get("PromotedEntityRefsJSON") or [], replayed=True)
         action = action.upper()
+        current_status = IntakeStatus(str(row.get("IntakeStatus", IntakeStatus.NEW.value)))
         if action == "REVIEW":
+            if current_status is not IntakeStatus.NEW:
+                raise IntakeValidationError("only NEW intake requests can be marked in review")
             status_value, refs = IntakeStatus.IN_REVIEW, []
         elif action == "REJECT":
+            if current_status not in {IntakeStatus.NEW, IntakeStatus.IN_REVIEW}:
+                raise IntakeValidationError("only NEW or IN_REVIEW intake requests can be rejected")
             status_value, refs = IntakeStatus.REJECTED, []
         elif action == "PROMOTE":
+            if current_status is not IntakeStatus.IN_REVIEW:
+                raise IntakeValidationError("only IN_REVIEW intake requests can be promoted")
             refs = self._promote(user, row, mapped_fields, request_id=request_id, now=now)
             status_value = IntakeStatus.PROMOTED
         else:
