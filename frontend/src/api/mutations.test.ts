@@ -5,14 +5,14 @@ import type { SyncTransport } from "../sync/types";
 
 const eventId = "00000000-0000-4000-8000-000000000001";
 
-function syncTransport(): SyncTransport {
+function syncTransport(entityType: "events" | "intakeRequests" = "events"): SyncTransport {
   return {
     fetchBootstrap: vi.fn(),
     fetchDelta: vi.fn(async () => ({
       cursor: 3,
       datasetGeneration: "fixture-1",
       hasMore: false,
-      changes: [{ operation: "UPSERT" as const, entityType: "events" as const, entityId: eventId, recordVersion: 2, detailVersion: 2, payload: { id: eventId } }],
+      changes: [{ operation: "UPSERT" as const, entityType, entityId: eventId, recordVersion: 2, detailVersion: 2, payload: { id: eventId } }],
     })),
   };
 }
@@ -51,5 +51,14 @@ describe("HttpMutationTransport", () => {
     const request: MutationRequest & { idempotencyKey: string } = { requestId: "request", entityType: "events", entityId: eventId, operation: "DELETE", baseVersion: 2, payload: {}, idempotencyKey: "request" };
     await expect(new HttpMutationTransport("https://api.example.test", syncTransport(), async () => 2, fetcher).send(request)).rejects.toMatchObject({ code: "CSRF_TOKEN_MISSING", status: 403 });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("uses the protected intake review endpoint for an outbox update", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ intake_request_id: eventId, version: 2 }), { status: 200 }));
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "intake-review", entityType: "intakeRequests", entityId: eventId, operation: "UPDATE", baseVersion: 1, payload: { action: "REVIEW", mappedFields: {} }, idempotencyKey: "intake-review" };
+    const result = await new HttpMutationTransport("https://api.example.test", syncTransport("intakeRequests"), async () => 2, fetcher).send(request);
+    expect(result.change.entityId).toBe(eventId);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/intake-requests/${eventId}/review`, expect.objectContaining({ method: "POST", body: JSON.stringify(request.payload) }));
   });
 });

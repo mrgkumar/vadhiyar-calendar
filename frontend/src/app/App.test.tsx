@@ -114,6 +114,8 @@ describe("cache-first role views", () => {
     fireEvent.click(await screen.findByText("Fictional Intake Family"));
     expect(await screen.findByText("Quarantined intake · cached")).toBeInTheDocument();
     expect(screen.getByText(/does not create a client or event/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Mark in review"));
+    expect(await screen.findByText("Saved locally and queued for review.")).toBeInTheDocument();
   });
 
   it("queues an admin client edit optimistically and reports it as pending", async () => {
@@ -126,6 +128,6 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Fictional Updated Family")).toBeInTheDocument();
     expect(await screen.findByText("Saved locally and queued for server synchronization.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("More"));
-    expect(await screen.findByText("2 changes waiting to sync.")).toBeInTheDocument();
+    expect(await screen.findByText("3 changes waiting to sync.")).toBeInTheDocument();
   });
 });
