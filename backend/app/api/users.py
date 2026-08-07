@@ -13,6 +13,7 @@ from app.services.users import (
     UnavailableUserAccessService, UserAccessConflict, UserAccessCreate, UserAccessMutationResult,
     UserAccessNotFoundError, UserAccessService, UserAccessServiceUnavailable,
 )
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -45,7 +46,8 @@ class UserAccessPatch(BaseModel):
 
 
 def get_user_access_service() -> UserAccessService | UnavailableUserAccessService:
-    return UnavailableUserAccessService()
+    repo = get_runtime_repository()
+    return UserAccessService(repo) if repo else UnavailableUserAccessService()
 
 
 @router.get("", response_model=list[dict[str, object]])

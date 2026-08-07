@@ -382,3 +382,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - `GoogleSheetsTransactionalRepository` preflights mutations through the same transactional in-memory model used by local tests, then emits one Google Sheets `batchUpdate` containing changed entity rows and audit/sync/idempotency evidence.
 - Existing worksheet coordinates remain behind the adapter; rows are written in authoritative schema order and optimistic versions are checked before the network mutation is sent.
 - The adapter is credential-free to import and tested with an injected fake Google service. It is not reported as live-proven until service identity/workbook setup exists.
+
+## Local service composition
+
+- API service dependencies share one credential-free transactional repository when `VADHIYAR_RUNTIME_MODE=local` (or `test`), allowing local domain routes to use the same state and evidence stores.
+- The default runtime mode is unavailable/fail-closed; production does not silently fall back to the in-memory store. Authentication remains fail-closed until a real identity verifier and user directory are composed.

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import os
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.auth.dependencies import current_session
 from app.auth.models import AuthenticatedSession
 from app.services.sync import AuthorizedSyncService, BootstrapDataset, DeltaPage, SyncIntegrationUnavailable, UnavailableSyncService
+from app.runtime import get_runtime_repository
 
 router = APIRouter(tags=["sync"])
 
@@ -12,7 +14,8 @@ router = APIRouter(tags=["sync"])
 def get_sync_service() -> AuthorizedSyncService | UnavailableSyncService:
     # Deliberately fail closed. Production wiring must provide a Google Sheets
     # repository through dependency injection; this is not a memory-backed app store.
-    return UnavailableSyncService()
+    repo = get_runtime_repository()
+    return AuthorizedSyncService(repo, environment=os.getenv("ENVIRONMENT", "local"), dataset_generation="local-fixture-1") if repo else UnavailableSyncService()
 
 
 @router.get("/bootstrap", response_model=BootstrapDataset)

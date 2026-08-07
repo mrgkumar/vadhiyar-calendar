@@ -7,12 +7,15 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from app.auth.dependencies import require_admin_session, require_csrf
 from app.auth.models import AuthenticatedSession
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
-from app.services.calendar_queue import CalendarQueueNotFoundError, CalendarQueueServiceUnavailable, UnavailableCalendarQueueService
+from app.services.calendar_queue import CalendarQueueNotFoundError, CalendarQueueService, CalendarQueueServiceUnavailable, UnavailableCalendarQueueService
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/calendar/queue", tags=["calendar"])
 
 
-def get_calendar_queue_service(): return UnavailableCalendarQueueService()
+def get_calendar_queue_service():
+    repo = get_runtime_repository()
+    return CalendarQueueService(repo) if repo else UnavailableCalendarQueueService()
 
 
 @router.get("", response_model=list[dict[str, object]])

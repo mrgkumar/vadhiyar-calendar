@@ -10,6 +10,7 @@ from app.auth.models import AuthenticatedSession
 from app.models.enums import OperationalConflictStatus
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
 from app.services.conflicts import ConflictMutationResult, ConflictNotFoundError, ConflictService, ConflictServiceUnavailable, UnavailableConflictService
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/conflicts", tags=["conflicts"])
 
@@ -20,7 +21,8 @@ class ConflictPatch(BaseModel):
 
 
 def get_conflict_service() -> ConflictService | UnavailableConflictService:
-    return UnavailableConflictService()
+    repo = get_runtime_repository()
+    return ConflictService(repo) if repo else UnavailableConflictService()
 
 
 @router.get("", response_model=list[dict[str, object]])

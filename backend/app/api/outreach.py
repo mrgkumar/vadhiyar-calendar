@@ -10,12 +10,14 @@ from app.models.enums import OutreachChannel
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
 from app.services.outreach import (OutreachLaunch, OutreachNotFoundError, OutreachPermissionError, OutreachResult,
                                    OutreachService, OutreachServiceUnavailable, UnavailableOutreachService)
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/outreach", tags=["outreach"])
 
 
 def get_outreach_service() -> OutreachService | UnavailableOutreachService:
-    return UnavailableOutreachService()
+    repo = get_runtime_repository()
+    return OutreachService(repo) if repo else UnavailableOutreachService()
 
 
 @router.post("", response_model=OutreachResult, status_code=status.HTTP_201_CREATED)

@@ -12,6 +12,7 @@ from app.models.enums import TaskRelatedEntityType, TaskStatus
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
 from app.services.tasks import (TaskCreate, TaskMutationResult, TaskNotFoundError, TaskService,
                                 TaskServiceUnavailable, TaskTargetError, UnavailableTaskService)
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
@@ -59,7 +60,8 @@ class TaskPatch(BaseModel):
 
 
 def get_task_service() -> TaskService | UnavailableTaskService:
-    return UnavailableTaskService()
+    repo = get_runtime_repository()
+    return TaskService(repo) if repo else UnavailableTaskService()
 
 
 @router.get("", response_model=list[dict[str, object]])

@@ -13,6 +13,7 @@ from app.services.event_types import (
     EventTypeCreate, EventTypeMutationResult, EventTypeNotFoundError, EventTypeService,
     EventTypeServiceUnavailable, UnavailableEventTypeService,
 )
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/event-types", tags=["event-types"])
 
@@ -47,7 +48,8 @@ class EventTypePatch(BaseModel):
 
 
 def get_event_type_service() -> EventTypeService | UnavailableEventTypeService:
-    return UnavailableEventTypeService()
+    repo = get_runtime_repository()
+    return EventTypeService(repo) if repo else UnavailableEventTypeService()
 
 
 @router.get("", response_model=list[dict[str, object]])

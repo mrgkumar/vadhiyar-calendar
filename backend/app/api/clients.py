@@ -22,6 +22,7 @@ from app.services.important_dates import (
     ImportantDateCreate, ImportantDateResult, ImportantDateService,
     ImportantDateServiceUnavailable, UnavailableImportantDateService,
 )
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 
@@ -112,23 +113,28 @@ class ClientCreatedResponse(BaseModel):
 
 
 def get_client_creation_service() -> ClientCreationService | UnavailableClientCreationService:
-    return UnavailableClientCreationService()
+    repo = get_runtime_repository()
+    return ClientCreationService(repo) if repo else UnavailableClientCreationService()
 
 
 def get_client_read_service() -> ClientReadService | UnavailableClientReadService:
-    return UnavailableClientReadService()
+    repo = get_runtime_repository()
+    return ClientReadService(repo) if repo else UnavailableClientReadService()
 
 
 def get_client_mutation_service() -> ClientMutationService | UnavailableClientMutationService:
-    return UnavailableClientMutationService()
+    repo = get_runtime_repository()
+    return ClientMutationService(repo) if repo else UnavailableClientMutationService()
 
 
 def get_client_contact_service() -> ClientContactService | UnavailableClientContactService:
-    return UnavailableClientContactService()
+    repo = get_runtime_repository()
+    return ClientContactService(repo) if repo else UnavailableClientContactService()
 
 
 def get_important_date_service() -> ImportantDateService | UnavailableImportantDateService:
-    return UnavailableImportantDateService()
+    repo = get_runtime_repository()
+    return ImportantDateService(repo) if repo else UnavailableImportantDateService()
 
 
 @router.get("", response_model=list[dict[str, object]])

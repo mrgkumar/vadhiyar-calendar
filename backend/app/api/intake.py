@@ -10,6 +10,7 @@ from app.auth.models import AuthenticatedSession
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
 from app.services.intake import (IntakeImportResult, IntakeNotFoundError, IntakeReviewResult, IntakeService,
                                  IntakeServiceUnavailable, IntakeValidationError, UnavailableIntakeService)
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/intake-requests", tags=["intake"])
 
@@ -28,7 +29,8 @@ class IntakeReviewInput(BaseModel):
 
 
 def get_intake_service() -> IntakeService | UnavailableIntakeService:
-    return UnavailableIntakeService()
+    repo = get_runtime_repository()
+    return IntakeService(repo) if repo else UnavailableIntakeService()
 
 
 @router.get("", response_model=list[dict[str, object]])

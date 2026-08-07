@@ -13,6 +13,7 @@ from app.repositories.transactional import IdempotencyConflict, RepositoryVersio
 from app.services.events import EventNotFoundError
 from app.services.series import (EventSeriesCreate, PanchangamImportResult, SeriesGenerationResult, SeriesMutationResult,
                                  SeriesNotFoundError, SeriesService, SeriesServiceUnavailable, UnavailableSeriesService)
+from app.runtime import get_runtime_repository
 
 router = APIRouter(tags=["recurrence"])
 
@@ -42,7 +43,8 @@ class EventSeriesInput(BaseModel):
 
 
 def get_series_service() -> SeriesService | UnavailableSeriesService:
-    return UnavailableSeriesService()
+    repo = get_runtime_repository()
+    return SeriesService(repo) if repo else UnavailableSeriesService()
 
 
 @router.get("/panchangam/dates", response_model=list[dict[str, object]])

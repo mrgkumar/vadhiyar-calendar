@@ -15,6 +15,7 @@ from app.services.colleagues import (
     ColleagueMutationService, ColleagueNotFoundError, ColleagueReadService,
     ColleagueServiceUnavailable, UnavailableColleagueContactService, UnavailableColleagueService,
 )
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/colleagues", tags=["colleagues"])
 
@@ -49,11 +50,13 @@ class ColleaguePatch(BaseModel):
 
 
 def get_colleague_service() -> ColleagueReadService | ColleagueMutationService | UnavailableColleagueService:
-    return UnavailableColleagueService()
+    repo = get_runtime_repository()
+    return ColleagueReadService(repo) if repo else UnavailableColleagueService()
 
 
 def get_colleague_contact_service() -> ColleagueContactService | UnavailableColleagueContactService:
-    return UnavailableColleagueContactService()
+    repo = get_runtime_repository()
+    return ColleagueContactService(repo) if repo else UnavailableColleagueContactService()
 
 
 @router.get("", response_model=list[dict[str, object]])

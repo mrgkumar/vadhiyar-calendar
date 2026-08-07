@@ -12,6 +12,7 @@ from app.repositories.transactional import IdempotencyConflict, RepositoryVersio
 from app.services.assignments import (AssignmentCreate, AssignmentDuplicateError, AssignmentMutationResult,
                                       AssignmentNotFoundError, AssignmentService, AssignmentServiceUnavailable,
                                       UnavailableAssignmentService)
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/assignments", tags=["assignments"])
 
@@ -40,7 +41,8 @@ class AssignmentPatch(BaseModel):
 
 
 def get_assignment_service() -> AssignmentService | UnavailableAssignmentService:
-    return UnavailableAssignmentService()
+    repo = get_runtime_repository()
+    return AssignmentService(repo) if repo else UnavailableAssignmentService()
 
 
 @router.get("", response_model=list[dict[str, object]])
