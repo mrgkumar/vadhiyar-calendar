@@ -89,10 +89,52 @@ def verify(payload: dict[str, Any]) -> list[str]:
                 if value and id_column != "ChangeSeq" and not re.fullmatch(r"[0-9a-fA-F-]{8,}", str(value)):
                     errors.append(f"{name} row {index}: malformed {id_column}")
 
-    for table_name, key_columns in {"Events": ["EventSeriesID", "OccurrenceKey"], "EventAssignments": ["EventID", "ColleagueID"], "IntakeRequests": ["SourceID", "SourceResponseID"], "PanchangamDates": ["GregorianDate", "Timezone", "SourceVersion"]}.items():
+    for table_name, key_columns in {
+        "Events": ["EventSeriesID", "OccurrenceKey"],
+        "EventAssignments": ["EventID", "ColleagueID"],
+        "IntakeRequests": ["SourceID", "SourceResponseID"],
+        "PanchangamDates": ["GregorianDate", "Timezone", "SourceVersion"],
+        "CalendarSyncQueue": ["EventID"],
+    }.items():
         active_rows = [row for row in actual.get(table_name, {}).get("rows", []) if not row.get("DeletedAt")]
         for key, count in Counter(tuple(row.get(column) for column in key_columns) for row in active_rows if all(row.get(column) for column in key_columns)).items():
             if count > 1: errors.append(f"active uniqueness violation: {table_name} {key}")
+
+    def report_duplicate_values(table_name: str, column: str, *, label: str | None = None) -> None:
+        active_rows = [row for row in actual.get(table_name, {}).get("rows", []) if not row.get("DeletedAt")]
+        values = [row.get(column) for row in active_rows if row.get(column) not in (None, "")]
+        for value, count in Counter(values).items():
+            if count > 1:
+                errors.append(f"active uniqueness violation: {table_name}.{label or column}={value}")
+
+    # These are authorization and idempotency keys, not ordinary foreign keys.
+    report_duplicate_values("Users", "GoogleSubject")
+    report_duplicate_values("ProcessedRequests", "RequestID")
+    report_duplicate_values("SyncChanges", "ChangeSeq")
+    report_duplicate_values("SystemState", "Key")
+    report_duplicate_values("OutreachLog", "RequestID")
+
+    def report_scoped_duplicates(table_name: str, scope_column: str, value_column: str, *, label: str) -> None:
+        active_rows = [row for row in actual.get(table_name, {}).get("rows", []) if not row.get("DeletedAt")]
+        keys = [(row.get(scope_column), row.get(value_column)) for row in active_rows
+                if row.get(scope_column) not in (None, "") and row.get(value_column) not in (None, "")]
+        for key, count in Counter(keys).items():
+            if count > 1:
+                errors.append(f"active uniqueness violation: {table_name}.{label}={key}")
+
+    report_scoped_duplicates("ClientContacts", "ClientID", "NormalizedValue", label="ClientID+NormalizedValue")
+    report_scoped_duplicates("ColleagueContacts", "ColleagueID", "NormalizedValue", label="ColleagueID+NormalizedValue")
+
+    def report_multiple_primary(table_name: str, owner_column: str) -> None:
+        active_rows = [row for row in actual.get(table_name, {}).get("rows", []) if not row.get("DeletedAt")]
+        primary_counts = Counter(row.get(owner_column) for row in active_rows
+                                 if row.get(owner_column) not in (None, "") and row.get("IsPrimary") in (True, "TRUE", "true", 1, "1"))
+        for owner, count in primary_counts.items():
+            if count > 1:
+                errors.append(f"active uniqueness violation: {table_name}.{owner_column}={owner} has multiple primary contacts")
+
+    report_multiple_primary("ClientContacts", "ClientID")
+    report_multiple_primary("ColleagueContacts", "ColleagueID")
 
     primary_id_columns = {
         "Users": "UserID", "Clients": "ClientID", "ClientContacts": "ClientContactID",

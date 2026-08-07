@@ -22,6 +22,9 @@ contract closure changes are added.
 - duplicate checks target each worksheet's primary ID rather than foreign-key
   columns, and validation covers configured foreign keys plus polymorphic task
   targets;
+- workbook verification also reports active uniqueness violations for Google
+  subjects, contact phone keys, primary contacts, assignment/queue keys,
+  intake/idempotency keys, sync sequence keys, and system-state keys;
 - FastAPI liveness/readiness surface;
 - frontend route shell;
 - Dexie schema and account/dataset-partitioned database identity;

@@ -353,4 +353,12 @@ Must:
 7. validate conflict fingerprints;
 8. validate Panchangam source coverage and duplicate dates;
 9. detect malformed JSON fields;
-10. emit machine-readable report and non-zero exit on errors.
+10. validate active authorization, contact, queue, intake, idempotency, and
+    system-state uniqueness constraints;
+11. emit machine-readable report and non-zero exit on errors.
+
+The active uniqueness checks include one Google subject per non-deleted user,
+one normalized phone value and one primary contact per client/colleague,
+one active Calendar queue row per event, one source response per intake source,
+and unique request/change-sequence/system-state keys. Tombstoned rows are
+excluded from these checks.
