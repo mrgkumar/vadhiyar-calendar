@@ -775,6 +775,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - It verifies user fields plus both session and CSRF cookies without printing
   the credential. Default execution remains `NOT YET VERIFIED`.
 
+## Deployment seam hardening
+
+- The Cloud Run image now installs `backend[google]`, so the credentialed
+  Google client path is present in the production image.
+- GitHub Pages deployment explicitly configures Pages before uploading the
+  Vite artifact. Both live deployments remain external-setup dependent.
+
 ## Intake review and promotion hardening
 
 - Protected import preview remains zero-write and now reports duplicate source
