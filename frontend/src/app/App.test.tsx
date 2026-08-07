@@ -65,6 +65,16 @@ describe("cache-first role views", () => {
     expect(screen.getByText("Readiness: READY")).toBeInTheDocument();
   });
 
+  it("exposes limited communication launch actions and uses launch wording", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("Today"));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByText("Communication Hub")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("WhatsApp"));
+    expect(await screen.findByText("Last whatsapp outreach launched just now")).toBeInTheDocument();
+    expect(screen.queryByText(/message delivered|call answered|contacted successfully/i)).not.toBeInTheDocument();
+  });
+
   it("keeps assistant ceremony details read-only", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });

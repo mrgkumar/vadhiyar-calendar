@@ -520,3 +520,14 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   only lightweight progress fields (`taskStatus`, `waitingOn`, and `note`),
   using the cached version; assistants are editable only when the task is
   assigned to their authenticated user.
+
+## Communication launch UX slice
+
+- Ceremony detail exposes only the supported communication actions for the
+  cached primary contact: Call, WhatsApp when enabled, Email when available,
+  and Map when a maps URL is present.
+- Configured deployments record WhatsApp/phone/email launches through
+  `POST /api/v1/outreach` with CSRF and idempotency headers. Fixture mode does
+  not pretend to have written an authoritative OutreachLog.
+- UI copy says “outreach launched” and explicitly avoids claims about message
+  delivery, answered calls, or successful contact.

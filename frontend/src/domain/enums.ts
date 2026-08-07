@@ -17,8 +17,10 @@ export const RECURRENCE_MODES = contractEnums.recurrenceModes;
 export const SYNC_OPERATIONS = contractEnums.syncOperations;
 export const CALENDAR_SYNC_STATUSES = contractEnums.calendarSyncStatuses;
 export const OUTREACH_CHANNELS = contractEnums.outreachChannels;
+export type OutreachChannel = (typeof OUTREACH_CHANNELS)[number];
 
 export interface EventSummary {
   id: string; time: string; title: string; client: string; location: string;
+  clientId?: string; mapsUrl?: string;
   lifecycleStatus: LifecycleStatus; clientConfirmationStatus?: (typeof CLIENT_CONFIRMATION_STATUSES)[number]; coverageStatus?: (typeof COVERAGE_STATUSES)[number]; readinessStatus: ReadinessStatus; reason?: string; version: number;
 }
