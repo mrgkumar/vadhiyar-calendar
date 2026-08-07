@@ -29,6 +29,17 @@ python scripts/smoke_google_calendar.py
 
 Required setup: Google OAuth client ID, Cloud Run service, Secret Manager session secret, dedicated service account, test operational workbook, test Calendar, app/api custom subdomains, GitHub Pages repository settings, and GitHub Actions secrets.
 
+## Phase 3 local foundation
+
+- Google identity verification is a fail-closed interface; the default runtime
+  verifier rejects credentials until the real Google verifier is configured.
+- Active application users are resolved by verified Google `sub` through a
+  directory interface.
+- Sessions use signed Secure/HttpOnly cookies, revocable server-side session
+  records, bounded lifetime, and a separate CSRF token.
+- ADMIN and ASSISTANT projections are tested separately; assistant payloads
+  exclude internal notes, unrelated clients/events, and intake payloads.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.
