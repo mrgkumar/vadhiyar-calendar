@@ -4,11 +4,11 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 
-from app.api.clients import ClientCreateBody, create_client, get_client, list_clients
+from app.api.clients import ClientCreateBody, ClientPatchBody, archive_client, create_client, get_client, list_clients, update_client
 from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
 from app.models.enums import Role
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
-from app.services.clients import ClientCreationService, ClientReadService, UnavailableClientCreationService
+from app.services.clients import ClientCreationService, ClientMutationService, ClientReadService, UnavailableClientCreationService
 
 
 def session(role: Role) -> AuthenticatedSession:
@@ -68,3 +68,23 @@ def test_client_read_api_uses_authorized_query_service() -> None:
     service = ClientReadService(Repo())
     assert list_clients(session=session(Role.ADMIN), service=service)[0]["ClientID"] == str(client_id)
     assert get_client(client_id=client_id, session=session(Role.ADMIN), service=service).client["DisplayName"] == "Fictional Client"
+
+
+def test_client_update_and_archive_api_require_admin_mutation_headers() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    created = ClientCreationService(repo).create(valid_input_for_api(), request_id=uuid4())
+    service = ClientMutationService(repo)
+    patch = ClientPatchBody.model_validate({"displayName": "Updated Fictional Client"})
+    updated = update_client(client_id=created.client_id, payload=patch, idempotency_key=uuid4(), expected_version=1,
+                            session=session(Role.ADMIN), _csrf_token="csrf", service=service)
+    assert updated.version == 2
+    archive_client(client_id=created.client_id, idempotency_key=uuid4(), expected_version=2,
+                   session=session(Role.ADMIN), _csrf_token="csrf", service=service)
+    assert repo.get_row("Clients", created.client_id)["RecordState"] == "ARCHIVED"
+
+
+def valid_input_for_api():
+    return ClientCreateBody.model_validate({
+        "client": {"displayName": "Fictional Client", "recordState": "ACTIVE"},
+        "contacts": [{"contactType": "PHONE", "contactValue": "9876543210", "isPrimary": True, "whatsAppEnabled": True}],
+    }).to_domain()

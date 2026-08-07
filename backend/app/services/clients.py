@@ -10,7 +10,7 @@ from app.domain.entities import ClientCreateInput
 from app.auth.models import ApplicationUser
 from app.authorization.policy import project_client
 from app.models.enums import Role
-from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
+from app.repositories.transactional import MutationRequest, RepositoryVersionConflict, TransactionalInMemorySheetsRepository
 
 
 class ClientCreationResult(BaseModel):
@@ -71,6 +71,59 @@ class ClientServiceUnavailable(RuntimeError):
 class UnavailableClientCreationService:
     def create(self, *args, **kwargs) -> ClientCreationResult:
         raise ClientServiceUnavailable("authoritative client repository is not configured")
+
+
+class ClientNotFoundError(KeyError):
+    pass
+
+
+class ClientMutationResult(BaseModel):
+    client_id: UUID
+    version: int
+    replayed: bool = False
+
+
+class ClientMutationService:
+    def __init__(self, repository: TransactionalInMemorySheetsRepository) -> None:
+        self.repository = repository
+
+    def update(self, client_id: UUID, patch: dict[str, Any], *, expected_version: int,
+               request_id: UUID, user_id: UUID | None = None, user_email: str | None = None,
+               now: datetime | None = None) -> ClientMutationResult:
+        existing = self.repository.get_row("Clients", client_id)
+        if existing is None or existing.get("DeletedAt"):
+            raise ClientNotFoundError(client_id)
+        result = self.repository.apply(MutationRequest(
+            request_id=request_id, user_id=user_id, user_email=user_email,
+            action="client.update", entity_type="Clients", entity_id=client_id,
+            operation="UPDATE", record=patch, expected_version=expected_version,
+        ), now=now)
+        return ClientMutationResult(client_id=client_id, version=result.version, replayed=result.replayed)
+
+    def archive(self, client_id: UUID, *, expected_version: int, request_id: UUID,
+                user_id: UUID | None = None, user_email: str | None = None,
+                now: datetime | None = None) -> ClientMutationResult:
+        existing = self.repository.get_row("Clients", client_id)
+        if existing is None or existing.get("DeletedAt"):
+            raise ClientNotFoundError(client_id)
+        result = self.repository.apply(MutationRequest(
+            request_id=request_id, user_id=user_id, user_email=user_email,
+            action="client.archive", entity_type="Clients", entity_id=client_id,
+            operation="DELETE", record={}, expected_version=expected_version,
+        ), now=now)
+        return ClientMutationResult(client_id=client_id, version=result.version, replayed=result.replayed)
+
+
+class ClientMutationServiceUnavailable(RuntimeError):
+    pass
+
+
+class UnavailableClientMutationService:
+    def update(self, *args, **kwargs) -> ClientMutationResult:
+        raise ClientMutationServiceUnavailable("authoritative client repository is not configured")
+
+    def archive(self, *args, **kwargs) -> ClientMutationResult:
+        raise ClientMutationServiceUnavailable("authoritative client repository is not configured")
 
 
 class ClientQueryRepository(Protocol):

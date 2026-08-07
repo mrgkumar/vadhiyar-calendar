@@ -6,7 +6,7 @@ import pytest
 from app.domain.entities import ClientCreateInput
 from app.models.enums import ContactType, RecordState
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
-from app.services.clients import ClientCreationService
+from app.services.clients import ClientCreationService, ClientMutationService
 
 
 def valid_input() -> ClientCreateInput:
@@ -50,3 +50,27 @@ def test_batch_rolls_back_all_rows_if_a_later_mutation_fails() -> None:
         repo.apply_batch([request, duplicate])
     assert repo.list_rows("Clients") == []
     assert repo.list_rows("AuditLog") == []
+
+
+def test_client_update_requires_current_version_and_replays_idempotently() -> None:
+    repo, request_id = TransactionalInMemorySheetsRepository(), uuid4()
+    creation = ClientCreationService(repo).create(valid_input(), request_id=request_id)
+    service = ClientMutationService(repo)
+    update_request = uuid4()
+    updated = service.update(creation.client_id, {"DisplayName": "Updated Fictional Client"}, expected_version=1,
+                             request_id=update_request)
+    assert updated.version == 2
+    replay = service.update(creation.client_id, {"DisplayName": "Updated Fictional Client"}, expected_version=1,
+                            request_id=update_request)
+    assert replay.replayed is True
+    with pytest.raises(ValueError, match="current version"):
+        service.update(creation.client_id, {"DisplayName": "Stale"}, expected_version=1, request_id=uuid4())
+
+
+def test_client_archive_is_a_tombstone_and_is_not_readable() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    creation = ClientCreationService(repo).create(valid_input(), request_id=uuid4())
+    result = ClientMutationService(repo).archive(creation.client_id, expected_version=1, request_id=uuid4())
+    assert result.version == 2
+    archived = repo.get_row("Clients", creation.client_id)
+    assert archived is not None and archived["RecordState"] == "ARCHIVED" and archived["DeletedAt"]

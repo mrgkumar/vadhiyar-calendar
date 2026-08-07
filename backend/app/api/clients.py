@@ -11,9 +11,10 @@ from app.domain.entities import ClientCreateInput
 from app.models.enums import ContactType, RecordState
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict, TransactionalInMemorySheetsRepository
 from app.services.clients import (
-    ClientCreationResult, ClientCreationService, ClientDetail, ClientReadService,
-    ClientReadServiceUnavailable, ClientServiceUnavailable, UnavailableClientCreationService,
-    UnavailableClientReadService,
+    ClientCreationResult, ClientCreationService, ClientDetail, ClientMutationResult,
+    ClientMutationService, ClientMutationServiceUnavailable, ClientNotFoundError,
+    ClientReadService, ClientReadServiceUnavailable, ClientServiceUnavailable,
+    UnavailableClientCreationService, UnavailableClientMutationService, UnavailableClientReadService,
 )
 
 router = APIRouter(prefix="/clients", tags=["clients"])
@@ -53,6 +54,31 @@ class ClientCreateBody(BaseModel):
         return ClientCreateInput.model_validate(data)
 
 
+class ClientPatchBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    display_name: str | None = Field(default=None, alias="displayName")
+    family_name: str | None = Field(default=None, alias="familyName")
+    preferred_language: str | None = Field(default=None, alias="preferredLanguage")
+    preferred_contact_method: str | None = Field(default=None, alias="preferredContactMethod")
+    address_line: str | None = Field(default=None, alias="addressLine")
+    locality: str | None = None
+    city: str | None = None
+    postal_code: str | None = Field(default=None, alias="postalCode")
+    maps_url: str | None = Field(default=None, alias="mapsUrl")
+    general_notes: str | None = Field(default=None, alias="generalNotes")
+    record_state: RecordState | None = Field(default=None, alias="recordState")
+
+    def to_patch(self) -> dict[str, object]:
+        names = {
+            "display_name": "DisplayName", "family_name": "FamilyName", "preferred_language": "PreferredLanguage",
+            "preferred_contact_method": "PreferredContactMethod", "address_line": "AddressLine", "locality": "Locality",
+            "city": "City", "postal_code": "PostalCode", "maps_url": "MapsURL", "general_notes": "GeneralNotes",
+            "record_state": "RecordState",
+        }
+        return {names[key]: (value.value if isinstance(value, RecordState) else value)
+                for key, value in self.model_dump(exclude_unset=True).items()}
+
+
 class ClientCreatedResponse(BaseModel):
     client_id: UUID
     contact_ids: list[UUID]
@@ -66,6 +92,10 @@ def get_client_creation_service() -> ClientCreationService | UnavailableClientCr
 
 def get_client_read_service() -> ClientReadService | UnavailableClientReadService:
     return UnavailableClientReadService()
+
+
+def get_client_mutation_service() -> ClientMutationService | UnavailableClientMutationService:
+    return UnavailableClientMutationService()
 
 
 @router.get("", response_model=list[dict[str, object]])
@@ -92,6 +122,47 @@ def get_client(
     if result is None:
         raise HTTPException(status_code=404, detail="NOT_FOUND")
     return result
+
+
+@router.patch("/{client_id}", response_model=ClientMutationResult)
+def update_client(
+    client_id: UUID,
+    payload: ClientPatchBody,
+    idempotency_key: UUID = Header(alias="Idempotency-Key"),
+    expected_version: int = Header(alias="If-Match-Version", ge=1),
+    session: AuthenticatedSession = Depends(require_admin_session),
+    _csrf_token: str = Depends(require_csrf),
+    service: ClientMutationService | UnavailableClientMutationService = Depends(get_client_mutation_service),
+) -> ClientMutationResult:
+    try:
+        return service.update(client_id, payload.to_patch(), expected_version=expected_version,
+                              request_id=idempotency_key, user_id=session.user.user_id, user_email=session.user.email)
+    except ClientMutationServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
+    except ClientNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error:
+        raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
+
+
+@router.delete("/{client_id}", status_code=status.HTTP_204_NO_CONTENT)
+def archive_client(
+    client_id: UUID,
+    idempotency_key: UUID = Header(alias="Idempotency-Key"),
+    expected_version: int = Header(alias="If-Match-Version", ge=1),
+    session: AuthenticatedSession = Depends(require_admin_session),
+    _csrf_token: str = Depends(require_csrf),
+    service: ClientMutationService | UnavailableClientMutationService = Depends(get_client_mutation_service),
+) -> None:
+    try:
+        service.archive(client_id, expected_version=expected_version, request_id=idempotency_key,
+                        user_id=session.user.user_id, user_email=session.user.email)
+    except ClientMutationServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
+    except ClientNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error:
+        raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
 
 @router.post("", response_model=ClientCreatedResponse, status_code=status.HTTP_201_CREATED)

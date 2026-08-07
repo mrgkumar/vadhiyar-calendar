@@ -201,6 +201,18 @@ python scripts/smoke_google_sheets.py --live
 - unknown or unauthorized detail records return `404` rather than leaking
   existence.
 
+## Client update/archive slice
+
+- PATCH accepts only authoritative client fields and merges against the current
+  row before exact-schema validation;
+- PATCH and archive require `If-Match-Version`, `Idempotency-Key`, CSRF, and an
+  ADMIN session;
+- stale writes return `VERSION_CONFLICT`, while changed idempotency bodies are
+  separate mutation conflicts;
+- DELETE is implemented as an archive tombstone and emits a DELETE delta;
+- retrying an accepted patch or archive replays without duplicating audit or
+  sync evidence.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;
