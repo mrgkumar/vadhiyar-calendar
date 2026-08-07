@@ -387,3 +387,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 - API service dependencies share one credential-free transactional repository when `VADHIYAR_RUNTIME_MODE=local` (or `test`), allowing local domain routes to use the same state and evidence stores.
 - The default runtime mode is unavailable/fail-closed; production does not silently fall back to the in-memory store. Authentication remains fail-closed until a real identity verifier and user directory are composed.
+
+## Legacy migration foundation
+
+- `LegacyMigrationService` and `scripts/migrate_legacy.py` implement a conservative preview/apply/verify seam for JSON exports.
+- Preview performs zero repository writes. Apply requires `--apply`, writes valid client/colleague records through domain services, and quarantines incomplete client rows as reviewable `IntakeRequests`.
+- Missing phone numbers, names, dates, or other required values produce explicit warnings; the migration never fabricates authoritative values.
+- The current utility is credential-free and operates on an injected repository; production Sheets apply remains pending external setup.
