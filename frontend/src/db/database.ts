@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { AssignmentStatus, CalendarQueueOperation, CalendarSyncStatus, EventSummary, OperationalConflictStatus, Role, SeriesHealthStatus, TaskStatus } from "../domain/enums";
 
-export interface ClientRecord { id: string; displayName: string; familyName?: string; locality?: string; city?: string; recordState?: string; version: number; }
+export interface ClientRecord { id: string; displayName: string; familyName?: string; preferredLanguage?: string; preferredContactMethod?: string; addressLine?: string; locality?: string; city?: string; postalCode?: string; mapsUrl?: string; generalNotes?: string; recordState?: string; version: number; }
 export interface ClientContactRecord { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
 export interface ClientImportantDateRecord { id: string; clientId: string; label: string; dateMode: "GREGORIAN"; gregorianMonth: number; gregorianDay: number; linkedEventSeriesId?: string; notes?: string; recordState?: string; version: number; }
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
