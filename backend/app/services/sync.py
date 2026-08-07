@@ -159,9 +159,10 @@ class AuthorizedSyncService:
         if user.role is Role.ADMIN:
             return payload
         if entity_type == "Events":
-            assignment_ids = {self._id(row, "EventID") for row in self.repository.list_rows("EventAssignments")
-                              if self._id(row, "ColleagueID") == str(user.colleague_id)}
-            return project_event(user, payload, assigned_colleague_ids=assignment_ids)
+            assigned_colleague_ids = {self._id(row, "ColleagueID") for row in self.repository.list_rows("EventAssignments")
+                                      if self._id(row, "EventID") == self._id(payload, "EventID")
+                                      and not row.get("DeletedAt")}
+            return project_event(user, payload, assigned_colleague_ids=assigned_colleague_ids)
         if entity_type == "Clients":
             event_ids = {self._id(row, "ClientID") for row in self.repository.list_rows("Events")
                          if self._id(row, "EventID") in {self._id(a, "EventID") for a in self.repository.list_rows("EventAssignments")

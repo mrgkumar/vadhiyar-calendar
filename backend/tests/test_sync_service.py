@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 from app.auth.models import ApplicationUser
-from app.models.enums import Role
+from app.models.enums import Role, SyncOperation
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.sync import AuthorizedSyncService
 
@@ -109,12 +109,27 @@ def test_client_important_dates_follow_authorized_client_projection() -> None:
     repo = TransactionalInMemorySheetsRepository()
     client_id = uuid4(); event_id = uuid4(); date_id = uuid4(); colleague_id = uuid4()
     repo.append_rows("Events", [{"EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": str(client_id), "EventTypeID": None, "Title": "Fictional ceremony", "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata", "Location": None, "LocationPending": True, "MapsURL": None, "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "ReadinessStatus": "READY", "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
-    repo.append_rows("EventAssignments", [{"AssignmentID": str(uuid4()), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "Assistant", "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "", "RespondedAt": "", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
+    assignment_id = uuid4()
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.delta.assignment", entity_type="EventAssignments", entity_id=assignment_id, operation="CREATE", record={"AssignmentID": str(assignment_id), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "Assistant", "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "", "RespondedAt": "", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}))
     repo.append_rows("ClientImportantDates", [{"ClientImportantDateID": str(date_id), "ClientID": str(client_id), "Label": "Fictional anniversary", "DateMode": "GREGORIAN", "GregorianMonth": 8, "GregorianDay": 15, "LinkedEventSeriesID": None, "Notes": "Fictional note", "RecordState": "ACTIVE", "Version": 2, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
     admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
     assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id))
     assert admin.records["ClientImportantDates"][0]["ClientImportantDateID"] == str(date_id)
     assert assistant.records["ClientImportantDates"][0]["ClientID"] == str(client_id)
+
+
+def test_assistant_event_delta_uses_assigned_colleague_not_event_id() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    event_id = uuid4(); colleague_id = uuid4(); other_colleague_id = uuid4()
+    repo.append_rows("EventAssignments", [{"AssignmentID": str(uuid4()), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "Assistant", "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "", "RespondedAt": "", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
+    event = {"EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Fictional delta event", "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata", "Location": None, "LocationPending": True, "MapsURL": None, "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "ReadinessStatus": "READY", "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": "Fictional visible note", "InternalNotes": "Admin only", "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED", "Version": 2, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.delta.event", entity_type="Events", entity_id=event_id, operation="CREATE", record=event))
+    payload = AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, colleague_id), 0)
+    assert any(change.entity_type == "Events" and change.operation is SyncOperation.UPSERT for change in payload.changes)
+    event_change = next(change for change in payload.changes if change.entity_type == "Events")
+    assert event_change.payload is not None
+    assert "InternalNotes" not in event_change.payload
+    assert AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, other_colleague_id), 0).changes[-1].operation is SyncOperation.REVOKE
 
 
 def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:

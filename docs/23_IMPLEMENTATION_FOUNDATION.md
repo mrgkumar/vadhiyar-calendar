@@ -712,3 +712,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The action uses the existing event DELETE endpoint and outbox; the event
   remains visible until the authoritative tombstone/delta is applied.
 - Assistants have no event archive control.
+
+## Delta authorization regression fix
+
+- Assistant event delta authorization now derives assigned colleague IDs from
+  assignments for the changed event, matching bootstrap projection behavior.
+- Regression coverage verifies assigned assistants receive minimized UPSERTs
+  while unrelated assistants receive explicit REVOKEs.
