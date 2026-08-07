@@ -1,0 +1,26 @@
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+from app.auth.models import ApplicationUser
+from app.models.enums import ClientConfirmationStatus, EventLifecycleStatus, Role
+from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.services.calendar_queue import CalendarQueueService
+from app.services.clients import ClientCreationService
+from app.services.events import EventCreate, EventService
+from app.tests_support import client_create_input
+
+
+def admin() -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+
+
+def test_calendar_queue_is_outward_projection_and_retry_is_versioned() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional confirmed ceremony", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status=ClientConfirmationStatus.CONFIRMED, calendar_projection_required=True), request_id=uuid4())
+    service = CalendarQueueService(repo)
+    queued = service.enqueue(owner, event.event_id, request_id=uuid4())
+    assert queued is not None and queued.status.value == "PENDING"
+    retried = service.retry(owner, queued.queue_id, expected_version=1, request_id=uuid4())
+    assert retried.status.value == "RETRY"
+    assert repo.get_row("CalendarSyncQueue", queued.queue_id)["EventID"] == str(event.event_id)

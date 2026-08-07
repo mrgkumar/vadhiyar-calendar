@@ -370,3 +370,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Generation supports the existing Gregorian and source-driven recurrence modes, writes independent Events with `SERIES_GENERATED` provenance, avoids duplicate occurrence keys, and preserves occurrence overrides.
 - Generation retries use deterministic child request IDs. A source-coverage warning is retained when the curated source ends before the requested rolling horizon.
 - The live Google Sheets source import and transactional production adapter remain external setup seams; local tests use the exact in-memory schema.
+
+## Calendar projection queue foundation
+
+- `CalendarQueueService` and `/api/v1/calendar/queue` expose ADMIN queue inspection and optimistic retry scheduling.
+- Queue records are derived outward projection work; Calendar is never read as operational truth and no browser/user Calendar credential is introduced.
+- The existing pure provider adapter remains responsible for actual create/update/delete processing and is not claimed as live integration until dedicated Calendar setup exists.

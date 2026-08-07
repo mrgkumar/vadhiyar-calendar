@@ -1,0 +1,31 @@
+from __future__ import annotations
+
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+
+from app.auth.dependencies import require_admin_session, require_csrf
+from app.auth.models import AuthenticatedSession
+from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
+from app.services.calendar_queue import CalendarQueueNotFoundError, CalendarQueueServiceUnavailable, UnavailableCalendarQueueService
+
+router = APIRouter(prefix="/calendar/queue", tags=["calendar"])
+
+
+def get_calendar_queue_service(): return UnavailableCalendarQueueService()
+
+
+@router.get("", response_model=list[dict[str, object]])
+def list_calendar_queue(session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_calendar_queue_service)):
+    try: return service.list(session.user)
+    except CalendarQueueServiceUnavailable as error: raise HTTPException(status_code=503, detail="CALENDAR_QUEUE_UNAVAILABLE") from error
+
+
+@router.post("/{queue_id}/retry")
+def retry_calendar_queue(queue_id: UUID, idempotency_key: UUID = Header(alias="Idempotency-Key"), expected_version: int = Header(alias="If-Match-Version", ge=1),
+                         session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_calendar_queue_service)):
+    try: return service.retry(session.user, queue_id, expected_version=expected_version, request_id=idempotency_key)
+    except CalendarQueueServiceUnavailable as error: raise HTTPException(status_code=503, detail="CALENDAR_QUEUE_UNAVAILABLE") from error
+    except CalendarQueueNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except RepositoryVersionConflict as error: raise HTTPException(status_code=409, detail="VERSION_CONFLICT") from error
+    except IdempotencyConflict as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
