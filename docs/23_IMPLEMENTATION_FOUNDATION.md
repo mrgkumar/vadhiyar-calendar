@@ -427,6 +427,16 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   entities, CSRF failures, validation errors, and version conflicts fail
   explicitly.
 
+## Outbox lifecycle and review state
+
+- `flushOutboxInBackground` runs after the cached screen and normal delta
+  reconciliation; missing API configuration skips network work entirely.
+- The shell reads durable outbox counts from IndexedDB and shows pending,
+  scheduled-retry, and needs-review states under More.
+- A reviewed mutation can be explicitly moved back to `PENDING` with the Retry
+  action; this does not mutate authoritative data or claim that the retry
+  succeeded.
+
 ## Browser validation
 
 - `frontend/playwright.config.ts` starts the Vite shell and runs browser scenarios for primary navigation, cached Command Center rendering, assistant assigned-first Home, Compact Field Mode actions, and assistant client authorization filtering.

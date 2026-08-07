@@ -1,6 +1,8 @@
 import { createHttpSyncTransport } from "../api/sync";
+import { HttpMutationTransport } from "../api/mutations";
 import type { VadhiyarDatabase } from "../db/database";
 import { SyncClient } from "./client";
+import { flushOutbox, type FlushSummary, type MutationTransport } from "./outbox";
 import type { SyncTransport } from "./types";
 
 export type BackgroundSyncResult = { status: "SKIPPED" | "SYNCED" | "RESET_REQUIRED" | "FAILED"; error?: unknown };
@@ -13,6 +15,30 @@ export async function reconcileInBackground(db: VadhiyarDatabase, transport?: Sy
     activeTransport ??= createHttpSyncTransport();
     const result = await new SyncClient(db, activeTransport).reconcile();
     return result.resetRequired ? { status: "RESET_REQUIRED" } : { status: "SYNCED" };
+  } catch (error) {
+    return { status: "FAILED", error };
+  }
+}
+
+export type BackgroundFlushResult = { status: "SKIPPED" | "FLUSHED" | "FAILED"; summary?: FlushSummary; error?: unknown };
+
+/** Flush durable mutations only after the cached screen has been rendered. */
+export async function flushOutboxInBackground(
+  db: VadhiyarDatabase,
+  transport?: MutationTransport,
+  syncTransport?: SyncTransport,
+): Promise<BackgroundFlushResult> {
+  if (!transport && !import.meta.env.VITE_API_ORIGIN) return { status: "SKIPPED" };
+  try {
+    const activeTransport = transport ?? (() => {
+      const activeSync = syncTransport ?? createHttpSyncTransport();
+      return new HttpMutationTransport(
+        import.meta.env.VITE_API_ORIGIN,
+        activeSync,
+        async () => (await db.syncState.get("current"))?.cursor ?? 0,
+      );
+    })();
+    return { status: "FLUSHED", summary: await flushOutbox(db, activeTransport) };
   } catch (error) {
     return { status: "FAILED", error };
   }

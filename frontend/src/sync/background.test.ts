@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { VadhiyarDatabase } from "../db/database";
 import { applyBootstrap } from "./apply";
-import { reconcileInBackground } from "./background";
+import { flushOutboxInBackground, reconcileInBackground } from "./background";
 import type { SyncTransport } from "./types";
 
 const identity = { environment: "test", googleSubject: "background-user", datasetGeneration: "one" };
@@ -25,5 +25,12 @@ describe("background synchronization", () => {
     const result = await reconcileInBackground(db, { fetchBootstrap: async () => ({ cursor: 1, datasetGeneration: "one", records: {} }), fetchDelta: async () => { throw new Error("offline"); } });
     expect(result.status).toBe("FAILED");
     expect((await db.events.get("event-1"))?.title).toBe("Cached");
+  });
+
+  it("flushes through an injected mutation transport after cached state exists", async () => {
+    db = new VadhiyarDatabase({ environment: "test", googleSubject: "background-flush", datasetGeneration: "one" });
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "background-flush" });
+    const result = await flushOutboxInBackground(db, { send: async () => ({ cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", time: "06:30", title: "Canonical", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } } }) });
+    expect(result.status).toBe("FLUSHED");
   });
 });

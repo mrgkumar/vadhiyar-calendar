@@ -76,6 +76,29 @@ export function retryDelayMs(retryCount: number, random = Math.random): number {
 
 export interface FlushSummary { succeeded: number; retried: number; needsReview: number; skipped: boolean; }
 
+export interface OutboxSnapshot {
+  pending: number;
+  needsReview: number;
+  scheduledRetry: number;
+  needsReviewIds: string[];
+}
+
+export async function readOutboxSnapshot(db: VadhiyarDatabase): Promise<OutboxSnapshot> {
+  const records = await db.pendingMutations.toArray();
+  return {
+    pending: records.filter((record) => record.status === "PENDING").length,
+    needsReview: records.filter((record) => record.status === "NEEDS_REVIEW").length,
+    scheduledRetry: records.filter((record) => record.status === "PENDING" && Boolean(record.nextAttemptAt)).length,
+    needsReviewIds: records.filter((record) => record.status === "NEEDS_REVIEW").map((record) => record.requestId),
+  };
+}
+
+export async function retryMutation(db: VadhiyarDatabase, requestId: string): Promise<void> {
+  const record = await db.pendingMutations.get(requestId);
+  if (!record) throw new MutationError("MUTATION_NOT_FOUND");
+  await db.pendingMutations.put({ ...record, status: "PENDING", nextAttemptAt: undefined, lastError: undefined });
+}
+
 const activeFlushes = new WeakSet<VadhiyarDatabase>();
 
 export async function flushOutbox(db: VadhiyarDatabase, transport: MutationTransport, now = new Date(), random = Math.random): Promise<FlushSummary> {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VadhiyarDatabase } from "../db/database";
 import { applyBootstrap } from "./apply";
-import { enqueueMutation, flushOutbox, IdempotencyMismatchError, MutationError, retryDelayMs } from "./outbox";
+import { enqueueMutation, flushOutbox, IdempotencyMismatchError, MutationError, readOutboxSnapshot, retryDelayMs, retryMutation } from "./outbox";
 import type { MutationTransport } from "./outbox";
 
 const identity = { environment: "test", googleSubject: "outbox-user", datasetGeneration: "one" };
@@ -62,5 +62,14 @@ describe("offline mutation outbox", () => {
     expect(retryDelayMs(1, () => 0.5)).toBe(1000);
     expect(retryDelayMs(2, () => 0.5)).toBe(2000);
     expect(retryDelayMs(20, () => 0.5)).toBe(60000);
+  });
+
+  it("summarizes durable review state and allows explicit retry", async () => {
+    db = database();
+    await enqueueMutation(db, { requestId: "review", entityType: "events", entityId: "event-1", operation: "UPDATE", baseVersion: 1, payload: {} });
+    await db.pendingMutations.update("review", { status: "NEEDS_REVIEW", lastError: "VERSION_CONFLICT" });
+    expect(await readOutboxSnapshot(db)).toMatchObject({ pending: 0, needsReview: 1 });
+    await retryMutation(db, "review");
+    expect(await readOutboxSnapshot(db)).toMatchObject({ pending: 1, needsReview: 0 });
   });
 });

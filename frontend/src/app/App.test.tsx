@@ -22,4 +22,10 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Fictional Srinivasan Family")).toBeInTheDocument();
     expect(screen.queryByText("Fictional Narayan Family")).not.toBeInTheDocument();
   });
+
+  it("shows durable outbox status in More", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("More"));
+    expect(await screen.findByText("No pending offline changes.")).toBeInTheDocument();
+  });
 });
