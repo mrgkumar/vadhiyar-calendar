@@ -24,6 +24,17 @@ describe("cache-first role views", () => {
     expect(screen.queryByText("Create client")).not.toBeInTheDocument();
   });
 
+  it("searches the cached client list and queues an admin archive", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
+    expect(await screen.findByText("Fictional Narayan Family")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Search clients"), { target: { value: "Narayan" } });
+    expect(screen.getByText("Fictional Narayan Family")).toBeInTheDocument();
+    expect(screen.queryByText("Fictional Srinivasan Family")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Queue archive"));
+    expect(await screen.findByText(/Archive for Fictional Narayan Family was saved locally/)).toBeInTheDocument();
+  });
+
   it("validates and queues an admin client creation using the required phone contact", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "Clients" }));

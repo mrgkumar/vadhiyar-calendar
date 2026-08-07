@@ -673,3 +673,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   no dependency or workflow engine is introduced.
 - Assistants retain task progress/update behavior only where already
   authorized and do not receive the admin creation form.
+
+## Client search and archive slice
+
+- Clients provides cache-local text search across name and locality fields.
+- Admins can queue a version-checked archive mutation; the cached row remains
+  visible until the authoritative tombstone/delta arrives.
+- Assistants receive neither archive controls nor an admin mutation surface.
