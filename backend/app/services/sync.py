@@ -155,7 +155,9 @@ class AuthorizedSyncService:
         rows = self.repository.list_rows("Tasks")
         if user.role is Role.ADMIN:
             return [dict(row) for row in rows if not row.get("DeletedAt")]
-        return [dict(row) for row in rows if self._id(row, "RelatedEntityID") in event_ids
+        return [dict(row) for row in rows
+                if (self._id(row, "RelatedEntityID") in event_ids
+                    or self._id(row, "AssignedUserID") == str(user.user_id))
                 and not row.get("DeletedAt")]
 
     def _project_conflicts(self, user: ApplicationUser, event_ids: set[str]) -> list[dict[str, Any]]:

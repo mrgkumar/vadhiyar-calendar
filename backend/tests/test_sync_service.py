@@ -176,6 +176,29 @@ def test_assistant_delta_includes_tasks_for_assigned_events() -> None:
     assert any(change.entity_type == "Tasks" and change.operation is SyncOperation.UPSERT for change in changes)
 
 
+def test_assistant_bootstrap_includes_tasks_assigned_directly_to_user() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    assistant = ApplicationUser(user_id=uuid4(), google_subject="assistant-bootstrap-fixture",
+                                email="assistant@example.test", display_name="Fictional Assistant",
+                                role=Role.ASSISTANT)
+    task_id = uuid4()
+    repo.append_rows("Tasks", [{
+        "TaskID": str(task_id), "RelatedEntityType": "NONE", "RelatedEntityID": None,
+        "Title": "Fictional directly assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
+        "AssignedUserID": str(assistant.user_id), "TaskStatus": "OPEN", "IsBlocking": False,
+        "WaitingOn": None, "Note": None, "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
+        "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }])
+    payload = AuthorizedSyncService(repo).bootstrap(assistant)
+    assert payload.records["Tasks"] == [{
+        "TaskID": str(task_id), "RelatedEntityType": "NONE", "RelatedEntityID": None,
+        "Title": "Fictional directly assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
+        "AssignedUserID": str(assistant.user_id), "TaskStatus": "OPEN", "IsBlocking": False,
+        "WaitingOn": None, "Note": None, "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
+        "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }]
+
+
 def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
     repo = TransactionalInMemorySheetsRepository()
     intake_id = uuid4()
