@@ -46,6 +46,20 @@ def test_admin_bootstrap_includes_authorized_rows() -> None:
     assert payload.cursor == 0
 
 
+def test_calendar_queue_is_admin_only_in_bootstrap() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    queue_id = uuid4()
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.calendar", entity_type="CalendarSyncQueue", entity_id=queue_id, operation="CREATE", record={
+        "QueueID": str(queue_id), "EventID": str(uuid4()), "Operation": "CREATE", "Status": "FAILED", "AttemptCount": 1,
+        "NextAttemptAt": None, "LastAttemptAt": None, "LastErrorCode": "CALENDAR_NOT_CONFIGURED", "LastErrorMessage": "Fictional setup missing.",
+        "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }))
+    admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
+    assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, uuid4()))
+    assert admin.records["CalendarSyncQueue"][0]["QueueID"] == str(queue_id)
+    assert assistant.records["CalendarSyncQueue"] == []
+
+
 def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
     repo = TransactionalInMemorySheetsRepository()
     intake_id = uuid4()

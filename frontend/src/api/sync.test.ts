@@ -73,4 +73,13 @@ describe("HttpSyncTransport", () => {
     expect(payload.records.detectedConflicts?.[0]).toMatchObject({ id, conflictType: "TIME_BUFFER", severity: "WARNING", reason: "Fictional buffer is short.", status: "OPEN", version: 2 });
     expect(payload.records.detectedConflicts?.[0]).not.toHaveProperty("httpStatus");
   });
+
+  it("maps the admin-only Calendar projection queue into its cache shape", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-12", cursor: 12,
+      records: { CalendarSyncQueue: [{ QueueID: id, EventID: "00000000-0000-4000-8000-000000000003", Operation: "CREATE", Status: "FAILED", AttemptCount: 2, LastErrorCode: "CALENDAR_NOT_CONFIGURED", LastErrorMessage: "Fictional setup missing.", Version: 3 }] },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.calendarQueue?.[0]).toMatchObject({ id, eventId: "00000000-0000-4000-8000-000000000003", operation: "CREATE", status: "FAILED", attemptCount: 2, version: 3 });
+  });
 });

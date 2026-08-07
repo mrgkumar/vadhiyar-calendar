@@ -1,11 +1,11 @@
 import type { EventSummary } from "../domain/enums";
-import type { AssignmentRecord, ConflictRecord, TaskRecord } from "../db/database";
+import type { AssignmentRecord, CalendarQueueRecord, ConflictRecord, TaskRecord } from "../db/database";
 import type { VadhiyarDatabase } from "../db/database";
 
 export const SYNC_OPERATIONS = ["UPSERT", "DELETE", "REVOKE", "RESET"] as const;
 export type SyncOperation = (typeof SYNC_OPERATIONS)[number];
 
-export type SyncEntity = "clients" | "clientDetails" | "colleagues" | "events" | "eventDetails" | "eventSeries" | "assignments" | "tasks" | "eventTypes" | "detectedConflicts" | "intakeRequests";
+export type SyncEntity = "clients" | "clientDetails" | "colleagues" | "events" | "eventDetails" | "eventSeries" | "assignments" | "tasks" | "eventTypes" | "detectedConflicts" | "intakeRequests" | "calendarQueue";
 
 export type SyncRecord = {
   clients: { id: string; displayName?: string; familyName?: string; version: number };
@@ -19,6 +19,7 @@ export type SyncRecord = {
   eventTypes: { id: string; name: string };
   detectedConflicts: ConflictRecord;
   intakeRequests: { id: string; requestType: string; submitterName?: string; clientName?: string; requestedDate?: string; requestedTime?: string; intakeStatus: string; notes?: string; version: number };
+  calendarQueue: CalendarQueueRecord;
 };
 
 export interface DeltaChange {

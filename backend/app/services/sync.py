@@ -67,6 +67,7 @@ class AuthorizedSyncService:
             "Tasks": [],
             "IntakeRequests": [],
             "DetectedConflicts": [],
+            "CalendarSyncQueue": [],
         }
         for row in self.repository.list_rows("Clients"):
             projected = project_client(user, row, authorized_client_ids=allowed_client_ids)
@@ -79,6 +80,8 @@ class AuthorizedSyncService:
         if user.role is Role.ADMIN:
             records["IntakeRequests"] = [project_intake(user, row) for row in self.repository.list_rows("IntakeRequests") if not row.get("DeletedAt")]
         records["DetectedConflicts"] = self._project_conflicts(user, allowed_event_ids)
+        if user.role is Role.ADMIN:
+            records["CalendarSyncQueue"] = [dict(row) for row in self.repository.list_rows("CalendarSyncQueue") if not row.get("DeletedAt")]
         cursor = max((int(row["ChangeSeq"]) for row in self.repository.list_changes()), default=0)
         return BootstrapDataset(environment=self.environment, dataset_generation=self.dataset_generation,
                                 cursor=cursor, records=records)
@@ -99,7 +102,7 @@ class AuthorizedSyncService:
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.UPSERT, payload=authorized,
                                             record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
-            elif user.role is Role.ASSISTANT:
+            elif user.role is Role.ASSISTANT and change["EntityType"] != "CalendarSyncQueue":
                 # Access withdrawal is explicit; a previously cached record must not linger.
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.REVOKE, payload=None,
@@ -156,6 +159,8 @@ class AuthorizedSyncService:
         if entity_type == "DetectedConflicts":
             event_ids = {self._id(row, "EventID") for row in self.repository.list_rows("EventAssignments") if self._id(row, "ColleagueID") == str(user.colleague_id)}
             return payload if self._id(payload, "EventID") in event_ids or self._id(payload, "RelatedEventID") in event_ids else None
+        if entity_type == "CalendarSyncQueue":
+            return None
         return None
 
 

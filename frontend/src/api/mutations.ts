@@ -14,6 +14,7 @@ const routeByEntity: Partial<Record<SyncEntity, string>> = {
   tasks: "/tasks",
   intakeRequests: "/intake-requests",
   detectedConflicts: "/conflicts",
+  calendarQueue: "/calendar/queue",
 };
 
 const responseIdByEntity: Partial<Record<SyncEntity, string>> = {
@@ -46,8 +47,9 @@ export class HttpMutationTransport implements MutationTransport {
     if (!route) throw new MutationError("UNSUPPORTED_MUTATION_ENTITY");
     const startCursor = await this.cursorReader();
     const intakeReview = request.entityType === "intakeRequests" && request.operation === "UPDATE";
-    const method = intakeReview || request.operation === "CREATE" ? "POST" : request.operation === "UPDATE" ? "PATCH" : "DELETE";
-    const path = intakeReview ? `${route}/${encodeURIComponent(request.entityId ?? "")}/review` : request.operation === "CREATE" || !request.entityId ? route : `${route}/${encodeURIComponent(request.entityId)}`;
+    const calendarRetry = request.entityType === "calendarQueue" && request.operation === "UPDATE";
+    const method = intakeReview || calendarRetry || request.operation === "CREATE" ? "POST" : request.operation === "UPDATE" ? "PATCH" : "DELETE";
+    const path = intakeReview ? `${route}/${encodeURIComponent(request.entityId ?? "")}/review` : calendarRetry ? `${route}/${encodeURIComponent(request.entityId ?? "")}/retry` : request.operation === "CREATE" || !request.entityId ? route : `${route}/${encodeURIComponent(request.entityId)}`;
     const csrf = readCookie("vadhiyar_csrf");
     if (!csrf) throw new MutationError("CSRF_TOKEN_MISSING", 403);
     const headers: Record<string, string> = {

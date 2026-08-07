@@ -574,3 +574,12 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   remains authoritative and the next bootstrap/delta replaces the record.
 - These actions never represent an operational warning as a
   `VERSION_CONFLICT`.
+
+## Calendar projection queue cache slice
+
+- Admin bootstrap/delta projections include `CalendarSyncQueue`; assistant
+  projections exclude this operational admin queue.
+- More exposes queue operation/status/error context from IndexedDB and lets an
+  admin queue a versioned retry through `/calendar/queue/{id}/retry`.
+- The browser never treats Calendar as authoritative; retry remains outward
+  projection work and the canonical queue delta remains server-owned.

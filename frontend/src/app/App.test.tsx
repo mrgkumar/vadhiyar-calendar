@@ -125,6 +125,15 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Saved locally and queued for review.")).toBeInTheDocument();
   });
 
+  it("shows the admin Calendar projection queue and queues a retry", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("More"));
+    expect(await screen.findByText("Calendar projection queue")).toBeInTheDocument();
+    expect(await screen.findByText("CREATE · FAILED · event fixture-2")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Retry"));
+    expect(await screen.findByText("CREATE · RETRY · event fixture-2")).toBeInTheDocument();
+  });
+
   it("queues an admin client edit optimistically and reports it as pending", async () => {
     render(<App />);
     fireEvent.click(screen.getByText("Clients"));

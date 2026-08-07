@@ -60,7 +60,7 @@ function mapEntity(name: string): SyncEntity {
   const mapping: Record<string, SyncEntity> = {
     Clients: "clients", ClientContacts: "clientDetails", Colleagues: "colleagues", Events: "events",
     EventAssignments: "assignments", Tasks: "tasks", EventSeries: "eventSeries", EventTypes: "eventTypes",
-    DetectedConflicts: "detectedConflicts", IntakeRequests: "intakeRequests",
+    DetectedConflicts: "detectedConflicts", IntakeRequests: "intakeRequests", CalendarSyncQueue: "calendarQueue",
   };
   const entity = mapping[name];
   if (!entity) throw new Error(`unsupported sync entity: ${name}`);
@@ -72,7 +72,7 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   const row = input as Record<string, unknown>;
   const idKey: Record<SyncEntity, string> = {
     clients: "ClientID", clientDetails: "ClientContactID", colleagues: "ColleagueID", events: "EventID", eventDetails: "EventID",
-    eventSeries: "EventSeriesID", assignments: "AssignmentID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID", intakeRequests: "IntakeRequestID",
+    eventSeries: "EventSeriesID", assignments: "AssignmentID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID", intakeRequests: "IntakeRequestID", calendarQueue: "QueueID",
   };
   const id = row.id ?? row[idKey[entity]];
   if (typeof id !== "string") throw new Error(`sync ${entity} record has no ID`);
@@ -98,6 +98,9 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   }
   if (entity === "detectedConflicts") {
     return { id, eventId: String(row.EventID ?? ""), ...(typeof row.RelatedEventID === "string" ? { relatedEventId: row.RelatedEventID } : {}), conflictType: String(row.ConflictType ?? ""), severity: String(row.Severity ?? "WARNING"), reasonCode: String(row.ReasonCode ?? ""), reason: String(row.ReasonText ?? ""), suggestedAction: String(row.SuggestedAction ?? "Review the operational warning."), status: String(row.ConflictStatus ?? "OPEN"), version: Number(row.Version ?? 1) };
+  }
+  if (entity === "calendarQueue") {
+    return { id, eventId: String(row.EventID ?? ""), operation: row.Operation, status: row.Status, attemptCount: Number(row.AttemptCount ?? 0), ...(typeof row.NextAttemptAt === "string" ? { nextAttemptAt: row.NextAttemptAt } : {}), ...(typeof row.LastErrorCode === "string" ? { lastErrorCode: row.LastErrorCode } : {}), ...(typeof row.LastErrorMessage === "string" ? { lastErrorMessage: row.LastErrorMessage } : {}), version: Number(row.Version ?? 1) };
   }
   return { id, version: row.Version ?? 1, ...row };
 }
