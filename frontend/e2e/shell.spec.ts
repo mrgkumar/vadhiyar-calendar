@@ -41,3 +41,16 @@ test("Today renders cached data without a routine API request", async ({ page })
   await expect(page.getByText("Fictional Srinivasan Family")).toBeVisible();
   expect(apiRequests).toEqual([]);
 });
+
+test("offline client mutation remains in the outbox after reload", async ({ page }) => {
+  await page.goto("/clients");
+  await page.getByLabel("New client display name").fill("Fictional Offline Family");
+  await page.getByLabel("New client phone").fill("+91 90000 00009");
+  await page.getByRole("button", { name: "Queue client" }).click();
+  await expect(page.getByText("Client saved locally and queued for authoritative synchronization.")).toBeVisible();
+  await page.getByRole("link", { name: "More" }).click();
+  await expect(page.getByText("1 change waiting to sync.")).toBeVisible();
+  await page.reload();
+  await page.getByRole("link", { name: "More" }).click();
+  await expect(page.getByText("1 change waiting to sync.")).toBeVisible();
+});
