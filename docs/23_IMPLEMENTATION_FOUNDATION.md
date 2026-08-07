@@ -705,3 +705,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The mutation transport preserves client scoping for nested contact DELETEs;
   the cached contact remains until the authoritative tombstone/delta arrives.
 - Assistants have no contact archive control.
+
+## Admin event archival slice
+
+- Cached event detail exposes an admin-only, version-checked archive action.
+- The action uses the existing event DELETE endpoint and outbox; the event
+  remains visible until the authoritative tombstone/delta is applied.
+- Assistants have no event archive control.

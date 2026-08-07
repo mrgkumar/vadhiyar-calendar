@@ -186,6 +186,16 @@ describe("cache-first role views", () => {
     expect(screen.getByText("Readiness: READY")).toBeInTheDocument();
   });
 
+  it("lets an admin queue an event archive while retaining the cached row", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("Today"));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByText("State breakdown")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Queue archive"));
+    expect(await screen.findByText("Ceremony archive saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+    expect(screen.getByText("Ganapathi Homam")).toBeInTheDocument();
+  });
+
   it("exposes limited communication launch actions and uses launch wording", async () => {
     render(<App />);
     fireEvent.click(screen.getByText("Today"));
