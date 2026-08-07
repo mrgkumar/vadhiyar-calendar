@@ -53,6 +53,16 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - a credential-free core service enforces client existence, assignment
   uniqueness, and optimistic version checks.
 
+## Phase 5 local cache foundation
+
+- bootstrap writes authorized projections and cursor atomically;
+- delta UPSERT/DELETE/REVOKE changes apply in one IndexedDB transaction;
+- cursor advancement rolls back with failed writes;
+- dataset-generation changes and RESET pages require bootstrap;
+- pending mutations are preserved during bootstrap;
+- `SyncClient` uses a transport interface and does not perform network work
+  while rendering a screen.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.

@@ -1,0 +1,60 @@
+import type { Table } from "dexie";
+import type { VadhiyarDatabase } from "../db/database";
+import type { BootstrapPayload, DeltaChange, DeltaPage, SyncEntity, SyncRecord } from "./types";
+
+const projectionEntities: SyncEntity[] = ["clients", "clientDetails", "colleagues", "events", "eventDetails", "eventSeries", "assignments", "tasks", "eventTypes", "detectedConflicts"];
+
+export class CursorResetRequired extends Error {
+  constructor() { super("CURSOR_RESET_REQUIRED"); this.name = "CursorResetRequired"; }
+}
+
+function tables(db: VadhiyarDatabase): Array<Table<unknown, string>> {
+  return projectionEntities.map((entity) => db.table(entity) as Table<unknown, string>);
+}
+
+function entityTable(db: VadhiyarDatabase, entity: SyncEntity): Table<unknown, string> {
+  return db.table(entity) as Table<unknown, string>;
+}
+
+function recordPayload(change: DeltaChange): Record<string, unknown> {
+  if (!change.payload || typeof change.payload !== "object" || Array.isArray(change.payload)) throw new Error(`invalid UPSERT payload for ${change.entityType}`);
+  const payload = { ...(change.payload as Record<string, unknown>) };
+  if (payload.id !== change.entityId) payload.id = change.entityId;
+  return payload;
+}
+
+async function writeChange(db: VadhiyarDatabase, change: DeltaChange): Promise<void> {
+  const table = entityTable(db, change.entityType);
+  if (change.operation === "UPSERT") {
+    await table.put(recordPayload(change));
+    return;
+  }
+  if (change.operation === "DELETE" || change.operation === "REVOKE") {
+    await table.delete(change.entityId);
+    return;
+  }
+  throw new CursorResetRequired();
+}
+
+export async function applyDelta(db: VadhiyarDatabase, page: DeltaPage): Promise<void> {
+  if (page.resetRequired || page.changes.some((change) => change.operation === "RESET")) throw new CursorResetRequired();
+  const writableTables = [...tables(db), db.syncState as unknown as Table<unknown, string>];
+  await db.transaction("rw", writableTables, async () => {
+    const current = await db.syncState.get("current");
+    if (current && current.datasetGeneration !== page.datasetGeneration) throw new CursorResetRequired();
+    for (const change of page.changes) await writeChange(db, change);
+    await db.syncState.put({ id: "current", cursor: page.cursor, environment: current?.environment ?? "unknown", subject: current?.subject ?? "unknown", datasetGeneration: page.datasetGeneration, lastSyncAt: new Date().toISOString() });
+  });
+}
+
+export async function applyBootstrap(db: VadhiyarDatabase, payload: BootstrapPayload, identity: { environment: string; subject: string }): Promise<void> {
+  const writableTables = [...tables(db), db.syncState as unknown as Table<unknown, string>];
+  await db.transaction("rw", writableTables, async () => {
+    for (const table of tables(db)) await table.clear();
+    for (const entity of projectionEntities) {
+      const records = payload.records[entity] as Array<SyncRecord[typeof entity]> | undefined;
+      if (records?.length) await entityTable(db, entity).bulkPut(records);
+    }
+    await db.syncState.put({ id: "current", cursor: payload.cursor, environment: identity.environment, subject: identity.subject, datasetGeneration: payload.datasetGeneration, lastSyncAt: new Date().toISOString() });
+  });
+}
