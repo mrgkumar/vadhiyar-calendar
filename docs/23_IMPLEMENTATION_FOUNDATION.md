@@ -224,6 +224,16 @@ python scripts/smoke_google_sheets.py --live
 - contact archive is a tombstone, and unauthorized client/contact access is
   represented as `404`.
 
+## Client important-date slice
+
+- nested list/create endpoints support the MVP Gregorian annual model;
+- month/day combinations are validated against the calendar, including leap
+  day handling, before any write;
+- no lunar calculation, Panchangam inference, or date invention is performed;
+- creation uses stable idempotency IDs and emits standard audit/sync evidence;
+- unauthorized client access returns `404`, and the unconfigured repository
+  boundary remains fail-closed.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;

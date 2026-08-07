@@ -18,6 +18,10 @@ from app.services.clients import (
     UnavailableClientCreationService, UnavailableClientMutationService, UnavailableClientReadService,
     UnavailableClientContactService,
 )
+from app.services.important_dates import (
+    ImportantDateCreate, ImportantDateResult, ImportantDateService,
+    ImportantDateServiceUnavailable, UnavailableImportantDateService,
+)
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 
@@ -121,6 +125,10 @@ def get_client_mutation_service() -> ClientMutationService | UnavailableClientMu
 
 def get_client_contact_service() -> ClientContactService | UnavailableClientContactService:
     return UnavailableClientContactService()
+
+
+def get_important_date_service() -> ImportantDateService | UnavailableImportantDateService:
+    return UnavailableImportantDateService()
 
 
 @router.get("", response_model=list[dict[str, object]])
@@ -267,6 +275,54 @@ def archive_client_contact(
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
+
+
+class ImportantDateInput(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    label: str = Field(min_length=1)
+    date_mode: str = Field(alias="dateMode")
+    gregorian_month: int = Field(alias="gregorianMonth", ge=1, le=12)
+    gregorian_day: int = Field(alias="gregorianDay", ge=1, le=31)
+    linked_event_series_id: UUID | None = Field(default=None, alias="linkedEventSeriesId")
+    notes: str | None = None
+
+    def to_domain(self) -> ImportantDateCreate:
+        return ImportantDateCreate.model_validate(self.model_dump())
+
+
+@router.get("/{client_id}/important-dates", response_model=list[dict[str, object]])
+def list_client_important_dates(
+    client_id: UUID,
+    session: AuthenticatedSession = Depends(current_session),
+    service: ImportantDateService | UnavailableImportantDateService = Depends(get_important_date_service),
+) -> list[dict[str, object]]:
+    try:
+        return service.list(session.user, client_id)
+    except ImportantDateServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
+    except ClientNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+
+
+@router.post("/{client_id}/important-dates", response_model=ImportantDateResult, status_code=status.HTTP_201_CREATED)
+def create_client_important_date(
+    client_id: UUID,
+    payload: ImportantDateInput,
+    idempotency_key: UUID = Header(alias="Idempotency-Key"),
+    session: AuthenticatedSession = Depends(require_admin_session),
+    _csrf_token: str = Depends(require_csrf),
+    service: ImportantDateService | UnavailableImportantDateService = Depends(get_important_date_service),
+) -> ImportantDateResult:
+    try:
+        return service.create(session.user, client_id, payload.to_domain(), request_id=idempotency_key)
+    except ImportantDateServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
+    except ClientNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error:
+        raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @router.post("", response_model=ClientCreatedResponse, status_code=status.HTTP_201_CREATED)

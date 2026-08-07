@@ -6,13 +6,16 @@ from fastapi import HTTPException
 
 from app.api.clients import (
     ClientCreateBody, ClientPatchBody, ContactInput, ContactPatchBody, archive_client, archive_client_contact,
-    create_client, create_client_contact, get_client, list_client_contacts, list_clients,
+    create_client, create_client_contact, create_client_important_date, get_client, list_client_contacts,
+    list_client_important_dates, list_clients,
+    ImportantDateInput,
     update_client, update_client_contact,
 )
 from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
 from app.models.enums import Role
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
 from app.services.clients import ClientContactService, ClientCreationService, ClientMutationService, ClientReadService, UnavailableClientCreationService
+from app.services.important_dates import ImportantDateService
 
 
 def session(role: Role) -> AuthenticatedSession:
@@ -114,3 +117,17 @@ def test_nested_contact_api_supports_read_create_update_and_archive() -> None:
     archive_client_contact(client_id=created.client_id, contact_id=new_contact.contact_id,
                            idempotency_key=uuid4(), expected_version=2, session=owner,
                            _csrf_token="csrf", service=service)
+
+
+def test_important_date_api_supports_gregorian_list_and_create() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    owner = session(Role.ADMIN)
+    created = ClientCreationService(repo).create(valid_input_for_api(), request_id=uuid4())
+    service = ImportantDateService(repo)
+    result = create_client_important_date(
+        client_id=created.client_id,
+        payload=ImportantDateInput.model_validate({"label": "Fictional anniversary", "dateMode": "GREGORIAN_ANNUAL", "gregorianMonth": 2, "gregorianDay": 28}),
+        idempotency_key=uuid4(), session=owner, _csrf_token="csrf", service=service,
+    )
+    assert result.version == 1
+    assert list_client_important_dates(client_id=created.client_id, session=owner, service=service)[0]["Label"] == "Fictional anniversary"
