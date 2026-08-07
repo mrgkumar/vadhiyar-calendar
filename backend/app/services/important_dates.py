@@ -2,19 +2,20 @@ from __future__ import annotations
 
 import calendar
 from datetime import UTC, datetime
-from typing import Any, Literal, Protocol
+from typing import Any, Protocol
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import BaseModel, Field, model_validator
 
 from app.auth.models import ApplicationUser
+from app.models.enums import ImportantDateMode
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientNotFoundError, ClientReadService
 
 
 class ImportantDateCreate(BaseModel):
     label: str = Field(min_length=1)
-    date_mode: Literal["GREGORIAN_ANNUAL"]
+    date_mode: ImportantDateMode
     gregorian_month: int = Field(ge=1, le=12)
     gregorian_day: int = Field(ge=1, le=31)
     linked_event_series_id: UUID | None = None

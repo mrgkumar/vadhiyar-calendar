@@ -40,7 +40,7 @@ def main() -> int:
         "clientConfirmationStatuses": "ClientConfirmationStatus", "assignmentStatuses": "AssignmentStatus",
         "assistantCoverageStatuses": "AssistantCoverageStatus", "eventReadinessStatuses": "EventReadinessStatus",
         "taskStatuses": "TaskStatus", "operationalConflictStatuses": "OperationalConflictStatus",
-        "recurrenceModes": "RecurrenceMode",
+        "recurrenceModes": "RecurrenceMode", "importantDateModes": "ImportantDateMode",
     }
     for enum_name, schema_name in enum_pairs.items():
         if enums[enum_name] != schemas[schema_name]["enum"]:

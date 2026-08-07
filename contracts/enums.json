@@ -121,6 +121,9 @@
     "PHONE",
     "EMAIL"
   ],
+  "importantDateModes": [
+    "GREGORIAN_ANNUAL"
+  ],
   "intakeStatuses": [
     "NEW",
     "IN_REVIEW",

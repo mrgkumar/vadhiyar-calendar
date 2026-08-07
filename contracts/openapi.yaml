@@ -744,6 +744,10 @@ components:
       type: string
       enum: [OPEN, IN_PROGRESS, WAITING, DONE, CANCELLED]
 
+    ImportantDateMode:
+      type: string
+      enum: [GREGORIAN_ANNUAL]
+
     OperationalConflictStatus:
       type: string
       enum: [OPEN, ACKNOWLEDGED, RESOLVED, DISMISSED]
@@ -812,7 +816,7 @@ components:
       required: [label, dateMode, gregorianMonth, gregorianDay]
       properties:
         label: {type: string}
-        dateMode: {type: string, enum: [GREGORIAN_ANNUAL]}
+        dateMode: {$ref: "#/components/schemas/ImportantDateMode"}
         gregorianMonth: {type: integer, minimum: 1, maximum: 12}
         gregorianDay: {type: integer, minimum: 1, maximum: 31}
         linkedEventSeriesId: {type: [string, "null"], format: uuid}

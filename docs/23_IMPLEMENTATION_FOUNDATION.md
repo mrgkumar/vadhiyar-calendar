@@ -14,6 +14,8 @@ contract closure changes are added.
 - repository structure and CI scaffolding;
 - contract and sheet-schema validation without Google credentials;
 - typed backend enum/row models and an in-memory Sheets repository seam;
+- Gregorian client important dates use the canonical `GREGORIAN_ANNUAL` mode
+  across the contract, backend, cache, and sheet verifier;
 - active-ID, foreign-key, JSON, enum, boolean, and uniqueness verification;
 - enum verification is worksheet/column-specific, so values from a different
   contract enum cannot silently pass validation;

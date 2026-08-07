@@ -38,10 +38,10 @@ describe("HttpSyncTransport", () => {
   it("maps Gregorian client important dates into the cache shape", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-dates", cursor: 6,
-      records: { ClientImportantDates: [{ ClientImportantDateID: id, ClientID: "00000000-0000-4000-8000-000000000002", Label: "Fictional anniversary", DateMode: "GREGORIAN", GregorianMonth: 8, GregorianDay: 15, Notes: "Fictional note", RecordState: "ACTIVE", Version: 2 }] },
+      records: { ClientImportantDates: [{ ClientImportantDateID: id, ClientID: "00000000-0000-4000-8000-000000000002", Label: "Fictional anniversary", DateMode: "GREGORIAN_ANNUAL", GregorianMonth: 8, GregorianDay: 15, Notes: "Fictional note", RecordState: "ACTIVE", Version: 2 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.clientImportantDates?.[0]).toMatchObject({ id, clientId: "00000000-0000-4000-8000-000000000002", label: "Fictional anniversary", dateMode: "GREGORIAN", gregorianMonth: 8, gregorianDay: 15, version: 2 });
+    expect(payload.records.clientImportantDates?.[0]).toMatchObject({ id, clientId: "00000000-0000-4000-8000-000000000002", label: "Fictional anniversary", dateMode: "GREGORIAN_ANNUAL", gregorianMonth: 8, gregorianDay: 15, version: 2 });
   });
 
   it("maps assignment projections without turning derived coverage into writable assignment state", async () => {

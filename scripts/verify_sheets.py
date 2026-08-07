@@ -38,6 +38,7 @@ def verify(payload: dict[str, Any]) -> list[str]:
         ("Clients", "RecordState"): "recordStates",
         ("ClientContacts", "ContactType"): "contactTypes",
         ("ClientContacts", "RecordState"): "recordStates",
+        ("ClientImportantDates", "DateMode"): "importantDateModes",
         ("ClientImportantDates", "RecordState"): "recordStates",
         ("Colleagues", "RecordState"): "recordStates",
         ("ColleagueContacts", "ContactType"): "contactTypes",
