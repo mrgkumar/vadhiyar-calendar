@@ -414,6 +414,19 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Missing API configuration skips network work; transient/offline failures leave cached records and cursor unchanged.
 - Cursor reset is reported distinctly for a future bootstrap/recovery surface; no routine screen open performs a blocking full reload.
 
+## Browser mutation transport
+
+- `HttpMutationTransport` sends the existing REST mutation endpoints with
+  `Idempotency-Key`, `If-Match-Version`, credentials, and the browser-readable
+  CSRF token.
+- It does not treat a domain mutation response as cached truth. After a
+  successful mutation it reads the current local cursor, consumes authorized
+  deltas, and returns the matching canonical change to the outbox.
+- Server-generated IDs on CREATE are taken from the endpoint result before
+  delta reconciliation. Missing IDs, missing canonical deltas, unsupported
+  entities, CSRF failures, validation errors, and version conflicts fail
+  explicitly.
+
 ## Browser validation
 
 - `frontend/playwright.config.ts` starts the Vite shell and runs browser scenarios for primary navigation, cached Command Center rendering, assistant assigned-first Home, Compact Field Mode actions, and assistant client authorization filtering.

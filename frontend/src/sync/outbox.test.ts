@@ -19,6 +19,13 @@ describe("offline mutation outbox", () => {
     await expect(enqueueMutation(db, { ...request, payload: { title: "Different" } })).rejects.toBeInstanceOf(IdempotencyMismatchError);
   });
 
+  it("allows CREATE to wait for a server-generated authoritative ID", async () => {
+    db = database();
+    const mutation = await enqueueMutation(db, { requestId: "server-id", entityType: "events", operation: "CREATE", payload: { title: "Fictional" } });
+    expect(mutation.entityId).toBeUndefined();
+    await expect(enqueueMutation(db, { requestId: "needs-id", entityType: "events", operation: "UPDATE", baseVersion: 1, payload: {} })).rejects.toMatchObject({ code: "VERSION_AND_ID_REQUIRED" });
+  });
+
   it("supports safe optimistic state while retaining the outbox record", async () => {
     db = database();
     await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Before", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" }] } }, { environment: "test", subject: "outbox-user" });

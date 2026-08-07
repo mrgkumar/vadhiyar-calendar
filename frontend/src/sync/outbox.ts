@@ -7,7 +7,7 @@ export type MutationOperation = "CREATE" | "UPDATE" | "DELETE";
 export interface MutationRequest {
   requestId: string;
   entityType: SyncEntity;
-  entityId: string;
+  entityId?: string;
   operation: MutationOperation;
   baseVersion?: number;
   payload: unknown;
@@ -46,7 +46,7 @@ function toRecord(request: MutationRequest): PendingMutation {
 }
 
 export async function enqueueMutation(db: VadhiyarDatabase, request: MutationRequest, optimistic = false): Promise<PendingMutation> {
-  if ((request.operation === "UPDATE" || request.operation === "DELETE") && request.baseVersion === undefined) throw new MutationError("VERSION_REQUIRED");
+  if ((request.operation === "UPDATE" || request.operation === "DELETE") && (request.baseVersion === undefined || !request.entityId)) throw new MutationError("VERSION_AND_ID_REQUIRED");
   const existing = await db.pendingMutations.get(request.requestId);
   if (existing) {
     if (!sameMutation(existing, request)) throw new IdempotencyMismatchError();
@@ -56,7 +56,7 @@ export async function enqueueMutation(db: VadhiyarDatabase, request: MutationReq
   const table = db.table(request.entityType);
   await db.transaction("rw", db.pendingMutations, table, async () => {
     await db.pendingMutations.add(record);
-    if (optimistic) {
+    if (optimistic && request.entityId) {
       if (request.operation === "DELETE") await table.delete(request.entityId);
       else if (request.payload && typeof request.payload === "object" && !Array.isArray(request.payload)) await table.put({ ...(request.payload as Record<string, unknown>), id: request.entityId });
     }

@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from "vitest";
+import { HttpMutationTransport } from "./mutations";
+import type { MutationRequest } from "../sync/outbox";
+import type { SyncTransport } from "../sync/types";
+
+const eventId = "00000000-0000-4000-8000-000000000001";
+
+function syncTransport(): SyncTransport {
+  return {
+    fetchBootstrap: vi.fn(),
+    fetchDelta: vi.fn(async () => ({
+      cursor: 3,
+      datasetGeneration: "fixture-1",
+      hasMore: false,
+      changes: [{ operation: "UPSERT" as const, entityType: "events" as const, entityId: eventId, recordVersion: 2, detailVersion: 2, payload: { id: eventId } }],
+    })),
+  };
+}
+
+describe("HttpMutationTransport", () => {
+  it("sends an idempotent event mutation and returns its authoritative delta", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ event_id: eventId, version: 2 }), { status: 200 }));
+    const request: MutationRequest & { idempotencyKey: string } = {
+      requestId: "00000000-0000-4000-8000-000000000002", entityType: "events", entityId: eventId,
+      operation: "UPDATE", baseVersion: 1, payload: { title: "Fictional update" }, idempotencyKey: "00000000-0000-4000-8000-000000000002",
+    };
+    const result = await new HttpMutationTransport("https://api.example.test", syncTransport(), async () => 2, fetcher).send(request);
+    expect(result).toMatchObject({ cursor: 3, datasetGeneration: "fixture-1", change: { entityId: eventId } });
+    expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/events/00000000-0000-4000-8000-000000000001", expect.objectContaining({ method: "PATCH", credentials: "include", body: JSON.stringify(request.payload), headers: expect.objectContaining({ "Idempotency-Key": request.idempotencyKey, "If-Match-Version": "1", "X-CSRF-Token": "fictional-csrf" }) }));
+  });
+
+  it("uses the server-generated ID for CREATE", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ event_id: eventId, version: 1 }), { status: 201 }));
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "create", entityType: "events", operation: "CREATE", payload: { title: "Fictional" }, idempotencyKey: "create" };
+    const result = await new HttpMutationTransport("https://api.example.test", syncTransport(), async () => 2, fetcher).send(request);
+    expect(result.change.entityId).toBe(eventId);
+  });
+
+  it("maps version conflicts without retrying them", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ detail: "VERSION_CONFLICT" }), { status: 409 }));
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "conflict", entityType: "events", entityId: eventId, operation: "UPDATE", baseVersion: 1, payload: { title: "Fictional" }, idempotencyKey: "conflict" };
+    await expect(new HttpMutationTransport("https://api.example.test", syncTransport(), async () => 2, fetcher).send(request)).rejects.toMatchObject({ code: "VERSION_CONFLICT", status: 409 });
+  });
+
+  it("fails before network access when the browser-readable CSRF cookie is absent", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "" });
+    const fetcher = vi.fn<typeof fetch>();
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "request", entityType: "events", entityId: eventId, operation: "DELETE", baseVersion: 2, payload: {}, idempotencyKey: "request" };
+    await expect(new HttpMutationTransport("https://api.example.test", syncTransport(), async () => 2, fetcher).send(request)).rejects.toMatchObject({ code: "CSRF_TOKEN_MISSING", status: 403 });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});
