@@ -91,4 +91,15 @@ describe("HttpSyncTransport", () => {
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
     expect(payload.records.eventSeries?.[0]).toMatchObject({ id, title: "Fictional series", health: "WARNING", healthReason: "Fictional source coverage is short.", version: 2 });
   });
+
+  it("maps colleague and colleague-contact projections", async () => {
+    const contactId = "00000000-0000-4000-8000-000000000002";
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-14", cursor: 14,
+      records: { Colleagues: [{ ColleagueID: id, DisplayName: "Fictional Ramesh", RoleDescription: "Assistant purohit", Area: "Whitefield", Notes: "Admin note", RecordState: "ACTIVE", Version: 2 }], ColleagueContacts: [{ ColleagueContactID: contactId, ColleagueID: id, ContactType: "PHONE", ContactValue: "+91 90000 00003", IsPrimary: "TRUE", WhatsAppEnabled: "TRUE", Version: 1 }] },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.colleagues?.[0]).toMatchObject({ id, displayName: "Fictional Ramesh", roleDescription: "Assistant purohit", version: 2 });
+    expect(payload.records.colleagueDetails?.[0]).toMatchObject({ id: contactId, colleagueId: id, contactType: "PHONE", isPrimary: true, whatsAppEnabled: true });
+  });
 });

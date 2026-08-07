@@ -77,6 +77,20 @@ def test_event_series_health_is_admin_only_in_bootstrap() -> None:
     assert assistant.records["EventSeries"] == []
 
 
+def test_colleagues_and_contacts_are_projected_with_assistant_note_minimization() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    colleague_id = uuid4(); contact_id = uuid4()
+    colleague = {"ColleagueID": str(colleague_id), "DisplayName": "Fictional Ramesh", "RoleDescription": "Assistant purohit", "Seniority": None, "Area": "Whitefield", "Notes": "Admin-only note", "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
+    contact = {"ColleagueContactID": str(contact_id), "ColleagueID": str(colleague_id), "ContactType": "PHONE", "Label": "Primary", "ContactValue": "+91 90000 00003", "NormalizedValue": "+919000000003", "IsPrimary": True, "WhatsAppEnabled": True, "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
+    repo.append_rows("Colleagues", [colleague]); repo.append_rows("ColleagueContacts", [contact])
+    admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
+    assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id))
+    assert admin.records["Colleagues"][0]["Notes"] == "Admin-only note"
+    assert assistant.records["Colleagues"][0]["DisplayName"] == "Fictional Ramesh"
+    assert "Notes" not in assistant.records["Colleagues"][0]
+    assert assistant.records["ColleagueContacts"][0]["ColleagueID"] == str(colleague_id)
+
+
 def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
     repo = TransactionalInMemorySheetsRepository()
     intake_id = uuid4()

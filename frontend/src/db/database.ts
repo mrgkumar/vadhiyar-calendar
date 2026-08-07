@@ -10,13 +10,15 @@ export interface IntakeRequestRecord { id: string; requestType: string; submitte
 export interface ConflictRecord { id: string; eventId: string; relatedEventId?: string; conflictType: string; severity: string; reasonCode: string; reason: string; suggestedAction: string; status: OperationalConflictStatus; version: number; }
 export interface CalendarQueueRecord { id: string; eventId: string; operation: CalendarQueueOperation; status: CalendarSyncStatus; attemptCount: number; nextAttemptAt?: string; lastErrorCode?: string; lastErrorMessage?: string; version: number; }
 export interface EventSeriesRecord { id: string; title: string; health: SeriesHealthStatus; healthReason?: string; lastGeneratedAt?: string; lastCalculatedAt?: string; version: number; }
+export interface ColleagueRecord { id: string; displayName: string; roleDescription?: string; seniority?: string; area?: string; notes?: string; recordState?: string; version: number; }
+export interface ColleagueContactRecord { id: string; colleagueId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
 
 export class VadhiyarDatabase extends Dexie {
   clients!: Table<ClientRecord, string>; clientDetails!: Table<ClientContactRecord, string>;
-  colleagues!: Table<{ id: string; displayName: string }, string>;
+  colleagues!: Table<ColleagueRecord, string>; colleagueDetails!: Table<ColleagueContactRecord, string>;
   events!: Table<EventSummary, string>; eventDetails!: Table<EventDetailRecord, string>;
   eventSeries!: Table<EventSeriesRecord, string>;
   assignments!: Table<AssignmentRecord, string>;
@@ -34,6 +36,7 @@ export class VadhiyarDatabase extends Dexie {
       eventSeries: "id", assignments: "id, eventId", tasks: "id", intakeRequests: "id", eventTypes: "id",
       detectedConflicts: "id, eventId", calendarQueue: "id, eventId", pendingMutations: "requestId", syncState: "id",
     });
+    this.version(2).stores({ colleagueDetails: "id, colleagueId" });
   }
 }
 
@@ -61,7 +64,10 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
     { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", clientId: "client-1", location: "Whitefield", mapsUrl: "https://maps.example.test/fictional-whitefield", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", version: 1 },
     { id: "fixture-2", time: "10:30", title: "Upanayanam", client: "Fictional Narayan Family", clientId: "client-2", location: "Varthur", mapsUrl: "https://maps.example.test/fictional-varthur", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "PENDING", readinessStatus: "AT_RISK", reason: "Assistant confirmation is pending.", version: 1 },
   ]);
-  await db.colleagues.put({ id: "colleague-ramesh", displayName: "Fictional Ramesh" });
+  await db.colleagues.clear();
+  await db.colleagues.put({ id: "colleague-ramesh", displayName: "Fictional Ramesh", roleDescription: "Assistant purohit", area: "Whitefield", recordState: "ACTIVE", version: 1 });
+  await db.colleagueDetails.clear();
+  await db.colleagueDetails.put({ id: "colleague-contact-1", colleagueId: "colleague-ramesh", contactType: "PHONE", contactValue: "+91 90000 00003", isPrimary: true, whatsAppEnabled: true, version: 1 });
   await db.assignments.put({ id: "assignment-1", eventId: "fixture-1", colleagueId: "colleague-ramesh", assignedRole: "ASSISTANT", assignmentStatus: "CONFIRMED", assistantNote: "Fictional fixture assignment.", version: 1 });
   if (role === "ADMIN") await db.assignments.put({ id: "assignment-2", eventId: "fixture-2", colleagueId: "colleague-ramesh", assignedRole: "ASSISTANT", assignmentStatus: "PENDING", assistantNote: "Awaiting fictional assistant confirmation.", version: 1 });
   await db.tasks.put(role === "ADMIN"

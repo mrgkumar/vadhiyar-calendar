@@ -69,6 +69,8 @@ class AuthorizedSyncService:
             "DetectedConflicts": [],
             "CalendarSyncQueue": [],
             "EventSeries": [],
+            "Colleagues": [],
+            "ColleagueContacts": [],
         }
         for row in self.repository.list_rows("Clients"):
             projected = project_client(user, row, authorized_client_ids=allowed_client_ids)
@@ -84,6 +86,12 @@ class AuthorizedSyncService:
         if user.role is Role.ADMIN:
             records["CalendarSyncQueue"] = [dict(row) for row in self.repository.list_rows("CalendarSyncQueue") if not row.get("DeletedAt")]
             records["EventSeries"] = [dict(row) for row in self.repository.list_rows("EventSeries") if not row.get("DeletedAt")]
+            records["Colleagues"] = [dict(row) for row in self.repository.list_rows("Colleagues") if not row.get("DeletedAt")]
+            records["ColleagueContacts"] = [dict(row) for row in self.repository.list_rows("ColleagueContacts") if not row.get("DeletedAt")]
+        else:
+            assigned_colleague_ids = {str(user.colleague_id)} if user.colleague_id else set()
+            records["Colleagues"] = [self._project_colleague(row, user) for row in self.repository.list_rows("Colleagues") if self._id(row, "ColleagueID") in assigned_colleague_ids and not row.get("DeletedAt")]
+            records["ColleagueContacts"] = [dict(row) for row in self.repository.list_rows("ColleagueContacts") if self._id(row, "ColleagueID") in assigned_colleague_ids and not row.get("DeletedAt")]
         cursor = max((int(row["ChangeSeq"]) for row in self.repository.list_changes()), default=0)
         return BootstrapDataset(environment=self.environment, dataset_generation=self.dataset_generation,
                                 cursor=cursor, records=records)
@@ -165,7 +173,21 @@ class AuthorizedSyncService:
             return None
         if entity_type == "EventSeries":
             return None
+        if entity_type == "Colleagues":
+            colleague_id = self._id(payload, "ColleagueID")
+            if colleague_id != str(user.colleague_id):
+                return None
+            return self._project_colleague(payload, user)
+        if entity_type == "ColleagueContacts":
+            return payload if self._id(payload, "ColleagueID") == str(user.colleague_id) else None
         return None
+
+    @staticmethod
+    def _project_colleague(row: dict[str, Any], user: ApplicationUser) -> dict[str, Any]:
+        projected = dict(row)
+        if user.role is Role.ASSISTANT:
+            projected.pop("Notes", None)
+        return projected
 
 
 class UnavailableSyncService:

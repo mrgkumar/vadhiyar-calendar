@@ -15,6 +15,7 @@ const routeByEntity: Partial<Record<SyncEntity, string>> = {
   intakeRequests: "/intake-requests",
   detectedConflicts: "/conflicts",
   calendarQueue: "/calendar/queue",
+  colleagueDetails: "/colleagues",
 };
 
 const responseIdByEntity: Partial<Record<SyncEntity, string>> = {
@@ -27,6 +28,7 @@ const responseIdByEntity: Partial<Record<SyncEntity, string>> = {
   tasks: "task_id",
   intakeRequests: "intake_request_id",
   detectedConflicts: "conflict_id",
+  colleagueDetails: "contact_id",
 };
 
 /**
@@ -48,8 +50,10 @@ export class HttpMutationTransport implements MutationTransport {
     const startCursor = await this.cursorReader();
     const intakeReview = request.entityType === "intakeRequests" && request.operation === "UPDATE";
     const calendarRetry = request.entityType === "calendarQueue" && request.operation === "UPDATE";
-    const method = intakeReview || calendarRetry || request.operation === "CREATE" ? "POST" : request.operation === "UPDATE" ? "PATCH" : "DELETE";
-    const path = intakeReview ? `${route}/${encodeURIComponent(request.entityId ?? "")}/review` : calendarRetry ? `${route}/${encodeURIComponent(request.entityId ?? "")}/retry` : request.operation === "CREATE" || !request.entityId ? route : `${route}/${encodeURIComponent(request.entityId)}`;
+    const colleagueContactCreate = request.entityType === "colleagueDetails" && request.operation === "CREATE";
+    const method = intakeReview || calendarRetry || colleagueContactCreate || request.operation === "CREATE" ? "POST" : request.operation === "UPDATE" ? "PATCH" : "DELETE";
+    const colleagueId = colleagueContactCreate && request.payload && typeof request.payload === "object" ? String((request.payload as Record<string, unknown>).colleagueId ?? "") : "";
+    const path = intakeReview ? `${route}/${encodeURIComponent(request.entityId ?? "")}/review` : calendarRetry ? `${route}/${encodeURIComponent(request.entityId ?? "")}/retry` : colleagueContactCreate ? `${route}/${encodeURIComponent(colleagueId)}/contacts` : request.operation === "CREATE" || !request.entityId ? route : `${route}/${encodeURIComponent(request.entityId)}`;
     const csrf = readCookie("vadhiyar_csrf");
     if (!csrf) throw new MutationError("CSRF_TOKEN_MISSING", 403);
     const headers: Record<string, string> = {

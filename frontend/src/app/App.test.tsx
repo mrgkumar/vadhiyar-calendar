@@ -49,6 +49,16 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Ceremony saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
+  it("shows admin colleague management and queues a colleague contact", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText("Colleagues")).toBeInTheDocument();
+    expect(screen.getAllByText("Fictional Ramesh")[0]).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Colleague phone"), { target: { value: "+91 90000 00004" } });
+    fireEvent.click(screen.getByText("Queue contact"));
+    expect(await screen.findByText("Contact saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
   it("shows durable outbox status in More", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "More" }));

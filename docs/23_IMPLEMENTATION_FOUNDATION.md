@@ -613,3 +613,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   is introduced in this form.
 - Invalid or incomplete input is rejected locally, and accepted input waits
   for the authoritative event delta rather than fabricating a permanent ID.
+
+## Admin colleague/contact management cache slice
+
+- Authorized sync projects colleague records and nested colleague contacts into
+  Dexie; assistant projections are limited to the linked colleague and omit
+  internal colleague notes.
+- More exposes the admin colleague list, colleague creation, and nested phone
+  contact creation forms.
+- Colleague contact creation uses the protected nested endpoint through the
+  outbox and preserves server-side normalization and primary-contact rules.

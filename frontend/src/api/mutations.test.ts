@@ -5,7 +5,7 @@ import type { SyncTransport } from "../sync/types";
 
 const eventId = "00000000-0000-4000-8000-000000000001";
 
-function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" = "events"): SyncTransport {
+function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" = "events"): SyncTransport {
   return {
     fetchBootstrap: vi.fn(),
     fetchDelta: vi.fn(async () => ({
@@ -85,5 +85,15 @@ describe("HttpMutationTransport", () => {
     const request: MutationRequest & { idempotencyKey: string } = { requestId: "calendar-retry", entityType: "calendarQueue", entityId: eventId, operation: "UPDATE", baseVersion: 1, payload: {}, idempotencyKey: "calendar-retry" };
     await new HttpMutationTransport("https://api.example.test", syncTransport("calendarQueue"), async () => 2, fetcher).send(request);
     expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/calendar/queue/${eventId}/retry`, expect.objectContaining({ method: "POST", body: JSON.stringify({}), headers: expect.objectContaining({ "If-Match-Version": "1" }) }));
+  });
+
+  it("sends colleague contact creation to the nested contact endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ contact_id: eventId, version: 1 }), { status: 201 }));
+    const colleagueId = "00000000-0000-4000-8000-000000000003";
+    const payload = { colleagueId, contactType: "PHONE", contactValue: "+91 90000 00003", isPrimary: true, whatsAppEnabled: true };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "colleague-contact-create", entityType: "colleagueDetails", operation: "CREATE", payload, idempotencyKey: "colleague-contact-create" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("colleagueDetails"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/colleagues/${colleagueId}/contacts`, expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 });

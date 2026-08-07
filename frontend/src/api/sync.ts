@@ -59,7 +59,7 @@ function mapBootstrapRecords(records: Record<string, Array<Record<string, unknow
 function mapEntity(name: string): SyncEntity {
   const mapping: Record<string, SyncEntity> = {
     Clients: "clients", ClientContacts: "clientDetails", Colleagues: "colleagues", Events: "events",
-    EventAssignments: "assignments", Tasks: "tasks", EventSeries: "eventSeries", EventTypes: "eventTypes",
+    EventAssignments: "assignments", ColleagueContacts: "colleagueDetails", Tasks: "tasks", EventSeries: "eventSeries", EventTypes: "eventTypes",
     DetectedConflicts: "detectedConflicts", IntakeRequests: "intakeRequests", CalendarSyncQueue: "calendarQueue",
   };
   const entity = mapping[name];
@@ -72,7 +72,7 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   const row = input as Record<string, unknown>;
   const idKey: Record<SyncEntity, string> = {
     clients: "ClientID", clientDetails: "ClientContactID", colleagues: "ColleagueID", events: "EventID", eventDetails: "EventID",
-    eventSeries: "EventSeriesID", assignments: "AssignmentID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID", intakeRequests: "IntakeRequestID", calendarQueue: "QueueID",
+    eventSeries: "EventSeriesID", assignments: "AssignmentID", colleagueDetails: "ColleagueContactID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID", intakeRequests: "IntakeRequestID", calendarQueue: "QueueID",
   };
   const id = row.id ?? row[idKey[entity]];
   if (typeof id !== "string") throw new Error(`sync ${entity} record has no ID`);
@@ -101,6 +101,12 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   }
   if (entity === "calendarQueue") {
     return { id, eventId: String(row.EventID ?? ""), operation: row.Operation, status: row.Status, attemptCount: Number(row.AttemptCount ?? 0), ...(typeof row.NextAttemptAt === "string" ? { nextAttemptAt: row.NextAttemptAt } : {}), ...(typeof row.LastErrorCode === "string" ? { lastErrorCode: row.LastErrorCode } : {}), ...(typeof row.LastErrorMessage === "string" ? { lastErrorMessage: row.LastErrorMessage } : {}), version: Number(row.Version ?? 1) };
+  }
+  if (entity === "colleagues") {
+    return { id, displayName: String(row.DisplayName ?? ""), ...(typeof row.RoleDescription === "string" ? { roleDescription: row.RoleDescription } : {}), ...(typeof row.Seniority === "string" ? { seniority: row.Seniority } : {}), ...(typeof row.Area === "string" ? { area: row.Area } : {}), ...(typeof row.Notes === "string" ? { notes: row.Notes } : {}), ...(typeof row.RecordState === "string" ? { recordState: row.RecordState } : {}), version: Number(row.Version ?? 1) };
+  }
+  if (entity === "colleagueDetails") {
+    return { id, colleagueId: String(row.ColleagueID ?? ""), contactType: row.ContactType === "EMAIL" ? "EMAIL" : "PHONE", contactValue: String(row.ContactValue ?? ""), label: typeof row.Label === "string" ? row.Label : undefined, isPrimary: asBool(row.IsPrimary), whatsAppEnabled: asBool(row.WhatsAppEnabled), version: Number(row.Version ?? 1) };
   }
   if (entity === "eventSeries") {
     const reasons = typeof row.SeriesHealthReasonJSON === "string" ? safeJson(row.SeriesHealthReasonJSON) : row.SeriesHealthReasonJSON;
