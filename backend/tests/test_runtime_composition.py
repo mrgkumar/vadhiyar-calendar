@@ -1,6 +1,8 @@
 from app.api.clients import get_client_creation_service, get_client_read_service
 from app.api.events import get_event_service
-from app.runtime import get_runtime_repository
+from app.config import Settings
+from app.repositories.google_transactional import GoogleSheetsTransactionalRepository
+from app.runtime import compose_google_repository, get_runtime_repository
 from app.services.clients import ClientCreationService, ClientReadService
 from app.services.events import EventService
 
@@ -29,3 +31,20 @@ def test_google_runtime_does_not_fall_back_to_in_memory_repository(monkeypatch) 
     get_runtime_repository.cache_clear()
     assert get_runtime_repository() is None
     get_runtime_repository.cache_clear()
+
+
+def test_google_repository_composition_is_explicit_and_injectable() -> None:
+    class Service:
+        def spreadsheets(self):
+            raise AssertionError("fake composition must not call Google APIs")
+
+    settings = Settings(
+        google_oauth_client_id="fictional-client",
+        operational_spreadsheet_id="fictional-sheet",
+        calendar_id="fictional-calendar",
+        panchangam_source_spreadsheet_id="fictional-panchangam",
+        session_secret="a-development-secret-long-enough",
+    )
+    repository = compose_google_repository(settings, sheets_service=Service())
+    assert isinstance(repository, GoogleSheetsTransactionalRepository)
+    assert repository.spreadsheet_id == "fictional-sheet"
