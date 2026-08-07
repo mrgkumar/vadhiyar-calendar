@@ -128,6 +128,17 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - worksheet coordinates remain behind the repository and all rows are checked
   against the exact schema.
 
+## Google Sheets repository adapter
+
+- `GoogleSheetsRepository` reads exact worksheet headers and rows through the
+  Google Sheets values API and validates every row against `sheet_schema.yaml`;
+- workbook verification checks the complete expected worksheet set;
+- append writes preserve schema column order and serialize JSON/boolean cells
+  explicitly;
+- Google client creation is injected, so local tests use a fake transport and
+  no credentialed request is represented as proven;
+- the adapter is backend-only and is not imported by frontend code.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;

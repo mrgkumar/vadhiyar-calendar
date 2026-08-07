@@ -11,6 +11,7 @@ from .transactional import (
     RepositoryVersionConflict,
     TransactionalInMemorySheetsRepository,
 )
+from .google_sheets import GoogleSheetsRepository
 
 __all__ = [
     "IdempotencyConflict",
@@ -18,4 +19,5 @@ __all__ = [
     "MutationResult",
     "RepositoryVersionConflict",
     "TransactionalInMemorySheetsRepository",
+    "GoogleSheetsRepository",
 ]
