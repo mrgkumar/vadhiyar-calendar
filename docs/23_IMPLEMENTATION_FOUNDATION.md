@@ -633,3 +633,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   waits for the authoritative event and assignment deltas.
 - Assistants retain only their own assignment status/note editing surface and
   cannot create assignments.
+
+## Admin event-type catalog slice
+
+- Admin bootstrap/delta projections include active `EventTypes`; assistants do
+  not receive the admin catalog projection.
+- More lists cached event types and lets an admin queue a catalog creation with
+  duration, requirements, record state, and sort order.
+- One-time ceremony creation may select an existing cached event type. This is
+  catalog linkage only; it does not introduce templates, checklists, or other
+  deferred workflow behavior.

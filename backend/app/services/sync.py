@@ -71,6 +71,7 @@ class AuthorizedSyncService:
             "EventSeries": [],
             "Colleagues": [],
             "ColleagueContacts": [],
+            "EventTypes": [],
         }
         for row in self.repository.list_rows("Clients"):
             projected = project_client(user, row, authorized_client_ids=allowed_client_ids)
@@ -88,6 +89,7 @@ class AuthorizedSyncService:
             records["EventSeries"] = [dict(row) for row in self.repository.list_rows("EventSeries") if not row.get("DeletedAt")]
             records["Colleagues"] = [dict(row) for row in self.repository.list_rows("Colleagues") if not row.get("DeletedAt")]
             records["ColleagueContacts"] = [dict(row) for row in self.repository.list_rows("ColleagueContacts") if not row.get("DeletedAt")]
+            records["EventTypes"] = [dict(row) for row in self.repository.list_rows("EventTypes") if not row.get("DeletedAt")]
         else:
             assigned_colleague_ids = {str(user.colleague_id)} if user.colleague_id else set()
             records["Colleagues"] = [self._project_colleague(row, user) for row in self.repository.list_rows("Colleagues") if self._id(row, "ColleagueID") in assigned_colleague_ids and not row.get("DeletedAt")]
@@ -180,6 +182,8 @@ class AuthorizedSyncService:
             return self._project_colleague(payload, user)
         if entity_type == "ColleagueContacts":
             return payload if self._id(payload, "ColleagueID") == str(user.colleague_id) else None
+        if entity_type == "EventTypes":
+            return None
         return None
 
     @staticmethod

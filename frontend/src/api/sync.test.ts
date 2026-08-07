@@ -102,4 +102,13 @@ describe("HttpSyncTransport", () => {
     expect(payload.records.colleagues?.[0]).toMatchObject({ id, displayName: "Fictional Ramesh", roleDescription: "Assistant purohit", version: 2 });
     expect(payload.records.colleagueDetails?.[0]).toMatchObject({ id: contactId, colleagueId: id, contactType: "PHONE", isPrimary: true, whatsAppEnabled: true });
   });
+
+  it("maps the admin event-type catalog into the cache shape", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-15", cursor: 15,
+      records: { EventTypes: [{ EventTypeID: id, Name: "Fictional Homam", DefaultDurationMinutes: 60, DefaultRequirements: "Fictional requirements", RecordState: "ACTIVE", SortOrder: 1, Version: 2 }] },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.eventTypes?.[0]).toMatchObject({ id, name: "Fictional Homam", defaultDurationMinutes: 60, defaultRequirements: "Fictional requirements", sortOrder: 1, version: 2 });
+  });
 });

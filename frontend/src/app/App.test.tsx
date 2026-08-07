@@ -45,8 +45,19 @@ describe("cache-first role views", () => {
     fireEvent.change(screen.getByLabelText("New ceremony title"), { target: { value: "Fictional New Ceremony" } });
     fireEvent.change(screen.getByLabelText("New ceremony date"), { target: { value: "2026-08-20" } });
     fireEvent.change(screen.getByLabelText("New ceremony time"), { target: { value: "09:30" } });
+    fireEvent.change(screen.getByLabelText("New ceremony event type"), { target: { value: "event-type-homam" } });
     fireEvent.click(screen.getByText("Queue ceremony"));
     expect(await screen.findByText("Ceremony saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
+  it("lets an admin add an event type to the cached catalog", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText("Event types")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New event type name"), { target: { value: "Fictional Vratham" } });
+    fireEvent.change(screen.getByLabelText("New event type duration"), { target: { value: "90" } });
+    fireEvent.click(screen.getByText("Queue event type"));
+    expect(await screen.findByText("Event type saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
   it("shows admin colleague management and queues a colleague contact", async () => {

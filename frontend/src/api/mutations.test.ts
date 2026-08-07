@@ -5,7 +5,7 @@ import type { SyncTransport } from "../sync/types";
 
 const eventId = "00000000-0000-4000-8000-000000000001";
 
-function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" | "assignments" = "events"): SyncTransport {
+function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" | "assignments" | "eventTypes" = "events"): SyncTransport {
   return {
     fetchBootstrap: vi.fn(),
     fetchDelta: vi.fn(async () => ({
@@ -104,5 +104,14 @@ describe("HttpMutationTransport", () => {
     const request: MutationRequest & { idempotencyKey: string } = { requestId: "assignment-create", entityType: "assignments", operation: "CREATE", payload, idempotencyKey: "assignment-create" };
     await new HttpMutationTransport("https://api.example.test", syncTransport("assignments"), async () => 2, fetcher).send(request);
     expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/assignments", expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
+  });
+
+  it("sends event-type creation to the admin catalog endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ event_type_id: eventId, version: 1 }), { status: 201 }));
+    const payload = { name: "Fictional Homam", defaultDurationMinutes: 60, recordState: "ACTIVE", sortOrder: 0 };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "event-type-create", entityType: "eventTypes", operation: "CREATE", payload, idempotencyKey: "event-type-create" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("eventTypes"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/event-types", expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 });

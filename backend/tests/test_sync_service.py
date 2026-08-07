@@ -91,6 +91,20 @@ def test_colleagues_and_contacts_are_projected_with_assistant_note_minimization(
     assert assistant.records["ColleagueContacts"][0]["ColleagueID"] == str(colleague_id)
 
 
+def test_event_types_are_projected_only_to_admin_catalogs() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    event_type_id = uuid4()
+    repo.append_rows("EventTypes", [{
+        "EventTypeID": str(event_type_id), "Name": "Fictional Homam", "DefaultDurationMinutes": 60,
+        "DefaultPreparationNote": None, "DefaultRequirements": "Fictional requirements", "RecordState": "ACTIVE",
+        "SortOrder": 1, "Version": 2, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }])
+    admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
+    assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, uuid4()))
+    assert admin.records["EventTypes"][0]["EventTypeID"] == str(event_type_id)
+    assert assistant.records["EventTypes"] == []
+
+
 def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
     repo = TransactionalInMemorySheetsRepository()
     intake_id = uuid4()

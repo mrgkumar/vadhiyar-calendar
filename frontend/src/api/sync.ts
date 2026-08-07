@@ -108,6 +108,9 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   if (entity === "colleagueDetails") {
     return { id, colleagueId: String(row.ColleagueID ?? ""), contactType: row.ContactType === "EMAIL" ? "EMAIL" : "PHONE", contactValue: String(row.ContactValue ?? ""), label: typeof row.Label === "string" ? row.Label : undefined, isPrimary: asBool(row.IsPrimary), whatsAppEnabled: asBool(row.WhatsAppEnabled), version: Number(row.Version ?? 1) };
   }
+  if (entity === "eventTypes") {
+    return { id, name: String(row.Name ?? ""), ...(typeof row.DefaultDurationMinutes === "number" ? { defaultDurationMinutes: row.DefaultDurationMinutes } : {}), ...(typeof row.DefaultPreparationNote === "string" ? { defaultPreparationNote: row.DefaultPreparationNote } : {}), ...(typeof row.DefaultRequirements === "string" ? { defaultRequirements: row.DefaultRequirements } : {}), ...(typeof row.RecordState === "string" ? { recordState: row.RecordState } : {}), sortOrder: Number(row.SortOrder ?? 0), version: Number(row.Version ?? 1) };
+  }
   if (entity === "eventSeries") {
     const reasons = typeof row.SeriesHealthReasonJSON === "string" ? safeJson(row.SeriesHealthReasonJSON) : row.SeriesHealthReasonJSON;
     const firstReason = Array.isArray(reasons) && reasons[0] && typeof reasons[0] === "object" ? (reasons[0] as Record<string, unknown>).explanation : undefined;
