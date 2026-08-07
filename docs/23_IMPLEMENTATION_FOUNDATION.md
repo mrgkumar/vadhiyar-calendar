@@ -428,6 +428,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 ## Cache-first UX foundation
 
 - The React shell now renders Home, Today, This Week, Clients, and More from IndexedDB-backed fixture records without a blocking network request.
+- Event rows retain the authoritative `ClientID` relationship while the shell
+  resolves the visible family label from the authorized cached Clients
+  projection; a missing client record leaves the server-provided fallback
+  unchanged.
 - Lead Home shows Command Center sections and explainable attention reasons; assistant Home is assigned-ceremony-first.
 - Today/This Week use Compact Field Mode rows with one primary action and two secondary communication/map actions.
 - Assistant client views use the authorized fixture projection; no broader client list is exposed by the local UI seam.
