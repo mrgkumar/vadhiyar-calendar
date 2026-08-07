@@ -35,6 +35,9 @@ def test_panchangam_preview_writes_zero_and_source_driven_series_generates_idemp
     generation_request = uuid4()
     result = service.generate(owner, series.series_id, request_id=generation_request, now=datetime(2026, 8, 1, tzinfo=UTC))
     assert result.generated == 1 and result.health_status is SeriesHealthStatus.WARNING
+    generated_event = repo.list_rows("Events")[0]
+    assert generated_event["StartDateTimeUTC"] == "2026-08-08T04:30:00+00:00"
+    assert generated_event["Timezone"] == "Asia/Kolkata"
     retry = service.generate(owner, series.series_id, request_id=generation_request, now=datetime(2026, 8, 2, tzinfo=UTC))
     assert retry.replayed is True and len(repo.list_rows("Events")) == 1
 

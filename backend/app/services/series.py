@@ -4,6 +4,7 @@ import json
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field
 
@@ -58,9 +59,13 @@ class SeriesNotFoundError(KeyError):
 
 
 class SeriesService:
-    def __init__(self, repository: TransactionalInMemorySheetsRepository) -> None:
+    def __init__(self, repository: TransactionalInMemorySheetsRepository, default_timezone: str = "Asia/Kolkata") -> None:
         self.repository = repository
         self.generator = RecurrenceGenerator()
+        try:
+            self.default_timezone = ZoneInfo(default_timezone)
+        except Exception as error:
+            raise ValueError(f"invalid default timezone: {default_timezone}") from error
 
     def list_panchangam(self, user: ApplicationUser) -> list[dict[str, Any]]:
         return [dict(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
@@ -118,9 +123,9 @@ class SeriesService:
         for occurrence in generated.occurrences:
             if occurrence.occurrence_key in existing_by_key: continue
             event_id = uuid5(NAMESPACE_URL, f"vadhiyar/occurrence/{occurrence.occurrence_key}")
-            start = datetime.combine(occurrence.local_date, occurrence.start_time).astimezone(UTC)
+            start = datetime.combine(occurrence.local_date, occurrence.start_time, tzinfo=self.default_timezone).astimezone(UTC)
             end = start + timedelta(minutes=int(series.get("DefaultDurationMinutes") or 60))
-            record = self._event_record(event_id, series, occurrence, start, end, user, now=now)
+            record = self._event_record(event_id, series, occurrence, start, end, user, timezone=self.default_timezone.key, now=now)
             mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/{occurrence.occurrence_key}"), user_id=user.user_id, user_email=user.email, action="series.generate_event", entity_type="Events", entity_id=event_id, operation="CREATE", record=record))
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         series_patch = {"SeriesHealthStatus": generated.health_status.value, "SeriesHealthReasonJSON": [{"code": generated.health_status.value, "explanation": generated.health_reason}], "LastGeneratedAt": timestamp, "LastCalculatedAt": timestamp}
@@ -145,9 +150,9 @@ class SeriesService:
         return PanchangamDate(gregorian_date=date.fromisoformat(str(row["GregorianDate"])), timezone=str(row["Timezone"]), masa=row.get("Masa"), paksha=row.get("Paksha"), tithi=row.get("Tithi"), nakshatra=row.get("Nakshatra"), is_amavasya=bool(row.get("IsAmavasya")), source_label=str(row["SourceLabel"]), source_version=str(row["SourceVersion"]), verified=bool(row.get("Verified")), record_state=RecordState(str(row.get("RecordState", "ACTIVE"))))
 
     @staticmethod
-    def _event_record(event_id: UUID, series: dict[str, Any], occurrence: GeneratedOccurrence, start: datetime, end: datetime, user: ApplicationUser, *, now: datetime | None) -> dict[str, Any]:
+    def _event_record(event_id: UUID, series: dict[str, Any], occurrence: GeneratedOccurrence, start: datetime, end: datetime, user: ApplicationUser, *, timezone: str, now: datetime | None) -> dict[str, Any]:
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
-        return {"EventID": str(event_id), "EventSeriesID": str(series["EventSeriesID"]), "OccurrenceKey": occurrence.occurrence_key, "OccurrenceSource": OccurrenceSource.SERIES_GENERATED.value, "OccurrenceOverride": occurrence.occurrence_override, "GeneratedFromSeriesVersion": occurrence.generated_from_series_version, "ClientID": str(series["ClientID"]), "EventTypeID": series.get("EventTypeID"), "Title": series["Title"], "StartDateTimeUTC": start.isoformat(), "EndDateTimeUTC": end.isoformat(), "Timezone": "UTC", "Location": series.get("DefaultLocation"), "LocationPending": not bool(series.get("DefaultLocation")), "MapsURL": series.get("DefaultMapsURL"), "LifecycleStatus": EventLifecycleStatus.TENTATIVE.value, "ClientConfirmationStatus": ClientConfirmationStatus.UNKNOWN.value, "AssistantCoverageStatus": "NOT_REQUIRED", "ReadinessStatus": "NOT_EVALUATED", "ReadinessReasonJSON": [{"code": "LIFECYCLE_NOT_CONFIRMED", "explanation": "The generated occurrence requires confirmation before operation."}], "LastOperationalCalculatedAt": timestamp, "Requirements": series.get("DefaultRequirements"), "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": CalendarSyncStatus.NOT_REQUIRED.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
+        return {"EventID": str(event_id), "EventSeriesID": str(series["EventSeriesID"]), "OccurrenceKey": occurrence.occurrence_key, "OccurrenceSource": OccurrenceSource.SERIES_GENERATED.value, "OccurrenceOverride": occurrence.occurrence_override, "GeneratedFromSeriesVersion": occurrence.generated_from_series_version, "ClientID": str(series["ClientID"]), "EventTypeID": series.get("EventTypeID"), "Title": series["Title"], "StartDateTimeUTC": start.isoformat(), "EndDateTimeUTC": end.isoformat(), "Timezone": timezone, "Location": series.get("DefaultLocation"), "LocationPending": not bool(series.get("DefaultLocation")), "MapsURL": series.get("DefaultMapsURL"), "LifecycleStatus": EventLifecycleStatus.TENTATIVE.value, "ClientConfirmationStatus": ClientConfirmationStatus.UNKNOWN.value, "AssistantCoverageStatus": "NOT_REQUIRED", "ReadinessStatus": "NOT_EVALUATED", "ReadinessReasonJSON": [{"code": "LIFECYCLE_NOT_CONFIRMED", "explanation": "The generated occurrence requires confirmation before operation."}], "LastOperationalCalculatedAt": timestamp, "Requirements": series.get("DefaultRequirements"), "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": CalendarSyncStatus.NOT_REQUIRED.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
 
 
 class SeriesServiceUnavailable(RuntimeError):

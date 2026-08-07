@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth.dependencies import require_admin_session, require_csrf
 from app.auth.models import AuthenticatedSession
+from app.config import Settings, get_settings
 from app.models.enums import RecurrenceMode
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
 from app.services.events import EventNotFoundError
@@ -42,9 +43,9 @@ class EventSeriesInput(BaseModel):
         return EventSeriesCreate.model_validate(self.model_dump())
 
 
-def get_series_service() -> SeriesService | UnavailableSeriesService:
+def get_series_service(settings: Settings = Depends(get_settings)) -> SeriesService | UnavailableSeriesService:
     repo = get_runtime_repository()
-    return SeriesService(repo) if repo else UnavailableSeriesService()
+    return SeriesService(repo, settings.default_timezone) if repo else UnavailableSeriesService()
 
 
 @router.get("/panchangam/dates", response_model=list[dict[str, object]])

@@ -374,6 +374,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Panchangam dates are accepted only as supplied Gregorian source rows with source label/version; no astronomical calculation or invented date is performed.
 - Generation supports the existing Gregorian and source-driven recurrence modes, writes independent Events with `SERIES_GENERATED` provenance, avoids duplicate occurrence keys, and preserves occurrence overrides.
 - Generation retries use deterministic child request IDs. A source-coverage warning is retained when the curated source ends before the requested rolling horizon.
+- Generated local occurrence times are interpreted in the configured backend default timezone before UTC persistence; the event retains that timezone for later display/projection.
 - The live Google Sheets source import and transactional production adapter remain external setup seams; local tests use the exact in-memory schema.
 - EventSeries list and health API reads are ADMIN-only, matching the least-privilege projection rule; assistants receive only assigned event data through bootstrap/delta.
 
