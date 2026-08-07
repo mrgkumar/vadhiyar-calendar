@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
@@ -54,7 +55,34 @@ class SeriesGenerationResult(BaseModel):
     replayed: bool = False
 
 
+class SeriesReconciliationPreview(BaseModel):
+    series_id: UUID
+    current_version: int
+    fingerprint: str
+    additions: list[str] = Field(default_factory=list)
+    removals: list[str] = Field(default_factory=list)
+    preserved_overrides: list[str] = Field(default_factory=list)
+    health_status: SeriesHealthStatus
+    health_reason: str
+    requires_approval: bool = True
+
+
+class SeriesReconciliationResult(BaseModel):
+    series_id: UUID
+    version: int
+    added: int
+    archived: int
+    preserved_overrides: int
+    health_status: SeriesHealthStatus
+    health_reason: str
+    replayed: bool = False
+
+
 class SeriesNotFoundError(KeyError):
+    pass
+
+
+class ReconciliationRequiredError(ValueError):
     pass
 
 
@@ -132,6 +160,94 @@ class SeriesService:
         mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/series"), user_id=user.user_id, user_email=user.email, action="series.generate", entity_type="EventSeries", entity_id=series_id, operation="UPDATE", record=series_patch, expected_version=int(series["Version"])))
         results = self.repository.apply_batch(mutations, now=now) if mutations else []
         return SeriesGenerationResult(series_id=series_id, generated=len(generated.occurrences), preserved_overrides=sum(1 for item in generated.occurrences if item.occurrence_override), health_status=generated.health_status, health_reason=generated.health_reason, source_coverage_end=generated.source_coverage_end, replayed=bool(results and all(item.replayed for item in results)))
+
+    def preview_reconciliation(self, series_id: UUID, patch: dict[str, Any]) -> SeriesReconciliationPreview:
+        series = self.repository.get_row("EventSeries", series_id)
+        if series is None or series.get("DeletedAt"):
+            raise SeriesNotFoundError(series_id)
+        candidate = self._patched_series(series, patch)
+        generated, existing_events = self._candidate_occurrences(candidate, series_id)
+        existing_by_key = {str(row.get("OccurrenceKey")): row for row in existing_events}
+        generated_keys = {item.occurrence_key for item in generated.occurrences}
+        additions = sorted(generated_keys - existing_by_key.keys())
+        preserved = sorted(key for key, row in existing_by_key.items() if row.get("OccurrenceOverride") and key not in generated_keys)
+        preserved += sorted(item.occurrence_key for item in generated.occurrences if item.occurrence_override)
+        preserved = sorted(set(preserved))
+        removals = sorted(key for key, row in existing_by_key.items() if key not in generated_keys and not row.get("OccurrenceOverride"))
+        fingerprint = self._reconciliation_fingerprint(int(series.get("Version", 1)), patch, additions, removals, preserved)
+        return SeriesReconciliationPreview(series_id=series_id, current_version=int(series.get("Version", 1)), fingerprint=fingerprint,
+            additions=additions, removals=removals, preserved_overrides=preserved, health_status=generated.health_status,
+            health_reason=generated.health_reason)
+
+    def reconcile(self, user: ApplicationUser, series_id: UUID, patch: dict[str, Any], *, expected_version: int,
+                  preview_fingerprint: str, approved: bool, request_id: UUID, now: datetime | None = None) -> SeriesReconciliationResult:
+        if not approved:
+            raise ReconciliationRequiredError("explicit approval is required before applying recurrence reconciliation")
+        current = self.repository.get_row("EventSeries", series_id)
+        if current is None or current.get("DeletedAt"):
+            raise SeriesNotFoundError(series_id)
+        if int(current.get("Version", 1)) != expected_version:
+            raise ReconciliationRequiredError("series changed after preview; request a new reconciliation preview")
+        preview = self.preview_reconciliation(series_id, patch)
+        if preview.fingerprint != preview_fingerprint:
+            raise ReconciliationRequiredError("reconciliation preview no longer matches the requested approval")
+        candidate = self._patched_series(current, patch)
+        generated, existing_events = self._candidate_occurrences(candidate, series_id)
+        existing_by_key = {str(row.get("OccurrenceKey")): row for row in existing_events}
+        mutations: list[MutationRequest] = []
+        timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        for occurrence in generated.occurrences:
+            if occurrence.occurrence_key in existing_by_key:
+                continue
+            event_id = uuid5(NAMESPACE_URL, f"vadhiyar/occurrence/{occurrence.occurrence_key}")
+            start = datetime.combine(occurrence.local_date, occurrence.start_time, tzinfo=self.default_timezone).astimezone(UTC)
+            end = start + timedelta(minutes=int(candidate.get("DefaultDurationMinutes") or 60))
+            mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/{occurrence.occurrence_key}"), user_id=user.user_id, user_email=user.email,
+                action="series.reconcile_event", entity_type="Events", entity_id=event_id, operation="CREATE",
+                record=self._event_record(event_id, candidate, occurrence, start, end, user, timezone=self.default_timezone.key, now=now)))
+        for row in existing_events:
+            key = str(row.get("OccurrenceKey"))
+            if key in preview.removals:
+                mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/archive/{key}"), user_id=user.user_id, user_email=user.email,
+                    action="series.reconcile_archive_event", entity_type="Events", entity_id=UUID(str(row["EventID"])), operation="DELETE", record={}, expected_version=int(row.get("Version", 1))))
+        series_patch = {key: candidate[key] for key in ("RecurrenceMode", "RecurrenceConfigJSON", "StartDate", "EndDate", "DefaultStartTime", "DefaultDurationMinutes", "DefaultLocation", "DefaultMapsURL", "DefaultRequirements") if candidate.get(key) != current.get(key)}
+        series_patch.update({"SeriesHealthStatus": generated.health_status.value, "SeriesHealthReasonJSON": [{"code": generated.health_status.value, "explanation": generated.health_reason}], "LastCalculatedAt": timestamp})
+        mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/series"), user_id=user.user_id, user_email=user.email,
+            action="series.reconcile", entity_type="EventSeries", entity_id=series_id, operation="UPDATE", record=series_patch, expected_version=expected_version))
+        results = self.repository.apply_batch(mutations, now=now)
+        return SeriesReconciliationResult(series_id=series_id, version=results[-1].version, added=len(preview.additions), archived=len(preview.removals),
+            preserved_overrides=len(preview.preserved_overrides), health_status=generated.health_status, health_reason=generated.health_reason,
+            replayed=bool(results and all(item.replayed for item in results)))
+
+    def _candidate_occurrences(self, series: dict[str, Any], series_id: UUID) -> tuple[Any, list[dict[str, Any]]]:
+        definition = EventSeriesDefinition(series_id=series_id, recurrence_mode=RecurrenceMode(str(series["RecurrenceMode"])), recurrence_config=series.get("RecurrenceConfigJSON") or {},
+            start_date=date.fromisoformat(str(series["StartDate"])), end_date=date.fromisoformat(str(series["EndDate"])) if series.get("EndDate") else None,
+            generation_horizon_date=date.fromisoformat(str(series["GenerationHorizonDate"])) if series.get("GenerationHorizonDate") else None,
+            default_start_time=time.fromisoformat(str(series["DefaultStartTime"])), series_version=int(series.get("Version", 1)))
+        existing_events = [row for row in self.repository.list_rows("Events") if str(row.get("EventSeriesID")) == str(series_id) and not row.get("DeletedAt")]
+        existing = [GeneratedOccurrence(occurrence_key=str(row["OccurrenceKey"]), local_date=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).date(), start_time=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).time(), occurrence_source=OccurrenceSource(str(row["OccurrenceSource"])), generated_from_series_version=int(row.get("GeneratedFromSeriesVersion") or 1), occurrence_override=bool(row.get("OccurrenceOverride"))) for row in existing_events]
+        panchangam = [self._panchangam(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
+        return self.generator.generate(definition, panchangam_dates=panchangam, existing=existing, system_horizon_date=(datetime.now(UTC).date() + timedelta(days=365))), existing_events
+
+    @staticmethod
+    def _patched_series(series: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+        aliases = {"recurrenceMode": "RecurrenceMode", "recurrenceConfig": "RecurrenceConfigJSON", "startDate": "StartDate", "endDate": "EndDate", "defaultStartTime": "DefaultStartTime", "defaultDurationMinutes": "DefaultDurationMinutes", "defaultLocation": "DefaultLocation", "defaultMapsUrl": "DefaultMapsURL", "defaultRequirements": "DefaultRequirements"}
+        candidate = dict(series)
+        for key, value in patch.items():
+            column = aliases.get(key, key)
+            if column not in aliases.values():
+                raise ValueError(f"series field is not reconciliation-editable: {key}")
+            candidate[column] = value
+        if isinstance(candidate.get("RecurrenceMode"), RecurrenceMode): candidate["RecurrenceMode"] = candidate["RecurrenceMode"].value
+        if isinstance(candidate.get("StartDate"), date): candidate["StartDate"] = candidate["StartDate"].isoformat()
+        if isinstance(candidate.get("EndDate"), date): candidate["EndDate"] = candidate["EndDate"].isoformat()
+        if isinstance(candidate.get("DefaultStartTime"), time): candidate["DefaultStartTime"] = candidate["DefaultStartTime"].isoformat()
+        return candidate
+
+    @staticmethod
+    def _reconciliation_fingerprint(version: int, patch: dict[str, Any], additions: list[str], removals: list[str], preserved: list[str]) -> str:
+        payload = {"version": version, "patch": patch, "additions": additions, "removals": removals, "preserved": preserved}
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
     @staticmethod
     def _normalize_panchangam(source: dict[str, Any], user: ApplicationUser, index: int, *, now: datetime | None) -> dict[str, Any]:

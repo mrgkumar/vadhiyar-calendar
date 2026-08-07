@@ -159,6 +159,22 @@ Generated occurrence key:
 
 The backend enforces uniqueness inside an EventSeries.
 
+## 9. Rule/source reconciliation safety
+
+A change to a series rule or occurrence defaults must use the two-step
+reconciliation flow:
+
+1. `POST /event-series/{id}/reconciliation-preview` computes additions,
+   removals, preserved overrides, and Series Health without authoritative
+   writes.
+2. `POST /event-series/{id}/reconcile` applies only when the caller supplies
+   the preview fingerprint, matching series version, and explicit approval.
+
+The apply operation is idempotent and transactional. Non-overridden removed
+occurrences become tombstones; occurrence overrides are retained even when the
+new rule no longer matches them. A stale or mismatched preview fails with
+`RECURRENCE_RECONCILIATION_REQUIRED`.
+
 Re-running generation therefore does not create duplicates.
 
 ## 9. Generated occurrence provenance

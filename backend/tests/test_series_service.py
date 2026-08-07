@@ -1,12 +1,13 @@
 from datetime import UTC, date, datetime, time
 from uuid import UUID, uuid4
 import inspect
+import pytest
 
 from app.auth.models import ApplicationUser
 from app.models.enums import RecurrenceMode, Role, SeriesHealthStatus
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
-from app.services.series import EventSeriesCreate, SeriesService
+from app.services.series import EventSeriesCreate, ReconciliationRequiredError, SeriesService
 from app.api import series as series_api
 from app.tests_support import client_create_input
 
@@ -55,3 +56,28 @@ def test_generated_occurrence_override_is_preserved() -> None:
     regenerated = service.generate(owner, series.series_id, request_id=uuid4(), now=datetime(2026, 8, 2, tzinfo=UTC))
     assert regenerated.preserved_overrides == 1
     assert repo.get_row("Events", UUID(event["EventID"]))["StartDateTimeUTC"] == "2026-08-08T12:00:00+00:00"
+
+
+def test_reconciliation_preview_is_read_only_and_approval_archives_removed_occurrences() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = SeriesService(repo)
+    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional monthly", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
+        recurrence_config={"day": 8}, start_date=date(2026, 8, 1), end_date=date(2026, 9, 30), default_start_time=time(10)), request_id=uuid4())
+    service.generate(owner, created.series_id, request_id=uuid4(), now=datetime(2026, 8, 1, tzinfo=UTC))
+    before_events = repo.list_rows("Events")
+    before_audit = repo.list_rows("AuditLog")
+    before_changes = repo.list_rows("SyncChanges")
+    preview = service.preview_reconciliation(created.series_id, {"endDate": "2026-08-31"})
+    assert len(preview.removals) == 1
+    assert repo.list_rows("Events") == before_events
+    assert repo.list_rows("AuditLog") == before_audit
+    assert repo.list_rows("SyncChanges") == before_changes
+    with pytest.raises(ReconciliationRequiredError):
+        service.reconcile(owner, created.series_id, {"endDate": "2026-08-31"}, expected_version=2,
+                          preview_fingerprint="0" * 64, approved=True, request_id=uuid4())
+    result = service.reconcile(owner, created.series_id, {"endDate": "2026-08-31"}, expected_version=2,
+                               preview_fingerprint=preview.fingerprint, approved=True, request_id=uuid4())
+    assert result.archived == 1
+    assert repo.get_row("EventSeries", created.series_id)["EndDate"] == "2026-08-31"
+    assert sum(1 for row in repo.list_rows("Events") if row.get("DeletedAt")) == 1

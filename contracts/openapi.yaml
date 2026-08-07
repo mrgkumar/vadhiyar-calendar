@@ -576,6 +576,45 @@ paths:
         "409": {description: RECURRENCE_RECONCILIATION_REQUIRED}
         "422": {description: Source/rule validation error}
 
+  /event-series/{seriesId}/reconciliation-preview:
+    post:
+      operationId: previewEventSeriesReconciliation
+      description: ADMIN-only read-only preview. No authoritative rows, tombstones, audit entries, or sync changes are written.
+      parameters:
+        - in: path
+          name: seriesId
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SeriesReconciliationInput"}
+      responses:
+        "200": {description: Deterministic reconciliation preview requiring explicit approval}
+        "422": {description: Invalid recurrence rule}
+
+  /event-series/{seriesId}/reconcile:
+    post:
+      operationId: applyEventSeriesReconciliation
+      description: ADMIN-only explicit approval. The fingerprint must match a current preview and If-Match-Version must match the series version.
+      parameters:
+        - in: path
+          name: seriesId
+          required: true
+          schema: {type: string, format: uuid}
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SeriesReconciliationApprovalInput"}
+      responses:
+        "200": {description: Approved reconciliation applied atomically}
+        "409": {description: RECURRENCE_RECONCILIATION_REQUIRED or optimistic mutation conflict}
+
   /event-series/{seriesId}/health:
     get:
       operationId: getSeriesHealth
@@ -941,3 +980,20 @@ components:
         startDate: {type: string, format: date}
         endDate: {type: [string, "null"], format: date}
         defaultStartTime: {type: string}
+
+    SeriesReconciliationInput:
+      type: object
+      properties:
+        patch:
+          type: object
+          description: Only recurrence rule and occurrence-default fields may be changed through reconciliation.
+          additionalProperties: true
+
+    SeriesReconciliationApprovalInput:
+      allOf:
+        - $ref: "#/components/schemas/SeriesReconciliationInput"
+        - type: object
+          required: [previewFingerprint, approved]
+          properties:
+            previewFingerprint: {type: string, minLength: 64, maxLength: 64}
+            approved: {type: boolean, const: true}

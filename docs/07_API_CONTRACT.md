@@ -87,6 +87,18 @@ No browser-direct source access.
 
 `POST /event-series/{id}/generate` generates only missing occurrences, preserves overrides, is retry-safe, and returns generation/Series Health summary. Material rule changes may return `409 RECURRENCE_RECONCILIATION_REQUIRED` with a keep/preserve/obsolete/create preview; destructive reconciliation requires explicit admin confirmation.
 
+The explicit material-change flow is:
+
+- `POST /event-series/{id}/reconciliation-preview` — read-only deterministic
+  additions/removals/override-preservation preview;
+- `POST /event-series/{id}/reconcile` — admin-only apply requiring the preview
+  fingerprint, matching `If-Match-Version`, CSRF, idempotency, and
+  `approved: true`.
+
+Preview produces no authoritative, audit, or sync writes. Removed future
+occurrences are tombstoned only during approved apply; overridden occurrences
+remain preserved.
+
 ## Forms intake
 
 Raw Form responses never directly create authoritative entities. Promotion is admin-only, validated, duplicate-aware, idempotent, audited and synchronization-aware.

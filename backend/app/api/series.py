@@ -12,8 +12,9 @@ from app.config import Settings, get_settings
 from app.models.enums import RecurrenceMode
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
 from app.services.events import EventNotFoundError
-from app.services.series import (EventSeriesCreate, PanchangamImportResult, SeriesGenerationResult, SeriesMutationResult,
-                                 SeriesNotFoundError, SeriesService, SeriesServiceUnavailable, UnavailableSeriesService)
+from app.services.series import (EventSeriesCreate, PanchangamImportResult, ReconciliationRequiredError, SeriesGenerationResult,
+                                 SeriesMutationResult, SeriesNotFoundError, SeriesReconciliationPreview, SeriesReconciliationResult,
+                                 SeriesService, SeriesServiceUnavailable, UnavailableSeriesService)
 from app.runtime import get_runtime_repository
 
 router = APIRouter(tags=["recurrence"])
@@ -41,6 +42,16 @@ class EventSeriesInput(BaseModel):
 
     def to_domain(self) -> EventSeriesCreate:
         return EventSeriesCreate.model_validate(self.model_dump())
+
+
+class SeriesReconciliationInput(BaseModel):
+    patch: dict[str, object] = Field(default_factory=dict)
+
+
+class SeriesReconciliationApprovalInput(SeriesReconciliationInput):
+    preview_fingerprint: str = Field(alias="previewFingerprint", min_length=64, max_length=64)
+    approved: bool = False
+    model_config = ConfigDict(populate_by_name=True)
 
 
 def get_series_service(settings: Settings = Depends(get_settings)) -> SeriesService | UnavailableSeriesService:
@@ -84,6 +95,28 @@ def generate_series(series_id: UUID, idempotency_key: UUID = Header(alias="Idemp
     except SeriesNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
     except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="RECURRENCE_RECONCILIATION_REQUIRED") from error
+
+
+@router.post("/event-series/{series_id}/reconciliation-preview", response_model=SeriesReconciliationPreview)
+def preview_series_reconciliation(series_id: UUID, payload: SeriesReconciliationInput, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
+    try: return service.preview_reconciliation(series_id, payload.patch)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+    except SeriesNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.post("/event-series/{series_id}/reconcile", response_model=SeriesReconciliationResult)
+def reconcile_series(series_id: UUID, payload: SeriesReconciliationApprovalInput, expected_version: int = Header(alias="If-Match-Version", ge=1),
+                     idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session),
+                     _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
+    try:
+        return service.reconcile(session.user, series_id, payload.patch, expected_version=expected_version,
+                                 preview_fingerprint=payload.preview_fingerprint, approved=payload.approved, request_id=idempotency_key)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+    except SeriesNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except ReconciliationRequiredError as error: raise HTTPException(status_code=409, detail="RECURRENCE_RECONCILIATION_REQUIRED") from error
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
 @router.get("/event-series/{series_id}/health")
