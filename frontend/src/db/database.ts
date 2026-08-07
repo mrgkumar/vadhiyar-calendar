@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { AssignmentStatus, CalendarQueueOperation, CalendarSyncStatus, EventSummary, OperationalConflictStatus, Role, TaskStatus } from "../domain/enums";
+import type { AssignmentStatus, CalendarQueueOperation, CalendarSyncStatus, EventSummary, OperationalConflictStatus, Role, SeriesHealthStatus, TaskStatus } from "../domain/enums";
 
 export interface ClientRecord { id: string; displayName: string; familyName?: string; locality?: string; city?: string; recordState?: string; version: number; }
 export interface ClientContactRecord { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
@@ -9,6 +9,7 @@ export interface TaskRecord { id: string; title: string; status: TaskStatus; rel
 export interface IntakeRequestRecord { id: string; requestType: string; submitterName?: string; clientName?: string; requestedDate?: string; requestedTime?: string; intakeStatus: string; notes?: string; version: number; }
 export interface ConflictRecord { id: string; eventId: string; relatedEventId?: string; conflictType: string; severity: string; reasonCode: string; reason: string; suggestedAction: string; status: OperationalConflictStatus; version: number; }
 export interface CalendarQueueRecord { id: string; eventId: string; operation: CalendarQueueOperation; status: CalendarSyncStatus; attemptCount: number; nextAttemptAt?: string; lastErrorCode?: string; lastErrorMessage?: string; version: number; }
+export interface EventSeriesRecord { id: string; title: string; health: SeriesHealthStatus; healthReason?: string; lastGeneratedAt?: string; lastCalculatedAt?: string; version: number; }
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
@@ -17,7 +18,7 @@ export class VadhiyarDatabase extends Dexie {
   clients!: Table<ClientRecord, string>; clientDetails!: Table<ClientContactRecord, string>;
   colleagues!: Table<{ id: string; displayName: string }, string>;
   events!: Table<EventSummary, string>; eventDetails!: Table<EventDetailRecord, string>;
-  eventSeries!: Table<{ id: string; title: string; health: string }, string>;
+  eventSeries!: Table<EventSeriesRecord, string>;
   assignments!: Table<AssignmentRecord, string>;
   tasks!: Table<TaskRecord, string>;
   intakeRequests!: Table<IntakeRequestRecord, string>;
@@ -71,5 +72,7 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   if (role === "ADMIN") await db.detectedConflicts.put({ id: "conflict-1", eventId: "fixture-2", conflictType: "TIME_BUFFER", severity: "WARNING", reasonCode: "TIME_BUFFER", reason: "Fictional travel buffer requires review.", suggestedAction: "Review the assignment schedule.", status: "OPEN", version: 1 });
   await db.calendarQueue.clear();
   if (role === "ADMIN") await db.calendarQueue.put({ id: "calendar-queue-1", eventId: "fixture-2", operation: "CREATE", status: "FAILED", attemptCount: 1, lastErrorCode: "CALENDAR_NOT_CONFIGURED", lastErrorMessage: "Fictional Calendar setup is not configured.", version: 1 });
+  await db.eventSeries.clear();
+  if (role === "ADMIN") await db.eventSeries.put({ id: "series-1", title: "Fictional Amavasya observance", health: "WARNING", healthReason: "Curated source coverage ends before the required horizon.", lastCalculatedAt: new Date().toISOString(), version: 2 });
   await db.syncState.put({ id: "current", cursor: 0, environment: "local", subject: "fixture-user", datasetGeneration: "fixture", lastSyncAt: new Date().toISOString() });
 }

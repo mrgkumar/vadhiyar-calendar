@@ -134,6 +134,14 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("CREATE · RETRY · event fixture-2")).toBeInTheDocument();
   });
 
+  it("surfaces recurring-series health with an explanation", async () => {
+    render(<App />);
+    expect(await screen.findByText("Fictional Amavasya observance", { exact: false })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText("WARNING · Fictional Amavasya observance")).toBeInTheDocument();
+    expect(screen.getAllByText("Curated source coverage ends before the required horizon.", { exact: false }).length).toBeGreaterThan(0);
+  });
+
   it("queues an admin client edit optimistically and reports it as pending", async () => {
     render(<App />);
     fireEvent.click(screen.getByText("Clients"));

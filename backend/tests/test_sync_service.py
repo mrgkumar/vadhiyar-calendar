@@ -60,6 +60,23 @@ def test_calendar_queue_is_admin_only_in_bootstrap() -> None:
     assert assistant.records["CalendarSyncQueue"] == []
 
 
+def test_event_series_health_is_admin_only_in_bootstrap() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    series_id = uuid4()
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.series", entity_type="EventSeries", entity_id=series_id, operation="CREATE", record={
+        "EventSeriesID": str(series_id), "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Fictional series", "RecurrenceMode": "PANCHANGAM_AMAVASYA",
+        "RecurrenceConfigJSON": {}, "StartDate": "2026-01-01", "EndDate": None, "GenerationHorizonDate": None, "DefaultStartTime": "10:00:00",
+        "DefaultDurationMinutes": 60, "DefaultLocation": None, "DefaultMapsURL": None, "DefaultRequirements": None, "SeriesHealthStatus": "WARNING",
+        "SeriesHealthReasonJSON": [{"code": "SOURCE_COVERAGE", "explanation": "Fictional source coverage is short."}], "LastGeneratedAt": None,
+        "LastCalculatedAt": "2026-08-08T00:00:00+00:00", "RecordState": "ACTIVE", "Version": 2, "CreatedAt": "", "CreatedBy": "fixture",
+        "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }))
+    admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
+    assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, uuid4()))
+    assert admin.records["EventSeries"][0]["SeriesHealthStatus"] == "WARNING"
+    assert assistant.records["EventSeries"] == []
+
+
 def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
     repo = TransactionalInMemorySheetsRepository()
     intake_id = uuid4()

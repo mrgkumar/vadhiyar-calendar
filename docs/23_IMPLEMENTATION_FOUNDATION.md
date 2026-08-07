@@ -583,3 +583,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   admin queue a versioned retry through `/calendar/queue/{id}/retry`.
 - The browser never treats Calendar as authoritative; retry remains outward
   projection work and the canonical queue delta remains server-owned.
+
+## Series Health projection slice
+
+- Admin bootstrap/delta projections include active `EventSeries` health rows;
+  assistant projections exclude the series-management surface.
+- IndexedDB retains health status, machine-derived explanation text, and last
+  calculated/generated timestamps.
+- Command Center and More surface `WARNING`/`ERROR` series health with the
+  explanation, while recurrence generation and series-rule mutation remain
+  backend domain operations.

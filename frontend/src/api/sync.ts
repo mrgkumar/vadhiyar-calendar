@@ -102,6 +102,11 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   if (entity === "calendarQueue") {
     return { id, eventId: String(row.EventID ?? ""), operation: row.Operation, status: row.Status, attemptCount: Number(row.AttemptCount ?? 0), ...(typeof row.NextAttemptAt === "string" ? { nextAttemptAt: row.NextAttemptAt } : {}), ...(typeof row.LastErrorCode === "string" ? { lastErrorCode: row.LastErrorCode } : {}), ...(typeof row.LastErrorMessage === "string" ? { lastErrorMessage: row.LastErrorMessage } : {}), version: Number(row.Version ?? 1) };
   }
+  if (entity === "eventSeries") {
+    const reasons = typeof row.SeriesHealthReasonJSON === "string" ? safeJson(row.SeriesHealthReasonJSON) : row.SeriesHealthReasonJSON;
+    const firstReason = Array.isArray(reasons) && reasons[0] && typeof reasons[0] === "object" ? (reasons[0] as Record<string, unknown>).explanation : undefined;
+    return { id, title: String(row.Title ?? ""), health: row.SeriesHealthStatus ?? "NOT_EVALUATED", ...(typeof firstReason === "string" ? { healthReason: firstReason } : {}), ...(typeof row.LastGeneratedAt === "string" ? { lastGeneratedAt: row.LastGeneratedAt } : {}), ...(typeof row.LastCalculatedAt === "string" ? { lastCalculatedAt: row.LastCalculatedAt } : {}), version: Number(row.Version ?? 1) };
+  }
   return { id, version: row.Version ?? 1, ...row };
 }
 
