@@ -49,10 +49,19 @@ class AuthorizedSyncService:
     """Build role-scoped bootstrap/delta payloads from repository records."""
 
     def __init__(self, repository: SyncRepository, *, environment: str = "development",
-                 dataset_generation: str = "fixture-1") -> None:
+                 dataset_generation: str | None = None) -> None:
         self.repository = repository
         self.environment = environment
-        self.dataset_generation = dataset_generation
+        self.dataset_generation = dataset_generation or self._system_dataset_generation() or "fixture-1"
+
+    def _system_dataset_generation(self) -> str | None:
+        """Read the authoritative generation marker without external calls."""
+        for row in self.repository.list_rows("SystemState"):
+            key = str(row.get("Key", "")).replace("_", "").lower()
+            value = str(row.get("Value", "")).strip()
+            if key in {"datasetgeneration", "generation"} and value:
+                return value
+        return None
 
     def bootstrap(self, user: ApplicationUser) -> BootstrapDataset:
         events = self.repository.list_rows("Events")

@@ -307,7 +307,9 @@ python scripts/smoke_google_sheets.py --live
 - internal event notes are excluded from assistant payloads;
 - DELETE/REVOKE changes remain explicit sync records, including when a cached
   assistant record is no longer authorized;
-- dataset generation and cursor are included in bootstrap metadata; network API
+- dataset generation and cursor are included in bootstrap metadata; generation
+  is read from the authoritative `SystemState` marker when present, with the
+  `fixture-1` fallback limited to credential-free local tests; network API
   wiring remains behind the authenticated service boundary.
 
 ## Sync API boundary

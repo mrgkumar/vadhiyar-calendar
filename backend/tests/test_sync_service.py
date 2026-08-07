@@ -46,6 +46,14 @@ def test_admin_bootstrap_includes_authorized_rows() -> None:
     assert payload.cursor == 0
 
 
+def test_dataset_generation_comes_from_system_state() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    repo.append_rows("SystemState", [{"Key": "DATASET_GENERATION", "Value": "generation-42", "UpdatedAt": "fixture"}])
+    service = AuthorizedSyncService(repo)
+    assert service.bootstrap(user(Role.ADMIN)).dataset_generation == "generation-42"
+    assert service.delta(user(Role.ADMIN), 0).dataset_generation == "generation-42"
+
+
 def test_users_are_admin_only_in_bootstrap() -> None:
     repo = TransactionalInMemorySheetsRepository()
     user_id = uuid4()

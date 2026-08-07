@@ -15,7 +15,7 @@ def get_sync_service() -> AuthorizedSyncService | UnavailableSyncService:
     # Deliberately fail closed. Production wiring must provide a Google Sheets
     # repository through dependency injection; this is not a memory-backed app store.
     repo = get_runtime_repository()
-    return AuthorizedSyncService(repo, environment=os.getenv("ENVIRONMENT", "local"), dataset_generation="local-fixture-1") if repo else UnavailableSyncService()
+    return AuthorizedSyncService(repo, environment=os.getenv("ENVIRONMENT", "local")) if repo else UnavailableSyncService()
 
 
 @router.get("/bootstrap", operation_id="bootstrap", response_model=BootstrapDataset)
