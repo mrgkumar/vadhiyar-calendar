@@ -121,7 +121,8 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
                     new_record["RecordState"] = "ARCHIVED"
             version = current_version + 1
         new_record[id_column] = str(request.entity_id)
-        new_record["Version"] = version
+        if "Version" in self.schema.worksheets[sheet]:
+            new_record["Version"] = version
         if "UpdatedAt" in new_record:
             new_record["UpdatedAt"] = timestamp.isoformat()
         self.schema.validate_record(sheet, new_record)

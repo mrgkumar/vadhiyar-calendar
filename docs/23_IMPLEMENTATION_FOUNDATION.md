@@ -356,3 +356,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Intake rows retain the raw payload and remain separate from Clients/Events until an explicit promotion.
 - `NEW_CLIENT` and `NEW_EVENT` promotions call the existing validated domain services and persist promoted references; unsupported `UPDATE_REQUEST` promotion returns a validation error.
 - Import and review mutations retain idempotency, optimistic versions, audit rows, and sync deltas through the transactional repository seam.
+
+## Communication launch foundation
+
+- `OutreachService` and `/api/v1/outreach` support WhatsApp, phone, and email launch logging for authorized event/client/assignment targets.
+- `OutreachLog` records the launch actor, channel, target, context, and timestamp only; it does not claim delivery, answered calls, or successful contact.
+- Launch retries replay the original record idempotently. The repository now correctly supports the contract's non-versioned append-only `OutreachLog` worksheet.
