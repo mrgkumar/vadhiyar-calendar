@@ -408,3 +408,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - `reconcileInBackground` runs after IndexedDB data is rendered and uses the existing cursor/delta transport when `VITE_API_ORIGIN` is configured.
 - Missing API configuration skips network work; transient/offline failures leave cached records and cursor unchanged.
 - Cursor reset is reported distinctly for a future bootstrap/recovery surface; no routine screen open performs a blocking full reload.
+
+## Browser validation
+
+- `frontend/playwright.config.ts` starts the Vite shell and runs browser scenarios for primary navigation, cached Command Center rendering, assistant assigned-first Home, Compact Field Mode actions, and assistant client authorization filtering.
+- The configured Chromium E2E suite has been executed successfully; it does not exercise credentialed Google integrations.
