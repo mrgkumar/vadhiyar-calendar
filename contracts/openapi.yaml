@@ -828,6 +828,10 @@ components:
       properties:
         sourceId: {type: string}
         apply: {type: boolean, default: false}
+        records:
+          type: array
+          description: Optional protected/manual source rows used for credential-free import previews and tests.
+          items: {type: object, additionalProperties: true}
 
     IntakeReviewInput:
       type: object

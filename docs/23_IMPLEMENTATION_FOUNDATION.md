@@ -348,3 +348,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Recalculation materializes logical fingerprints into versioned sheet records, deduplicates repeated findings, closes missing findings through the engine, and uses deterministic child request IDs for retry idempotency.
 - `/api/v1/conflicts` provides role-filtered reads, ADMIN recalculation, and ADMIN status acknowledgement/resolution updates.
 - Live recalculation still depends on a credentialed transactional Sheets adapter; the in-memory repository proves the domain/persistence behavior only.
+
+## Intake foundation
+
+- `IntakeService` and `/api/v1/intake-requests` provide ADMIN-only list/detail/import/review operations.
+- Import has an explicit `apply` flag: preview validates and normalizes rows with zero authoritative writes; apply writes only quarantined `IntakeRequests` rows.
+- Intake rows retain the raw payload and remain separate from Clients/Events until an explicit promotion.
+- `NEW_CLIENT` and `NEW_EVENT` promotions call the existing validated domain services and persist promoted references; unsupported `UPDATE_REQUEST` promotion returns a validation error.
+- Import and review mutations retain idempotency, optimistic versions, audit rows, and sync deltas through the transactional repository seam.

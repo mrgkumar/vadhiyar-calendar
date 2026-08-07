@@ -12,6 +12,7 @@ from app.api.events import router as events_router
 from app.api.assignments import router as assignments_router
 from app.api.tasks import router as tasks_router
 from app.api.conflicts import router as conflicts_router
+from app.api.intake import router as intake_router
 from app.api.health import router as health_router
 from app.api.sync import router as sync_router
 
@@ -35,4 +36,5 @@ app.include_router(events_router, prefix="/api/v1")
 app.include_router(assignments_router, prefix="/api/v1")
 app.include_router(tasks_router, prefix="/api/v1")
 app.include_router(conflicts_router, prefix="/api/v1")
+app.include_router(intake_router, prefix="/api/v1")
 app.include_router(sync_router, prefix="/api/v1")
