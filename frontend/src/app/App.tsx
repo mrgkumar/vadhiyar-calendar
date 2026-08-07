@@ -2,6 +2,7 @@ import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { VadhiyarDatabase, seedLocalFixtures, type ClientRecord, type SyncState } from "../db/database";
 import type { EventSummary, Role } from "../domain/enums";
+import { reconcileInBackground } from "../sync/background";
 import "./styles.css";
 
 function EventRow({ event }: { event: EventSummary }) {
@@ -40,7 +41,7 @@ export default function App() {
   const [sync, setSync] = useState<SyncState>();
   useEffect(() => {
     const db = new VadhiyarDatabase({ environment: "local", googleSubject: "fixture-user", datasetGeneration: "fixture" }); let cancelled = false;
-    void seedLocalFixtures(db, role).then(async () => ({ events: await db.events.toArray(), clients: await db.clients.toArray(), sync: await db.syncState.get("current") })).then((data) => { if (!cancelled) { setEvents(data.events); setClients(data.clients); setSync(data.sync); } }).catch((error: unknown) => { if (!cancelled) console.error(error); });
+    void seedLocalFixtures(db, role).then(async () => ({ events: await db.events.toArray(), clients: await db.clients.toArray(), sync: await db.syncState.get("current") })).then(async (data) => { if (!cancelled) { setEvents(data.events); setClients(data.clients); setSync(data.sync); } await reconcileInBackground(db); return { events: await db.events.toArray(), clients: await db.clients.toArray(), sync: await db.syncState.get("current") }; }).then((data) => { if (!cancelled) { setEvents(data.events); setClients(data.clients); setSync(data.sync); } }).catch((error: unknown) => { if (!cancelled) console.error(error); });
     return () => { cancelled = true; db.close(); };
   }, [role]);
   return <BrowserRouter><div className="app"><header><span className="brand">Vadhiyar Calendar</span><label>Role <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}><option>ADMIN</option><option>ASSISTANT</option></select></label></header><Routes><Route path="/" element={<Home role={role} events={events} />} /><Route path="/today" element={<FieldMode title="Today" events={events.slice(0, 1)} />} /><Route path="/week" element={<FieldMode title="This Week" events={events} />} /><Route path="/clients" element={<Clients clients={clients} />} /><Route path="/clients/:clientId" element={<main><p className="eyebrow">Client detail</p><h1>Client detail</h1><p className="muted">Details load from the authorized local cache in the next domain slice.</p></main>} /><Route path="/more" element={<More sync={sync} />} /></Routes><nav>{[["/", "Home"], ["/today", "Today"], ["/week", "This Week"], ["/clients", "Clients"], ["/more", "More"]].map(([path, label]) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}</nav></div></BrowserRouter>;

@@ -402,3 +402,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Lead Home shows Command Center sections and explainable attention reasons; assistant Home is assigned-ceremony-first.
 - Today/This Week use Compact Field Mode rows with one primary action and two secondary communication/map actions.
 - Assistant client views use the authorized fixture projection; no broader client list is exposed by the local UI seam.
+
+## Background delta reconciliation
+
+- `reconcileInBackground` runs after IndexedDB data is rendered and uses the existing cursor/delta transport when `VITE_API_ORIGIN` is configured.
+- Missing API configuration skips network work; transient/offline failures leave cached records and cursor unchanged.
+- Cursor reset is reported distinctly for a future bootstrap/recovery surface; no routine screen open performs a blocking full reload.
