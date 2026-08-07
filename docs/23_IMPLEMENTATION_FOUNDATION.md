@@ -83,6 +83,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - accepted canonical responses reconcile through the delta path;
 - BroadcastChannel coordination is available without making it a correctness
   dependency.
+- The outbox channel is partitioned by the authenticated cache database name;
+  enqueue, retry, and flush operations signal sibling tabs, which reread
+  IndexedDB rather than trusting the message payload as state.
 
 ## Phase 7A local Calendar foundation
 

@@ -64,6 +64,7 @@ export async function enqueueMutation(db: VadhiyarDatabase, request: MutationReq
       }
     }
   });
+  outboxCoordinatorFor(db).announce({ type: "MUTATION_ENQUEUED", requestId: request.requestId });
   return record;
 }
 
@@ -100,6 +101,7 @@ export async function retryMutation(db: VadhiyarDatabase, requestId: string): Pr
   const record = await db.pendingMutations.get(requestId);
   if (!record) throw new MutationError("MUTATION_NOT_FOUND");
   await db.pendingMutations.put({ ...record, status: "PENDING", nextAttemptAt: undefined, lastError: undefined });
+  outboxCoordinatorFor(db).announce({ type: "MUTATION_ENQUEUED", requestId });
 }
 
 const activeFlushes = new WeakSet<VadhiyarDatabase>();
@@ -128,11 +130,22 @@ export async function flushOutbox(db: VadhiyarDatabase, transport: MutationTrans
         }
       }
     }
+    outboxCoordinatorFor(db).announce({ type: "OUTBOX_FLUSHED" });
     return summary;
   } finally { activeFlushes.delete(db); }
 }
 
 export type OutboxSignal = { type: "MUTATION_ENQUEUED" | "OUTBOX_FLUSHED"; requestId?: string };
+
+const coordinators = new WeakMap<VadhiyarDatabase, OutboxCoordinator>();
+
+export function outboxCoordinatorFor(db: VadhiyarDatabase): OutboxCoordinator {
+  const existing = coordinators.get(db);
+  if (existing) return existing;
+  const coordinator = new OutboxCoordinator(`vadhiyar-outbox:${db.name}`);
+  coordinators.set(db, coordinator);
+  return coordinator;
+}
 
 export class OutboxCoordinator {
   private readonly channel?: BroadcastChannel;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VadhiyarDatabase } from "../db/database";
 import { applyBootstrap } from "./apply";
-import { enqueueMutation, flushOutbox, IdempotencyMismatchError, MutationError, readOutboxSnapshot, retryDelayMs, retryMutation } from "./outbox";
+import { enqueueMutation, flushOutbox, IdempotencyMismatchError, MutationError, OutboxCoordinator, readOutboxSnapshot, retryDelayMs, retryMutation } from "./outbox";
 import type { MutationTransport } from "./outbox";
 
 const identity = { environment: "test", googleSubject: "outbox-user", datasetGeneration: "one" };
@@ -71,5 +71,16 @@ describe("offline mutation outbox", () => {
     expect(await readOutboxSnapshot(db)).toMatchObject({ pending: 0, needsReview: 1 });
     await retryMutation(db, "review");
     expect(await readOutboxSnapshot(db)).toMatchObject({ pending: 1, needsReview: 0 });
+  });
+
+  it("broadcasts non-authoritative outbox signals between cache tabs", async () => {
+    const name = `outbox-test-${Math.random()}`;
+    const sender = new OutboxCoordinator(name);
+    const receiver = new OutboxCoordinator(name);
+    const signal = new Promise<{ type: string; requestId?: string }>((resolve) => receiver.subscribe(resolve));
+    sender.announce({ type: "MUTATION_ENQUEUED", requestId: "fictional-request" });
+    await expect(signal).resolves.toMatchObject({ type: "MUTATION_ENQUEUED", requestId: "fictional-request" });
+    sender.close();
+    receiver.close();
   });
 });

@@ -8,7 +8,7 @@ import { VadhiyarDatabase, seedLocalFixtures, type AssignmentRecord, type Calend
 import type { AssignmentStatus, EventSummary, OperationalConflictStatus, OutreachChannel, RecordState, Role, TaskStatus } from "../domain/enums";
 import { enrichEventClientLabels } from "../domain/presentations";
 import { flushOutboxInBackground, reconcileInBackground } from "../sync/background";
-import { enqueueMutation, readOutboxSnapshot, retryMutation, type OutboxSnapshot } from "../sync/outbox";
+import { enqueueMutation, outboxCoordinatorFor, readOutboxSnapshot, retryMutation, type OutboxSnapshot } from "../sync/outbox";
 import { bootstrapAuthenticatedCache } from "../sync/bootstrap";
 import "./styles.css";
 
@@ -305,9 +305,10 @@ export default function App() {
     if (session.status !== "FIXTURE" && session.status !== "AUTHENTICATED") return;
     let db: VadhiyarDatabase | undefined; let cancelled = false;
     const refresh = async (database: VadhiyarDatabase) => { const [nextEvents, nextClients, nextClientDetails, nextClientImportantDates, nextAssignments, nextTasks, nextIntakeRequests, nextConflicts, nextCalendarQueue, nextSeries, nextColleagues, nextColleagueContacts, nextEventTypes, nextUsers, nextSync, nextOutbox] = await Promise.all([database.events.toArray(), database.clients.toArray(), database.clientDetails.toArray(), database.clientImportantDates.toArray(), database.assignments.toArray(), database.tasks.toArray(), database.intakeRequests.toArray(), database.detectedConflicts.toArray(), database.calendarQueue.toArray(), database.eventSeries.toArray(), database.colleagues.toArray(), database.colleagueDetails.toArray(), database.eventTypes.toArray(), database.users.toArray(), database.syncState.get("current"), readOutboxSnapshot(database)]); if (!cancelled) { setEvents(nextEvents); setClients(nextClients); setClientDetails(nextClientDetails); setClientImportantDates(nextClientImportantDates); setAssignments(nextAssignments); setTasks(nextTasks); setIntakeRequests(nextIntakeRequests); setConflicts(nextConflicts); setCalendarQueue(nextCalendarQueue); setSeries(nextSeries); setColleagues(nextColleagues); setColleagueContacts(nextColleagueContacts); setEventTypes(nextEventTypes); setUsers(nextUsers); setSync(nextSync); setOutbox(nextOutbox); } };
-    const load = async () => { db = session.status === "FIXTURE" ? new VadhiyarDatabase({ environment: "local", googleSubject: "fixture-user", datasetGeneration: "fixture" }) : (await bootstrapAuthenticatedCache(authenticatedUser!)).db; dbRef.current = db; if (session.status === "FIXTURE") await seedLocalFixtures(db, role); await refresh(db); if (!cancelled) setWorkspaceReady(true); await reconcileInBackground(db); await flushOutboxInBackground(db); await refresh(db); };
+    let unsubscribeOutbox: () => void = () => undefined;
+    const load = async () => { db = session.status === "FIXTURE" ? new VadhiyarDatabase({ environment: "local", googleSubject: "fixture-user", datasetGeneration: "fixture" }) : (await bootstrapAuthenticatedCache(authenticatedUser!)).db; dbRef.current = db; unsubscribeOutbox = outboxCoordinatorFor(db).subscribe(() => { void refresh(db!); }); if (session.status === "FIXTURE") await seedLocalFixtures(db, role); await refresh(db); if (!cancelled) setWorkspaceReady(true); await reconcileInBackground(db); await flushOutboxInBackground(db); await refresh(db); };
     void load().catch((error: unknown) => { if (!cancelled) { setWorkspaceError(error); console.error(error); } });
-    return () => { cancelled = true; if (dbRef.current === db) dbRef.current = undefined; void db?.close(); };
+    return () => { cancelled = true; unsubscribeOutbox(); if (db) outboxCoordinatorFor(db).close(); if (dbRef.current === db) dbRef.current = undefined; void db?.close(); };
   }, [role, session.status, sessionSubject, authenticatedUser]);
   if (session.status !== "FIXTURE" && !(session.status === "AUTHENTICATED" && workspaceReady)) return <div className="app"><SessionBoundary session={session} workspaceError={workspaceError} /></div>;
   const effectiveRole = session.status === "AUTHENTICATED" ? session.user.role : role;
