@@ -86,6 +86,21 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - Calendar remains an outward projection and is hidden behind a provider
   interface until real service-account setup exists.
 
+## Phase 7B local operational-risk foundation
+
+- conflict rules are typed, configurable, and loaded by conflict type rather
+  than hard-coded thresholds;
+- assignment overlap, lead overlap, time-buffer, and coverage-gap warnings
+  are materialized with deterministic fingerprints, reason codes, explanations,
+  suggested actions, and rule/version provenance;
+- repeated recalculation updates one logical warning instead of duplicating it;
+- acknowledged, resolved, and dismissed warning state is retained, while an
+  open warning that disappears from the input is resolved;
+- operational-record version errors use a domain `ConflictVersionError` and are
+  kept distinct from HTTP `VERSION_CONFLICT` terminology;
+- the engine is credential-free and persistence-agnostic; repository/service
+  integration remains a later phase.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.
