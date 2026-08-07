@@ -413,3 +413,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 - `frontend/playwright.config.ts` starts the Vite shell and runs browser scenarios for primary navigation, cached Command Center rendering, assistant assigned-first Home, Compact Field Mode actions, and assistant client authorization filtering.
 - The configured Chromium E2E suite has been executed successfully; it does not exercise credentialed Google integrations.
+
+## Authentication boundary validation
+
+- Production authentication remains fail-closed until a real Google identity verifier and protected Users-sheet directory are composed; no development token mode is enabled by default.
+- The route/dependency seam is covered with fictional identities: exchange produces an HttpOnly session cookie plus a readable CSRF cookie, session resolution is cookie-based, logout requires same-origin plus the matching CSRF token, and revoked sessions cannot authenticate.
+- `require_admin_session` rejects valid ASSISTANT sessions, and `SheetsUserDirectory` ignores inactive, deleted, or malformed authorization rows rather than granting access.
+- `current_session` receives typed settings through FastAPI dependency injection, keeping configuration testable and avoiding hidden global settings reads.

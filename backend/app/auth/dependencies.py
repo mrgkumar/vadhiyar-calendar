@@ -20,9 +20,9 @@ def get_auth_service(settings: Settings = Depends(get_settings)) -> AuthService:
 def current_session(
     request: Request,
     auth: AuthService = Depends(get_auth_service),
+    settings: Settings = Depends(get_settings),
 ) -> AuthenticatedSession:
     try:
-        settings = get_settings()
         return auth.authenticate(request.cookies.get(settings.session_cookie_name))
     except AuthenticationError as error:
         raise HTTPException(status_code=401, detail=error.args[0]) from error
