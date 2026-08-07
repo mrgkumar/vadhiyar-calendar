@@ -44,4 +44,13 @@ describe("HttpSyncTransport", () => {
     expect(payload.records.assignments?.[0]).toMatchObject({ id, eventId: "00000000-0000-4000-8000-000000000003", assignmentStatus: "PENDING", assistantNote: "Awaiting confirmation", version: 2 });
     expect(payload.records.assignments?.[0]).not.toHaveProperty("coverageStatus");
   });
+
+  it("maps task progress and waiting context into the local cache shape", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-9", cursor: 9,
+      records: { Tasks: [{ TaskID: id, Title: "Confirm fictional details", RelatedEntityType: "EVENT", RelatedEntityID: "00000000-0000-4000-8000-000000000003", TaskStatus: "WAITING", IsBlocking: "TRUE", WaitingOn: "client confirmation", Version: 4 }] },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.tasks?.[0]).toMatchObject({ id, title: "Confirm fictional details", status: "WAITING", isBlocking: true, waitingOn: "client confirmation", version: 4 });
+  });
 });

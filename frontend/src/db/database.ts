@@ -1,10 +1,11 @@
 import Dexie, { type Table } from "dexie";
-import type { AssignmentStatus, EventSummary, Role } from "../domain/enums";
+import type { AssignmentStatus, EventSummary, Role, TaskStatus } from "../domain/enums";
 
 export interface ClientRecord { id: string; displayName: string; familyName?: string; locality?: string; city?: string; recordState?: string; version: number; }
 export interface ClientContactRecord { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
 export interface AssignmentRecord { id: string; eventId: string; colleagueId: string; assignedRole: string; assignmentStatus: AssignmentStatus; assistantNote?: string; version: number; }
+export interface TaskRecord { id: string; title: string; status: TaskStatus; relatedEntityType: "EVENT" | "CLIENT" | "ASSIGNMENT" | "INTAKE" | "NONE"; relatedEntityId?: string; isBlocking: boolean; waitingOn?: string; version: number; }
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
@@ -15,7 +16,7 @@ export class VadhiyarDatabase extends Dexie {
   events!: Table<EventSummary, string>; eventDetails!: Table<EventDetailRecord, string>;
   eventSeries!: Table<{ id: string; title: string; health: string }, string>;
   assignments!: Table<AssignmentRecord, string>;
-  tasks!: Table<{ id: string; title: string; status: string }, string>;
+  tasks!: Table<TaskRecord, string>;
   eventTypes!: Table<{ id: string; name: string }, string>;
   detectedConflicts!: Table<{ id: string; eventId: string; reason: string }, string>;
   pendingMutations!: Table<PendingMutation, string>; syncState!: Table<SyncState, string>;
@@ -40,6 +41,7 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   await db.clientDetails.clear();
   await db.assignments.clear();
   await db.colleagues.clear();
+  await db.tasks.clear();
   await db.clients.bulkPut(role === "ASSISTANT" ? [{ id: "client-1", displayName: "Fictional Srinivasan Family", locality: "Whitefield", version: 1 }] : [
     { id: "client-1", displayName: "Fictional Srinivasan Family", locality: "Whitefield", version: 1 },
     { id: "client-2", displayName: "Fictional Narayan Family", locality: "Varthur", version: 1 },
@@ -55,5 +57,8 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   await db.colleagues.put({ id: "colleague-ramesh", displayName: "Fictional Ramesh" });
   await db.assignments.put({ id: "assignment-1", eventId: "fixture-1", colleagueId: "colleague-ramesh", assignedRole: "ASSISTANT", assignmentStatus: "CONFIRMED", assistantNote: "Fictional fixture assignment.", version: 1 });
   if (role === "ADMIN") await db.assignments.put({ id: "assignment-2", eventId: "fixture-2", colleagueId: "colleague-ramesh", assignedRole: "ASSISTANT", assignmentStatus: "PENDING", assistantNote: "Awaiting fictional assistant confirmation.", version: 1 });
+  await db.tasks.put(role === "ADMIN"
+    ? { id: "task-1", title: "Confirm fictional client details", status: "WAITING", relatedEntityType: "EVENT", relatedEntityId: "fixture-2", isBlocking: true, waitingOn: "client confirmation", version: 1 }
+    : { id: "task-2", title: "Review fictional ceremony note", status: "OPEN", relatedEntityType: "EVENT", relatedEntityId: "fixture-1", isBlocking: false, version: 1 });
   await db.syncState.put({ id: "current", cursor: 0, environment: "local", subject: "fixture-user", datasetGeneration: "fixture", lastSyncAt: new Date().toISOString() });
 }

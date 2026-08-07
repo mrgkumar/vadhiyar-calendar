@@ -508,3 +508,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   idempotent outbox. The browser does not recompute coverage; the backend
   assignment service recalculates the affected event atomically and the next
   authorized delta replaces the cached derived state.
+
+## Task visibility UX slice
+
+- Authorized `Tasks` rows are mapped to typed cached records including target,
+  blocking, status, and `waitingOn` context; assistants receive only their
+  authorized fictional projection in local fixtures.
+- The Command Center and More route now expose cached task attention without
+  introducing dependencies, workflow orchestration, or a full task CRUD UI.

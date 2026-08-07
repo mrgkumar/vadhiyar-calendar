@@ -12,6 +12,7 @@ export const COVERAGE_STATUSES = contractEnums.assistantCoverageStatuses;
 export const READINESS_STATUSES = contractEnums.eventReadinessStatuses;
 export type ReadinessStatus = (typeof READINESS_STATUSES)[number];
 export const TASK_STATUSES = contractEnums.taskStatuses;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
 export const RECURRENCE_MODES = contractEnums.recurrenceModes;
 export const SYNC_OPERATIONS = contractEnums.syncOperations;
 export const CALENDAR_SYNC_STATUSES = contractEnums.calendarSyncStatuses;
