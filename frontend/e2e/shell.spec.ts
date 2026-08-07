@@ -30,3 +30,14 @@ test("assistant Clients view excludes the unauthorized fictional client", async 
   await expect(page.getByText("Fictional Srinivasan Family")).toBeVisible();
   await expect(page.getByText("Fictional Narayan Family")).toHaveCount(0);
 });
+
+test("Today renders cached data without a routine API request", async ({ page }) => {
+  const apiRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new globalThis.URL(request.url()).pathname.startsWith("/api/")) apiRequests.push(request.url());
+  });
+  await page.goto("/today");
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(page.getByText("Fictional Srinivasan Family")).toBeVisible();
+  expect(apiRequests).toEqual([]);
+});
