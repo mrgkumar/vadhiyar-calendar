@@ -747,4 +747,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - User mutations route through the existing idempotent `/users` API seam; no
   assistant-facing user-management UI or data projection is introduced.
 - Regression coverage verifies the least-privilege boundary and user record
-  mapping. Full admin management UI remains a subsequent slice.
+  mapping.
+
+## Admin authorization management slice
+
+- More now exposes an ADMIN-only authorized-user panel with fictional-safe
+  create and versioned role/colleague/active-state edits.
+- Changes use the existing offline outbox and `/users` mutation contract;
+  authoritative IDs and authorization versions still come from the server.
+- The frontend role-switch regression test verifies the panel disappears for
+  assistants, matching the fail-closed sync projection.

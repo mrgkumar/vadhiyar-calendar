@@ -308,4 +308,12 @@ describe("cache-first role views", () => {
     fireEvent.click(screen.getByRole("link", { name: "More" }));
     expect(await screen.findByText(/\d+ changes waiting to sync\./)).toBeInTheDocument();
   });
+
+  it("shows authorization management only in the admin More surface", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText("Add authorized user")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
+    expect(screen.queryByText("Add authorized user")).not.toBeInTheDocument();
+  });
 });
