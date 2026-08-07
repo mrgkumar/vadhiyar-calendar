@@ -376,3 +376,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - `CalendarQueueService` and `/api/v1/calendar/queue` expose ADMIN queue inspection and optimistic retry scheduling.
 - Queue records are derived outward projection work; Calendar is never read as operational truth and no browser/user Calendar credential is introduced.
 - The existing pure provider adapter remains responsible for actual create/update/delete processing and is not claimed as live integration until dedicated Calendar setup exists.
+
+## Credentialed Sheets transaction seam
+
+- `GoogleSheetsTransactionalRepository` preflights mutations through the same transactional in-memory model used by local tests, then emits one Google Sheets `batchUpdate` containing changed entity rows and audit/sync/idempotency evidence.
+- Existing worksheet coordinates remain behind the adapter; rows are written in authoritative schema order and optimistic versions are checked before the network mutation is sent.
+- The adapter is credential-free to import and tested with an injected fake Google service. It is not reported as live-proven until service identity/workbook setup exists.

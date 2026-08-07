@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+from typing import Any
+from uuid import uuid4
+
+from app.auth.models import ApplicationUser
+from app.models.enums import RecordState, Role
+from app.repositories.google_transactional import GoogleSheetsTransactionalRepository
+from app.repositories.sheet_schema import SheetSchema
+from app.repositories.transactional import MutationRequest
+
+
+class Request:
+    def __init__(self, result): self.result = result
+    def execute(self): return self.result
+
+
+class Values:
+    def __init__(self, values): self.values = values
+    def get(self, **kwargs): return Request({"values": self.values[kwargs["range"].split("!")[0].strip("'")]})
+
+
+class Sheets:
+    def __init__(self, values, titles): self.values_api, self.titles, self.batch = Values(values), titles, None
+    def values(self): return self.values_api
+    def get(self, **kwargs): return Request({"sheets": [{"properties": {"title": title, "sheetId": index + 1}} for index, title in enumerate(self.titles)]})
+    def batchUpdate(self, **kwargs): self.batch = kwargs; return Request({})
+
+
+class Service:
+    def __init__(self, sheets): self.sheets_api = sheets
+    def spreadsheets(self): return self.sheets_api
+
+
+def test_transactional_adapter_preflights_and_emits_one_batch_update() -> None:
+    schema = SheetSchema({
+        "Clients": ["ClientID", "DisplayName", "FamilyName", "PreferredLanguage", "PreferredContactMethod", "AddressLine", "Locality", "City", "PostalCode", "MapsURL", "GeneralNotes", "RecordState", "Version", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "DeletedAt"],
+        "AuditLog": ["AuditID", "Timestamp", "UserID", "UserEmail", "Action", "EntityType", "EntityID", "PreviousValueJSON", "NewValueJSON", "RequestID", "Source"],
+        "SyncChanges": ["ChangeSeq", "AudienceKind", "AudienceID", "EntityType", "EntityID", "Operation", "RecordVersion", "DetailVersion", "PayloadJSON", "ChangedAt", "RequestID"],
+        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "ProcessedAt", "ExpiresAt"],
+    })
+    values = {name: [columns] for name, columns in schema.worksheets.items()}
+    sheets = Sheets(values, list(schema.worksheets))
+    repo = GoogleSheetsTransactionalRepository("fixture", Service(sheets), schema)
+    user = ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    client_id, request_id = uuid4(), uuid4()
+    record = dict(zip(schema.worksheets["Clients"], [str(client_id), "Fictional", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, 1, "now", str(user.user_id), "now", str(user.user_id), None], strict=True))
+    result = repo.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email, action="client.create", entity_type="Clients", entity_id=client_id, operation="CREATE", record=record))
+    assert result.version == 1
+    assert sheets.batch is not None
+    assert len(sheets.batch["body"]["requests"]) == 4

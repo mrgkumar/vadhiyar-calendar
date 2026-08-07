@@ -44,6 +44,18 @@ class GoogleSheetsRepository:
     def list_rows(self, sheet_name: str) -> list[dict[str, Any]]:
         return self._read_rows(sheet_name)[1]
 
+    def workbook_snapshot(self) -> dict[str, dict[str, Any]]:
+        """Read the exact workbook shape used by the transactional preflight."""
+        return {name: {"columns": list(columns), "rows": self.list_rows(name)} for name, columns in self.schema.worksheets.items()}
+
+    def sheet_ids(self) -> dict[str, int]:
+        response = self.service.spreadsheets().get(
+            spreadsheetId=self.spreadsheet_id,
+            fields="sheets.properties(sheetId,title)",
+        ).execute()
+        return {str(item["properties"]["title"]): int(item["properties"]["sheetId"])
+                for item in response.get("sheets", [])}
+
     def append_rows(self, sheet_name: str, rows: list[dict[str, Any]]) -> None:
         expected = self._expected_columns(sheet_name)
         for row in rows:
