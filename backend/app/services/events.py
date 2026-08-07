@@ -204,9 +204,10 @@ class EventService:
             "Location": "location", "EventTypeID": "event_type_id", "CoverageRequired": "coverage_required",
         }.get(sheet_field, sheet_field)
 
-    def _state_from_row(self, row: dict[str, Any]) -> CeremonyState:
+    def _state_from_row(self, row: dict[str, Any], assignments_override: list[dict[str, Any]] | None = None) -> CeremonyState:
         assignments: list[AssignmentState] = []
-        for item in self.repository.list_rows("EventAssignments"):
+        assignment_rows = assignments_override if assignments_override is not None else self.repository.list_rows("EventAssignments")
+        for item in assignment_rows:
             if str(item.get("EventID")) != str(row.get("EventID")) or item.get("DeletedAt"):
                 continue
             assignments.append(AssignmentState(assignment_id=UUID(str(item["AssignmentID"])), colleague_id=UUID(str(item["ColleagueID"])),

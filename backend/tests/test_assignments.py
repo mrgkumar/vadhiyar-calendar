@@ -1,0 +1,76 @@
+from datetime import UTC, datetime
+from uuid import uuid4
+
+import pytest
+
+from app.auth.models import ApplicationUser
+from app.models.enums import AssignmentStatus, EventLifecycleStatus, RecordState, Role
+from app.repositories.transactional import RepositoryVersionConflict, TransactionalInMemorySheetsRepository
+from app.services.assignments import AssignmentCreate, AssignmentDuplicateError, AssignmentService
+from app.services.clients import ClientCreationService
+from app.services.colleagues import ColleagueCreate, ColleagueMutationService
+from app.services.events import EventCreate, EventService
+from app.tests_support import client_create_input
+
+
+def admin() -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+
+
+def assistant(colleague_id=None) -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="assistant", email="assistant@example.test", display_name="Fictional Assistant", role=Role.ASSISTANT, colleague_id=colleague_id)
+
+
+def setup_event(repo, owner):
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    return EventService(repo).create(owner, EventCreate(
+        client_id=client_id, title="Fictional ceremony", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC),
+        end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", location="Fictional locality",
+        lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status="CONFIRMED"), request_id=uuid4())
+
+
+def test_assignment_recalculates_event_coverage_and_readiness_atomically() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    event = setup_event(repo, owner)
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Fictional Purohit", record_state=RecordState.ACTIVE), request_id=uuid4())
+    service = AssignmentService(repo)
+    pending = service.create(owner, AssignmentCreate(event_id=event.event_id, colleague_id=colleague.colleague_id,
+                               assigned_role="ASSISTANT", assignment_status=AssignmentStatus.PENDING), request_id=uuid4())
+    assert pending.coverage_status.value == "PENDING"
+    assert pending.readiness_status.value == "AT_RISK"
+    assert repo.get_row("Events", event.event_id)["Version"] == 2
+    confirmed = service.update(owner, pending.assignment_id, {"AssignmentStatus": "CONFIRMED"}, expected_version=1, request_id=uuid4())
+    assert confirmed.coverage_status.value == "CONFIRMED"
+    assert confirmed.readiness_status.value == "READY"
+    assert repo.get_row("Events", event.event_id)["Version"] == 3
+
+
+def test_assignment_uniqueness_and_optimistic_version_are_enforced() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    event = setup_event(repo, owner)
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Fictional Purohit", record_state=RecordState.ACTIVE), request_id=uuid4())
+    service = AssignmentService(repo)
+    created = service.create(owner, AssignmentCreate(event_id=event.event_id, colleague_id=colleague.colleague_id,
+                              assigned_role="ASSISTANT", assignment_status=AssignmentStatus.PENDING), request_id=uuid4())
+    with pytest.raises(AssignmentDuplicateError):
+        service.create(owner, AssignmentCreate(event_id=event.event_id, colleague_id=colleague.colleague_id,
+                             assigned_role="LEAD", assignment_status=AssignmentStatus.PENDING), request_id=uuid4())
+    with pytest.raises(RepositoryVersionConflict):
+        service.update(owner, created.assignment_id, {"AssignmentStatus": "CONFIRMED"}, expected_version=1, request_id=uuid4())
+        service.update(owner, created.assignment_id, {"AssignmentStatus": "COMPLETED"}, expected_version=1, request_id=uuid4())
+
+
+def test_assistant_can_list_and_update_only_owned_assignment() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    event = setup_event(repo, owner)
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Fictional Purohit", record_state=RecordState.ACTIVE), request_id=uuid4())
+    service = AssignmentService(repo)
+    created = service.create(owner, AssignmentCreate(event_id=event.event_id, colleague_id=colleague.colleague_id,
+                              assigned_role="ASSISTANT", assignment_status=AssignmentStatus.PENDING), request_id=uuid4())
+    own = assistant(colleague.colleague_id)
+    assert len(service.list(own)) == 1
+    updated = service.update(own, created.assignment_id, {"AssignmentStatus": "CONFIRMED", "AssistantNote": "Fictional note"},
+                             expected_version=1, request_id=uuid4())
+    assert updated.assignment_status is AssignmentStatus.CONFIRMED
+    with pytest.raises(PermissionError):
+        service.update(assistant(uuid4()), created.assignment_id, {"AssignmentStatus": "COMPLETED"}, expected_version=2, request_id=uuid4())

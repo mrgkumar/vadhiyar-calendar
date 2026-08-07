@@ -326,3 +326,11 @@ python scripts/smoke_google_sheets.py --live
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.
+
+## Assignment foundation
+
+- `AssignmentService` and `/api/v1/assignments` provide authorized assignment listing, ADMIN creation, and ADMIN/own-assistant status/note updates.
+- Active event/colleague assignment uniqueness is enforced server-side.
+- Assignment mutations use idempotency keys and optimistic assignment versions.
+- Assignment create/update and the affected event's derived coverage/readiness fields are applied as one local transaction. Coverage remains derived from active assignments; it is not client-writable.
+- The service uses the existing repository batch seam. The credentialed Google Sheets implementation still requires a production transaction adapter before live mutation integration.
