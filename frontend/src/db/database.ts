@@ -10,7 +10,7 @@ export interface TaskRecord { id: string; title: string; status: TaskStatus; rel
 export interface IntakeRequestRecord { id: string; requestType: string; submitterName?: string; clientName?: string; requestedDate?: string; requestedTime?: string; intakeStatus: string; notes?: string; version: number; }
 export interface ConflictRecord { id: string; eventId: string; relatedEventId?: string; conflictType: string; severity: string; reasonCode: string; reason: string; suggestedAction: string; status: OperationalConflictStatus; version: number; }
 export interface CalendarQueueRecord { id: string; eventId: string; operation: CalendarQueueOperation; status: CalendarSyncStatus; attemptCount: number; nextAttemptAt?: string; lastErrorCode?: string; lastErrorMessage?: string; version: number; }
-export interface EventSeriesRecord { id: string; title: string; health: SeriesHealthStatus; healthReason?: string; lastGeneratedAt?: string; lastCalculatedAt?: string; version: number; }
+export interface EventSeriesRecord { id: string; clientId?: string; title: string; health: SeriesHealthStatus; healthReason?: string; lastGeneratedAt?: string; lastCalculatedAt?: string; version: number; }
 export interface ColleagueRecord { id: string; displayName: string; roleDescription?: string; seniority?: string; area?: string; notes?: string; recordState?: string; version: number; }
 export interface ColleagueContactRecord { id: string; colleagueId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
 export interface EventTypeRecord { id: string; name: string; defaultDurationMinutes?: number; defaultPreparationNote?: string; defaultRequirements?: string; recordState?: string; sortOrder: number; version: number; }
@@ -86,6 +86,6 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   await db.calendarQueue.clear();
   if (role === "ADMIN") await db.calendarQueue.put({ id: "calendar-queue-1", eventId: "fixture-2", operation: "CREATE", status: "FAILED", attemptCount: 1, lastErrorCode: "CALENDAR_NOT_CONFIGURED", lastErrorMessage: "Fictional Calendar setup is not configured.", version: 1 });
   await db.eventSeries.clear();
-  if (role === "ADMIN") await db.eventSeries.put({ id: "series-1", title: "Fictional Amavasya observance", health: "WARNING", healthReason: "Curated source coverage ends before the required horizon.", lastCalculatedAt: new Date().toISOString(), version: 2 });
+  if (role === "ADMIN") await db.eventSeries.put({ id: "series-1", clientId: "client-1", title: "Fictional Amavasya observance", health: "WARNING", healthReason: "Curated source coverage ends before the required horizon.", lastCalculatedAt: new Date().toISOString(), version: 2 });
   await db.syncState.put({ id: "current", cursor: 0, environment: "local", subject: "fixture-user", datasetGeneration: "fixture", lastSyncAt: new Date().toISOString() });
 }

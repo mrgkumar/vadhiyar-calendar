@@ -95,10 +95,10 @@ describe("HttpSyncTransport", () => {
   it("maps series health reasons and freshness into the cache shape", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-13", cursor: 13,
-      records: { EventSeries: [{ EventSeriesID: id, Title: "Fictional series", SeriesHealthStatus: "WARNING", SeriesHealthReasonJSON: [{ code: "SOURCE_COVERAGE", explanation: "Fictional source coverage is short." }], LastCalculatedAt: "2026-08-08T00:00:00Z", Version: 2 }] },
+      records: { EventSeries: [{ EventSeriesID: id, ClientID: "00000000-0000-0000-0000-000000000009", Title: "Fictional series", SeriesHealthStatus: "WARNING", SeriesHealthReasonJSON: [{ code: "SOURCE_COVERAGE", explanation: "Fictional source coverage is short." }], LastCalculatedAt: "2026-08-08T00:00:00Z", Version: 2 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.eventSeries?.[0]).toMatchObject({ id, title: "Fictional series", health: "WARNING", healthReason: "Fictional source coverage is short.", version: 2 });
+    expect(payload.records.eventSeries?.[0]).toMatchObject({ id, clientId: "00000000-0000-0000-0000-000000000009", title: "Fictional series", health: "WARNING", healthReason: "Fictional source coverage is short.", version: 2 });
   });
 
   it("maps colleague and colleague-contact projections", async () => {

@@ -118,7 +118,7 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   if (entity === "eventSeries") {
     const reasons = typeof row.SeriesHealthReasonJSON === "string" ? safeJson(row.SeriesHealthReasonJSON) : row.SeriesHealthReasonJSON;
     const firstReason = Array.isArray(reasons) && reasons[0] && typeof reasons[0] === "object" ? (reasons[0] as Record<string, unknown>).explanation : undefined;
-    return { id, title: String(row.Title ?? ""), health: row.SeriesHealthStatus ?? "NOT_EVALUATED", ...(typeof firstReason === "string" ? { healthReason: firstReason } : {}), ...(typeof row.LastGeneratedAt === "string" ? { lastGeneratedAt: row.LastGeneratedAt } : {}), ...(typeof row.LastCalculatedAt === "string" ? { lastCalculatedAt: row.LastCalculatedAt } : {}), version: Number(row.Version ?? 1) };
+    return { id, ...(typeof row.ClientID === "string" ? { clientId: row.ClientID } : {}), title: String(row.Title ?? ""), health: row.SeriesHealthStatus ?? "NOT_EVALUATED", ...(typeof firstReason === "string" ? { healthReason: firstReason } : {}), ...(typeof row.LastGeneratedAt === "string" ? { lastGeneratedAt: row.LastGeneratedAt } : {}), ...(typeof row.LastCalculatedAt === "string" ? { lastCalculatedAt: row.LastCalculatedAt } : {}), version: Number(row.Version ?? 1) };
   }
   return { id, version: row.Version ?? 1, ...row };
 }
