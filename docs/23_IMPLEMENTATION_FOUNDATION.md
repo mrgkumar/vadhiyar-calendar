@@ -380,6 +380,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Client cache/detail now carries the existing authoritative address, map, preferred-language/contact-channel, postal-code, and notes fields; admin edits queue the same versioned Clients mutation, while assistants remain read-only.
 - Admin client creation accepts those same optional profile fields inside the normative `{client, contacts}` envelope; the required name/usable-phone validation remains unchanged.
 - Client detail now renders authorized ceremony history and resolves linked Gregorian important dates to the cached EventSeries title; assistants receive history from assigned-event projections but no series-management options.
+- Ceremony detail now provides Copy and Share browser actions plus an admin-only explicit Create Follow-up action that queues a lightweight EVENT task; communication wording still records launch/copy/share actions without claiming delivery or contact success.
 - The live Google Sheets source import and transactional production adapter remain external setup seams; local tests use the exact in-memory schema.
 - EventSeries list and health API reads are ADMIN-only, matching the least-privilege projection rule; assistants receive only assigned event data through bootstrap/delta.
 

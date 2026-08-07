@@ -203,6 +203,10 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Communication Hub")).toBeInTheDocument();
     fireEvent.click(screen.getByText("WhatsApp"));
     expect(await screen.findByText("Last whatsapp outreach launched just now")).toBeInTheDocument();
+    expect(screen.getByText("Copy")).toBeInTheDocument();
+    expect(screen.getByText("Share")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Create follow-up"));
+    expect(await screen.findByText("Follow-up task saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
     expect(screen.queryByText(/message delivered|call answered|contacted successfully/i)).not.toBeInTheDocument();
   });
 
