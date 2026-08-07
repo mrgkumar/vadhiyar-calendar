@@ -5,7 +5,7 @@ import type { SyncTransport } from "../sync/types";
 
 const eventId = "00000000-0000-4000-8000-000000000001";
 
-function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" | "clientDetails" | "assignments" | "eventTypes" | "clientImportantDates" = "events"): SyncTransport {
+function syncTransport(entityType: "events" | "clients" | "eventSeries" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" | "clientDetails" | "assignments" | "eventTypes" | "clientImportantDates" = "events"): SyncTransport {
   return {
     fetchBootstrap: vi.fn(),
     fetchDelta: vi.fn(async () => ({
@@ -85,6 +85,15 @@ describe("HttpMutationTransport", () => {
     const request: MutationRequest & { idempotencyKey: string } = { requestId: "calendar-retry", entityType: "calendarQueue", entityId: eventId, operation: "UPDATE", baseVersion: 1, payload: {}, idempotencyKey: "calendar-retry" };
     await new HttpMutationTransport("https://api.example.test", syncTransport("calendarQueue"), async () => 2, fetcher).send(request);
     expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/calendar/queue/${eventId}/retry`, expect.objectContaining({ method: "POST", body: JSON.stringify({}), headers: expect.objectContaining({ "If-Match-Version": "1" }) }));
+  });
+
+  it("sends approved recurrence reconciliation to its protected endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ series_id: eventId, version: 4 }), { status: 200 }));
+    const payload = { patch: { endDate: "2026-08-31" }, previewFingerprint: "a".repeat(64), approved: true };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "series-reconcile", entityType: "eventSeries", entityId: eventId, operation: "UPDATE", baseVersion: 3, payload, idempotencyKey: "series-reconcile" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("eventSeries"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/event-series/${eventId}/reconcile`, expect.objectContaining({ method: "POST", body: JSON.stringify(payload), headers: expect.objectContaining({ "If-Match-Version": "3" }) }));
   });
 
   it("sends colleague contact creation to the nested contact endpoint", async () => {
