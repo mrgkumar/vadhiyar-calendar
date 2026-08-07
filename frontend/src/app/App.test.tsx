@@ -38,4 +38,26 @@ describe("cache-first role views", () => {
     expect(screen.getByText("Contacts")).toBeInTheDocument();
     expect(screen.getByText((_, element) => element?.textContent === "PHONE: +91 90000 00001 · Primary · WhatsApp")).toBeInTheDocument();
   });
+
+  it("keeps assistant client details read-only", async () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
+    fireEvent.click(screen.getByText("Clients"));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByText("Client detail · cached")).toBeInTheDocument();
+    expect(screen.queryByText("Edit client")).not.toBeInTheDocument();
+  });
+
+  it("queues an admin client edit optimistically and reports it as pending", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("Clients"));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    const input = await screen.findByLabelText("Display name");
+    fireEvent.change(input, { target: { value: "Fictional Updated Family" } });
+    fireEvent.click(screen.getByText("Save client changes"));
+    expect(await screen.findByText("Fictional Updated Family")).toBeInTheDocument();
+    expect(await screen.findByText("Saved locally and queued for server synchronization.")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("More"));
+    expect(await screen.findByText("1 change waiting to sync.")).toBeInTheDocument();
+  });
 });

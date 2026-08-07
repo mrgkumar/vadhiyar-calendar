@@ -471,3 +471,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   read on navigation.
 - Fictional assistant fixtures contain only the authorized client/contact
   projection; an absent client renders an explicit not-found state.
+
+## Client mutation UX slice
+
+- ADMIN client detail supports a small display-name/locality edit form; the
+  edit uses the cached record version and enqueues an idempotent `UPDATE`.
+- Optimistic writes merge the patch into the existing cached record rather
+  than replacing unrelated fields. The UI says “saved locally” until the
+  authoritative delta is accepted.
+- ASSISTANT client detail remains read-only, and no client mutation is sent
+  without an ADMIN role projection.

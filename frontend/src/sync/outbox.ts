@@ -58,7 +58,10 @@ export async function enqueueMutation(db: VadhiyarDatabase, request: MutationReq
     await db.pendingMutations.add(record);
     if (optimistic && request.entityId) {
       if (request.operation === "DELETE") await table.delete(request.entityId);
-      else if (request.payload && typeof request.payload === "object" && !Array.isArray(request.payload)) await table.put({ ...(request.payload as Record<string, unknown>), id: request.entityId });
+      else if (request.payload && typeof request.payload === "object" && !Array.isArray(request.payload)) {
+        const current = await table.get(request.entityId) as Record<string, unknown> | undefined;
+        await table.put({ ...(current ?? {}), ...(request.payload as Record<string, unknown>), id: request.entityId });
+      }
     }
   });
   return record;

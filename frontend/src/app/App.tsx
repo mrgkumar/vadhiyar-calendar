@@ -1,10 +1,10 @@
 import { BrowserRouter, Link, NavLink, Route, Routes, useParams } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { resolveSession, type SessionState } from "../auth/session";
 import { VadhiyarDatabase, seedLocalFixtures, type ClientContactRecord, type ClientRecord, type SyncState } from "../db/database";
 import type { EventSummary, Role } from "../domain/enums";
 import { flushOutboxInBackground, reconcileInBackground } from "../sync/background";
-import { readOutboxSnapshot, retryMutation, type OutboxSnapshot } from "../sync/outbox";
+import { enqueueMutation, readOutboxSnapshot, retryMutation, type OutboxSnapshot } from "../sync/outbox";
 import { bootstrapAuthenticatedCache } from "../sync/bootstrap";
 import "./styles.css";
 
@@ -33,16 +33,24 @@ function Clients({ clients }: { clients: ClientRecord[] }) {
   return <main><p className="eyebrow">Authorized cache</p><h1>Clients</h1><p className="muted">Only clients included in the current authorized dataset are shown.</p><section className="panel">{clients.map((client) => <article className="client-row" key={client.id}><strong>{client.displayName}</strong><span>{client.locality ?? "Locality pending"}</span><Link to={`/clients/${client.id}`}>View</Link></article>)}</section></main>;
 }
 
-function ClientDetailView({ clientId, clients, contacts }: { clientId: string; clients: ClientRecord[]; contacts: ClientContactRecord[] }) {
+function ClientEditForm({ client, onSave }: { client: ClientRecord; onSave: (clientId: string, version: number, patch: { displayName: string; locality?: string }) => Promise<void> }) {
+  const [displayName, setDisplayName] = useState(client.displayName);
+  const [locality, setLocality] = useState(client.locality ?? "");
+  const [saveState, setSaveState] = useState<"IDLE" | "SAVED" | "ERROR">("IDLE");
+  const save = async (event: FormEvent) => { event.preventDefault(); if (!displayName.trim()) return; try { await onSave(client.id, client.version, { displayName: displayName.trim(), locality: locality.trim() || undefined }); setSaveState("SAVED"); } catch { setSaveState("ERROR"); } };
+  return <form className="panel" onSubmit={save}><h2>Edit client</h2><label>Display name<input aria-label="Display name" value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></label><label>Locality<input aria-label="Locality" value={locality} onChange={(event) => setLocality(event.target.value)} /></label><button type="submit">Save client changes</button>{saveState === "SAVED" && <p className="muted">Saved locally and queued for server synchronization.</p>}{saveState === "ERROR" && <p className="reason">Change could not be queued. No authoritative data was changed.</p>}</form>;
+}
+
+function ClientDetailView({ clientId, clients, contacts, canEdit, onSave }: { clientId: string; clients: ClientRecord[]; contacts: ClientContactRecord[]; canEdit: boolean; onSave: (clientId: string, version: number, patch: { displayName: string; locality?: string }) => Promise<void> }) {
   const client = clients.find((item) => item.id === clientId);
   if (!client) return <main><p className="eyebrow">Authorized cache</p><h1>Client not found</h1><p className="muted">This client is not present in the current authorized dataset.</p></main>;
   const clientContacts = contacts.filter((contact) => contact.clientId === clientId);
-  return <main><p className="eyebrow">Client detail · cached</p><h1>{client.displayName}</h1><p className="muted">{[client.familyName, client.locality, client.city].filter(Boolean).join(" · ") || "Location pending"}</p><section className="panel"><h2>Record</h2><p className="muted">State: {client.recordState ?? "ACTIVE"}</p><p className="muted">Version: {client.version}</p></section><section className="panel"><h2>Contacts</h2>{clientContacts.length ? clientContacts.map((contact) => <p className="muted" key={contact.id}>{contact.contactType}: {contact.contactValue}{contact.isPrimary ? " · Primary" : ""}{contact.whatsAppEnabled ? " · WhatsApp" : ""}</p>) : <p className="muted">No contacts in the authorized cache.</p>}</section></main>;
+  return <main><p className="eyebrow">Client detail · cached</p><h1>{client.displayName}</h1><p className="muted">{[client.familyName, client.locality, client.city].filter(Boolean).join(" · ") || "Location pending"}</p>{canEdit && <ClientEditForm key={client.id} client={client} onSave={onSave} />}<section className="panel"><h2>Record</h2><p className="muted">State: {client.recordState ?? "ACTIVE"}</p><p className="muted">Version: {client.version}</p></section><section className="panel"><h2>Contacts</h2>{clientContacts.length ? clientContacts.map((contact) => <p className="muted" key={contact.id}>{contact.contactType}: {contact.contactValue}{contact.isPrimary ? " · Primary" : ""}{contact.whatsAppEnabled ? " · WhatsApp" : ""}</p>) : <p className="muted">No contacts in the authorized cache.</p>}</section></main>;
 }
 
-function ClientDetailRoute({ clients, contacts }: { clients: ClientRecord[]; contacts: ClientContactRecord[] }) {
+function ClientDetailRoute({ clients, contacts, canEdit, onSave }: { clients: ClientRecord[]; contacts: ClientContactRecord[]; canEdit: boolean; onSave: (clientId: string, version: number, patch: { displayName: string; locality?: string }) => Promise<void> }) {
   const { clientId = "" } = useParams();
-  return <ClientDetailView clientId={clientId} clients={clients} contacts={contacts} />;
+  return <ClientDetailView clientId={clientId} clients={clients} contacts={contacts} canEdit={canEdit} onSave={onSave} />;
 }
 
 function More({ sync, outbox, onRetry }: { sync?: SyncState; outbox: OutboxSnapshot; onRetry: (requestId: string) => void }) {
@@ -83,5 +91,6 @@ export default function App() {
   if (session.status !== "FIXTURE" && !(session.status === "AUTHENTICATED" && workspaceReady)) return <div className="app"><SessionBoundary session={session} workspaceError={workspaceError} /></div>;
   const effectiveRole = session.status === "AUTHENTICATED" ? session.user.role : role;
   const retryReview = async (requestId: string) => { const db = dbRef.current; if (!db) return; await retryMutation(db, requestId); setOutbox(await readOutboxSnapshot(db)); };
-  return <BrowserRouter><div className="app"><header><span className="brand">Vadhiyar Calendar</span>{session.status === "FIXTURE" ? <label>Role <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}><option>ADMIN</option><option>ASSISTANT</option></select></label> : <span className="muted">{session.user.displayName}</span>}</header><Routes><Route path="/" element={<Home role={effectiveRole} events={events} />} /><Route path="/today" element={<FieldMode title="Today" events={events.slice(0, 1)} />} /><Route path="/week" element={<FieldMode title="This Week" events={events} />} /><Route path="/clients" element={<Clients clients={clients} />} /><Route path="/clients/:clientId" element={<ClientDetailRoute clients={clients} contacts={clientDetails} />} /><Route path="/more" element={<More sync={sync} outbox={outbox} onRetry={retryReview} />} /></Routes><nav>{[["/", "Home"], ["/today", "Today"], ["/week", "This Week"], ["/clients", "Clients"], ["/more", "More"]].map(([path, label]) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}</nav></div></BrowserRouter>;
+  const saveClient = async (clientId: string, version: number, patch: { displayName: string; locality?: string }) => { const db = dbRef.current; if (!db) throw new Error("CACHE_UNAVAILABLE"); const requestId = globalThis.crypto?.randomUUID?.() ?? `client-update-${Date.now()}`; await enqueueMutation(db, { requestId, entityType: "clients", entityId: clientId, operation: "UPDATE", baseVersion: version, payload: patch }, true); const updated = await db.clients.get(clientId); if (updated) setClients((current) => current.map((item) => item.id === clientId ? updated : item)); setOutbox(await readOutboxSnapshot(db)); };
+  return <BrowserRouter><div className="app"><header><span className="brand">Vadhiyar Calendar</span>{session.status === "FIXTURE" ? <label>Role <select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}><option>ADMIN</option><option>ASSISTANT</option></select></label> : <span className="muted">{session.user.displayName}</span>}</header><Routes><Route path="/" element={<Home role={effectiveRole} events={events} />} /><Route path="/today" element={<FieldMode title="Today" events={events.slice(0, 1)} />} /><Route path="/week" element={<FieldMode title="This Week" events={events} />} /><Route path="/clients" element={<Clients clients={clients} />} /><Route path="/clients/:clientId" element={<ClientDetailRoute clients={clients} contacts={clientDetails} canEdit={effectiveRole === "ADMIN"} onSave={saveClient} />} /><Route path="/more" element={<More sync={sync} outbox={outbox} onRetry={retryReview} />} /></Routes><nav>{[["/", "Home"], ["/today", "Today"], ["/week", "This Week"], ["/clients", "Clients"], ["/more", "More"]].map(([path, label]) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}</nav></div></BrowserRouter>;
 }
