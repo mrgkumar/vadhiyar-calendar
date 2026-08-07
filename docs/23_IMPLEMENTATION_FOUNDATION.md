@@ -76,6 +76,16 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - BroadcastChannel coordination is available without making it a correctness
   dependency.
 
+## Phase 7A local Calendar foundation
+
+- confirmed, non-deleted events with projection enabled are queued;
+- Calendar work is coalesced per event and uses CREATE/UPDATE/DELETE operations;
+- transient provider failures move to RETRY with bounded delay;
+- permanent failures move to FAILED and remain visible;
+- provider failure never removes or rolls back the authoritative event;
+- Calendar remains an outward projection and is hidden behind a provider
+  interface until real service-account setup exists.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.

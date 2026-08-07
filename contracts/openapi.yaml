@@ -492,6 +492,24 @@ paths:
       responses:
         "201": {description: Action launch recorded; not delivery confirmation}
 
+  /calendar/queue:
+    get:
+      operationId: listCalendarSyncQueue
+      responses:
+        "200": {description: Admin-visible Calendar projection queue}
+
+  /calendar/queue/{queueId}/retry:
+    post:
+      operationId: retryCalendarQueueItem
+      parameters:
+        - $ref: "#/components/parameters/QueueId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      responses:
+        "200": {description: Calendar projection retry queued}
+        "409": {description: VERSION_CONFLICT}
+
   /panchangam/dates:
     get:
       operationId: listPanchangamDates
@@ -587,6 +605,11 @@ components:
     IntakeRequestId:
       in: path
       name: intakeRequestId
+      required: true
+      schema: {type: string, format: uuid}
+    QueueId:
+      in: path
+      name: queueId
       required: true
       schema: {type: string, format: uuid}
     EventId:
