@@ -93,8 +93,19 @@ def verify(payload: dict[str, Any]) -> list[str]:
         for key, count in Counter(tuple(row.get(column) for column in key_columns) for row in active_rows if all(row.get(column) for column in key_columns)).items():
             if count > 1: errors.append(f"active uniqueness violation: {table_name} {key}")
 
+    primary_id_columns = {
+        "Users": "UserID", "Clients": "ClientID", "ClientContacts": "ClientContactID",
+        "ClientImportantDates": "ClientImportantDateID", "Colleagues": "ColleagueID",
+        "ColleagueContacts": "ColleagueContactID", "EventTypes": "EventTypeID",
+        "EventSeries": "EventSeriesID", "PanchangamDates": "PanchangamDateID",
+        "Events": "EventID", "EventAssignments": "AssignmentID", "Tasks": "TaskID",
+        "ConflictRules": "RuleID", "DetectedConflicts": "ConflictID", "OutreachLog": "OutreachID",
+        "IntakeRequests": "IntakeRequestID", "ProcessedRequests": "RequestID",
+        "CalendarSyncQueue": "QueueID", "AuditLog": "AuditID",
+    }
     for table_name, table in actual.items():
-        id_columns = [column for column in table.get("columns", []) if column.endswith("ID") and column not in {"RelatedEntityID", "SourceID", "SourceResponseID", "ChangeSeq"}]
+        id_column = primary_id_columns.get(table_name)
+        id_columns = [id_column] if id_column else []
         active_rows = [row for row in table.get("rows", []) if not row.get("DeletedAt")]
         for id_column in id_columns:
             values = [row.get(id_column) for row in active_rows if row.get(id_column)]
@@ -104,11 +115,22 @@ def verify(payload: dict[str, Any]) -> list[str]:
     foreign_keys = {
         ("ClientContacts", "ClientID"): ("Clients", "ClientID"),
         ("ClientImportantDates", "ClientID"): ("Clients", "ClientID"),
+        ("ClientImportantDates", "LinkedEventSeriesID"): ("EventSeries", "EventSeriesID"),
+        ("EventSeries", "ClientID"): ("Clients", "ClientID"),
+        ("EventSeries", "EventTypeID"): ("EventTypes", "EventTypeID"),
+        ("Events", "EventSeriesID"): ("EventSeries", "EventSeriesID"),
         ("Events", "ClientID"): ("Clients", "ClientID"),
         ("Events", "EventTypeID"): ("EventTypes", "EventTypeID"),
         ("EventAssignments", "EventID"): ("Events", "EventID"),
         ("EventAssignments", "ColleagueID"): ("Colleagues", "ColleagueID"),
         ("Tasks", "AssignedUserID"): ("Users", "UserID"),
+        ("DetectedConflicts", "EventID"): ("Events", "EventID"),
+        ("DetectedConflicts", "RelatedEventID"): ("Events", "EventID"),
+        ("DetectedConflicts", "ColleagueID"): ("Colleagues", "ColleagueID"),
+        ("DetectedConflicts", "RuleID"): ("ConflictRules", "RuleID"),
+        ("CalendarSyncQueue", "EventID"): ("Events", "EventID"),
+        ("ProcessedRequests", "UserID"): ("Users", "UserID"),
+        ("AuditLog", "UserID"): ("Users", "UserID"),
     }
     for (child_table, child_column), (parent_table, parent_column) in foreign_keys.items():
         parent_values = {row.get(parent_column) for row in actual.get(parent_table, {}).get("rows", []) if not row.get("DeletedAt")}
@@ -116,6 +138,21 @@ def verify(payload: dict[str, Any]) -> list[str]:
             value = row.get(child_column)
             if value and value not in parent_values:
                 errors.append(f"foreign-key violation: {child_table}.{child_column}={value} missing in {parent_table}")
+
+    task_targets = {
+        "EVENT": ("Events", "EventID"), "CLIENT": ("Clients", "ClientID"),
+        "ASSIGNMENT": ("EventAssignments", "AssignmentID"), "INTAKE": ("IntakeRequests", "IntakeRequestID"),
+    }
+    for index, row in enumerate(actual.get("Tasks", {}).get("rows", []), start=2):
+        target_type = row.get("RelatedEntityType")
+        target_id = row.get("RelatedEntityID")
+        if target_type in task_targets and target_id:
+            parent_table, parent_column = task_targets[target_type]
+            parent_values = {item.get(parent_column) for item in actual.get(parent_table, {}).get("rows", []) if not item.get("DeletedAt")}
+            if target_id not in parent_values:
+                errors.append(f"foreign-key violation: Tasks.RelatedEntityID={target_id} missing in {parent_table}")
+        elif target_type == "NONE" and target_id:
+            errors.append(f"invalid task target: Tasks row {index} has RelatedEntityID with NONE type")
     return errors
 
 

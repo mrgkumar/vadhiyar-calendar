@@ -44,3 +44,35 @@ def test_schema_verifier_checks_enum_values_for_their_specific_column(tmp_path: 
     result = subprocess.run([sys.executable, str(ROOT / "scripts/verify_sheets.py"), "--input", str(plan)], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 1
     assert "unknown roles value Role=READY" in result.stdout
+
+
+def test_schema_verifier_allows_repeated_foreign_keys_but_checks_primary_ids(tmp_path: Path) -> None:
+    plan = tmp_path / "workbook.json"
+    subprocess.run([sys.executable, str(ROOT / "scripts/bootstrap_sheets.py"), "--output", str(plan)], cwd=ROOT, check=True)
+    workbook = json.loads(plan.read_text())
+    client_id = "11111111-1111-1111-1111-111111111111"
+    client = {column: "" for column in workbook["worksheets"]["Clients"]["columns"]}
+    client.update({"ClientID": client_id, "RecordState": "ACTIVE"})
+    contact_rows = []
+    for contact_id in ("22222222-2222-2222-2222-222222222222", "33333333-3333-3333-3333-333333333333"):
+        contact = {column: "" for column in workbook["worksheets"]["ClientContacts"]["columns"]}
+        contact.update({"ClientContactID": contact_id, "ClientID": client_id, "ContactType": "PHONE", "ContactValue": contact_id, "RecordState": "ACTIVE"})
+        contact_rows.append(contact)
+    workbook["worksheets"]["Clients"]["rows"] = [client]
+    workbook["worksheets"]["ClientContacts"]["rows"] = contact_rows
+    plan.write_text(json.dumps(workbook))
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/verify_sheets.py"), "--input", str(plan)], cwd=ROOT, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout
+
+
+def test_schema_verifier_checks_polymorphic_task_targets(tmp_path: Path) -> None:
+    plan = tmp_path / "workbook.json"
+    subprocess.run([sys.executable, str(ROOT / "scripts/bootstrap_sheets.py"), "--output", str(plan)], cwd=ROOT, check=True)
+    workbook = json.loads(plan.read_text())
+    task = {column: "" for column in workbook["worksheets"]["Tasks"]["columns"]}
+    task.update({"TaskID": "11111111-1111-1111-1111-111111111111", "RelatedEntityType": "EVENT", "RelatedEntityID": "22222222-2222-2222-2222-222222222222", "TaskStatus": "OPEN"})
+    workbook["worksheets"]["Tasks"]["rows"] = [task]
+    plan.write_text(json.dumps(workbook))
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/verify_sheets.py"), "--input", str(plan)], cwd=ROOT, capture_output=True, text=True)
+    assert result.returncode == 1
+    assert "Tasks.RelatedEntityID" in result.stdout
