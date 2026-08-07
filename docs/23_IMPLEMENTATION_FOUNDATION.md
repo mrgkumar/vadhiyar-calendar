@@ -408,6 +408,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 - API service dependencies share one credential-free transactional repository when `VADHIYAR_RUNTIME_MODE=local` (or `test`), allowing local domain routes to use the same state and evidence stores.
 - The default runtime mode is unavailable/fail-closed; production does not silently fall back to the in-memory store. Authentication remains fail-closed until a real identity verifier and user directory are composed.
+- `/api/v1/health/ready` is a cheap local/configuration check: local/test mode reports deferred external dependencies, while production returns HTTP 503 until an authoritative repository is composed. It never performs a Google API call on each probe.
 
 ## Legacy migration foundation
 

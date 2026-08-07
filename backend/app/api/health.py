@@ -1,6 +1,9 @@
-from fastapi import APIRouter
+import os
+
+from fastapi import APIRouter, HTTPException
 
 from app.services.health import readiness_payload
+from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -10,7 +13,13 @@ def live() -> dict[str, str]:
     return {"status": "alive"}
 
 
-@router.get("/ready")
+@router.get("/ready", responses={503: {"description": "Production authoritative repository is unavailable"}})
 def ready() -> dict[str, object]:
-    # Dependency checks are intentionally deferred; this endpoint is cheap and local.
-    return readiness_payload()
+    environment = os.getenv("ENVIRONMENT", "local").lower()
+    payload = readiness_payload(
+        environment=environment,
+        runtime_available=get_runtime_repository() is not None,
+    )
+    if payload["status"] != "ready":
+        raise HTTPException(status_code=503, detail=payload)
+    return payload
