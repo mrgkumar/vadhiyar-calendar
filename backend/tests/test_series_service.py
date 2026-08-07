@@ -76,8 +76,13 @@ def test_reconciliation_preview_is_read_only_and_approval_archives_removed_occur
     with pytest.raises(ReconciliationRequiredError):
         service.reconcile(owner, created.series_id, {"endDate": "2026-08-31"}, expected_version=2,
                           preview_fingerprint="0" * 64, approved=True, request_id=uuid4())
+    reconciliation_request = uuid4()
     result = service.reconcile(owner, created.series_id, {"endDate": "2026-08-31"}, expected_version=2,
-                               preview_fingerprint=preview.fingerprint, approved=True, request_id=uuid4())
+                               preview_fingerprint=preview.fingerprint, approved=True, request_id=reconciliation_request)
     assert result.archived == 1
     assert repo.get_row("EventSeries", created.series_id)["EndDate"] == "2026-08-31"
+    assert sum(1 for row in repo.list_rows("Events") if row.get("DeletedAt")) == 1
+    replay = service.reconcile(owner, created.series_id, {"endDate": "2026-08-31"}, expected_version=2,
+                               preview_fingerprint=preview.fingerprint, approved=True, request_id=reconciliation_request)
+    assert replay.replayed is True
     assert sum(1 for row in repo.list_rows("Events") if row.get("DeletedAt")) == 1

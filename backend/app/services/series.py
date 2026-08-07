@@ -183,6 +183,15 @@ class SeriesService:
                   preview_fingerprint: str, approved: bool, request_id: UUID, now: datetime | None = None) -> SeriesReconciliationResult:
         if not approved:
             raise ReconciliationRequiredError("explicit approval is required before applying recurrence reconciliation")
+        prior = self.repository.get_processed(uuid5(NAMESPACE_URL, f"{request_id}/series"))
+        if prior is not None:
+            current = self.repository.get_row("EventSeries", series_id)
+            if current is None or current.get("DeletedAt"):
+                raise SeriesNotFoundError(series_id)
+            health = SeriesHealthStatus(str(current.get("SeriesHealthStatus", SeriesHealthStatus.NOT_EVALUATED.value)))
+            reason = (current.get("SeriesHealthReasonJSON") or [{}])[0].get("explanation", "")
+            return SeriesReconciliationResult(series_id=series_id, version=int(current.get("Version", 1)), added=0, archived=0,
+                preserved_overrides=0, health_status=health, health_reason=reason, replayed=True)
         current = self.repository.get_row("EventSeries", series_id)
         if current is None or current.get("DeletedAt"):
             raise SeriesNotFoundError(series_id)
