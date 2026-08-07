@@ -1,15 +1,16 @@
 import type { EventSummary } from "../domain/enums";
-import type { AssignmentRecord, CalendarQueueRecord, ColleagueContactRecord, ColleagueRecord, ConflictRecord, EventSeriesRecord, EventTypeRecord, TaskRecord } from "../db/database";
+import type { AssignmentRecord, CalendarQueueRecord, ClientImportantDateRecord, ColleagueContactRecord, ColleagueRecord, ConflictRecord, EventSeriesRecord, EventTypeRecord, TaskRecord } from "../db/database";
 import type { VadhiyarDatabase } from "../db/database";
 
 export const SYNC_OPERATIONS = ["UPSERT", "DELETE", "REVOKE", "RESET"] as const;
 export type SyncOperation = (typeof SYNC_OPERATIONS)[number];
 
-export type SyncEntity = "clients" | "clientDetails" | "colleagues" | "colleagueDetails" | "events" | "eventDetails" | "eventSeries" | "assignments" | "tasks" | "eventTypes" | "detectedConflicts" | "intakeRequests" | "calendarQueue";
+export type SyncEntity = "clients" | "clientDetails" | "clientImportantDates" | "colleagues" | "colleagueDetails" | "events" | "eventDetails" | "eventSeries" | "assignments" | "tasks" | "eventTypes" | "detectedConflicts" | "intakeRequests" | "calendarQueue";
 
 export type SyncRecord = {
   clients: { id: string; displayName?: string; familyName?: string; version: number };
   clientDetails: { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number };
+  clientImportantDates: ClientImportantDateRecord;
   colleagues: ColleagueRecord;
   colleagueDetails: ColleagueContactRecord;
   events: EventSummary;

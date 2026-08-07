@@ -3,6 +3,7 @@ import type { AssignmentStatus, CalendarQueueOperation, CalendarSyncStatus, Even
 
 export interface ClientRecord { id: string; displayName: string; familyName?: string; locality?: string; city?: string; recordState?: string; version: number; }
 export interface ClientContactRecord { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
+export interface ClientImportantDateRecord { id: string; clientId: string; label: string; dateMode: "GREGORIAN"; gregorianMonth: number; gregorianDay: number; linkedEventSeriesId?: string; notes?: string; recordState?: string; version: number; }
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
 export interface AssignmentRecord { id: string; eventId: string; colleagueId: string; assignedRole: string; assignmentStatus: AssignmentStatus; assistantNote?: string; version: number; }
 export interface TaskRecord { id: string; title: string; status: TaskStatus; relatedEntityType: "EVENT" | "CLIENT" | "ASSIGNMENT" | "INTAKE" | "NONE"; relatedEntityId?: string; assignedUserId?: string; isBlocking: boolean; waitingOn?: string; note?: string; version: number; }
@@ -18,7 +19,7 @@ export interface PendingMutation { requestId: string; entityType: string; entity
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
 
 export class VadhiyarDatabase extends Dexie {
-  clients!: Table<ClientRecord, string>; clientDetails!: Table<ClientContactRecord, string>;
+  clients!: Table<ClientRecord, string>; clientDetails!: Table<ClientContactRecord, string>; clientImportantDates!: Table<ClientImportantDateRecord, string>;
   colleagues!: Table<ColleagueRecord, string>; colleagueDetails!: Table<ColleagueContactRecord, string>;
   events!: Table<EventSummary, string>; eventDetails!: Table<EventDetailRecord, string>;
   eventSeries!: Table<EventSeriesRecord, string>;
@@ -38,6 +39,7 @@ export class VadhiyarDatabase extends Dexie {
       detectedConflicts: "id, eventId", calendarQueue: "id, eventId", pendingMutations: "requestId", syncState: "id",
     });
     this.version(2).stores({ colleagueDetails: "id, colleagueId" });
+    this.version(3).stores({ clientImportantDates: "id, clientId" });
   }
 }
 
@@ -62,6 +64,8 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
     { id: "contact-1", clientId: "client-1", contactType: "PHONE", contactValue: "+91 90000 00001", label: "Primary", isPrimary: true, whatsAppEnabled: true, version: 1 },
     { id: "contact-2", clientId: "client-2", contactType: "PHONE", contactValue: "+91 90000 00002", label: "Primary", isPrimary: true, whatsAppEnabled: false, version: 1 },
   ]);
+  await db.clientImportantDates.clear();
+  await db.clientImportantDates.put({ id: "important-date-1", clientId: "client-1", label: "Fictional anniversary", dateMode: "GREGORIAN", gregorianMonth: 8, gregorianDay: 15, notes: "Fictional fixture date.", recordState: "ACTIVE", version: 1 });
   await db.events.bulkPut(role === "ASSISTANT" ? [{ id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", clientId: "client-1", location: "Whitefield", mapsUrl: "https://maps.example.test/fictional-whitefield", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] : [
     { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", clientId: "client-1", location: "Whitefield", mapsUrl: "https://maps.example.test/fictional-whitefield", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", version: 1 },
     { id: "fixture-2", time: "10:30", title: "Upanayanam", client: "Fictional Narayan Family", clientId: "client-2", location: "Varthur", mapsUrl: "https://maps.example.test/fictional-varthur", lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "PENDING", readinessStatus: "AT_RISK", reason: "Assistant confirmation is pending.", version: 1 },

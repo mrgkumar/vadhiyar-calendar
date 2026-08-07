@@ -58,7 +58,7 @@ function mapBootstrapRecords(records: Record<string, Array<Record<string, unknow
 
 function mapEntity(name: string): SyncEntity {
   const mapping: Record<string, SyncEntity> = {
-    Clients: "clients", ClientContacts: "clientDetails", Colleagues: "colleagues", Events: "events",
+    Clients: "clients", ClientContacts: "clientDetails", ClientImportantDates: "clientImportantDates", Colleagues: "colleagues", Events: "events",
     EventAssignments: "assignments", ColleagueContacts: "colleagueDetails", Tasks: "tasks", EventSeries: "eventSeries", EventTypes: "eventTypes",
     DetectedConflicts: "detectedConflicts", IntakeRequests: "intakeRequests", CalendarSyncQueue: "calendarQueue",
   };
@@ -71,7 +71,7 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error(`invalid ${entity} sync record`);
   const row = input as Record<string, unknown>;
   const idKey: Record<SyncEntity, string> = {
-    clients: "ClientID", clientDetails: "ClientContactID", colleagues: "ColleagueID", events: "EventID", eventDetails: "EventID",
+    clients: "ClientID", clientDetails: "ClientContactID", clientImportantDates: "ClientImportantDateID", colleagues: "ColleagueID", events: "EventID", eventDetails: "EventID",
     eventSeries: "EventSeriesID", assignments: "AssignmentID", colleagueDetails: "ColleagueContactID", tasks: "TaskID", eventTypes: "EventTypeID", detectedConflicts: "ConflictID", intakeRequests: "IntakeRequestID", calendarQueue: "QueueID",
   };
   const id = row.id ?? row[idKey[entity]];
@@ -86,6 +86,9 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   }
   if (entity === "clientDetails") {
     return { id, clientId: String(row.ClientID ?? ""), contactType: row.ContactType === "EMAIL" ? "EMAIL" : "PHONE", contactValue: String(row.ContactValue ?? ""), label: typeof row.Label === "string" ? row.Label : undefined, isPrimary: asBool(row.IsPrimary), whatsAppEnabled: asBool(row.WhatsAppEnabled), version: Number(row.Version ?? 1) };
+  }
+  if (entity === "clientImportantDates") {
+    return { id, clientId: String(row.ClientID ?? ""), label: String(row.Label ?? ""), dateMode: "GREGORIAN", gregorianMonth: Number(row.GregorianMonth ?? 0), gregorianDay: Number(row.GregorianDay ?? 0), ...(typeof row.LinkedEventSeriesID === "string" ? { linkedEventSeriesId: row.LinkedEventSeriesID } : {}), ...(typeof row.Notes === "string" ? { notes: row.Notes } : {}), ...(typeof row.RecordState === "string" ? { recordState: row.RecordState } : {}), version: Number(row.Version ?? 1) };
   }
   if (entity === "assignments") {
     return { id, eventId: String(row.EventID ?? ""), colleagueId: String(row.ColleagueID ?? ""), assignedRole: String(row.AssignedRole ?? ""), assignmentStatus: row.AssignmentStatus, ...(typeof row.AssistantNote === "string" ? { assistantNote: row.AssistantNote } : {}), version: Number(row.Version ?? 1) };

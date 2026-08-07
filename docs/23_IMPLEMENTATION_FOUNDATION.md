@@ -643,3 +643,12 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - One-time ceremony creation may select an existing cached event type. This is
   catalog linkage only; it does not introduce templates, checklists, or other
   deferred workflow behavior.
+
+## Client important-date cache projection slice
+
+- Authorized bootstrap/delta now carries the Gregorian `ClientImportantDates`
+  worksheet into the browser cache.
+- Admins receive dates for authorized clients; assistants receive dates only
+  for clients attached to their assigned events.
+- The cache preserves the curated Gregorian month/day model and linked series
+  reference without adding lunar calculation or recurrence behavior.

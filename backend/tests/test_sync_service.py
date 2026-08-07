@@ -105,6 +105,18 @@ def test_event_types_are_projected_only_to_admin_catalogs() -> None:
     assert assistant.records["EventTypes"] == []
 
 
+def test_client_important_dates_follow_authorized_client_projection() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    client_id = uuid4(); event_id = uuid4(); date_id = uuid4(); colleague_id = uuid4()
+    repo.append_rows("Events", [{"EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": str(client_id), "EventTypeID": None, "Title": "Fictional ceremony", "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata", "Location": None, "LocationPending": True, "MapsURL": None, "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "ReadinessStatus": "READY", "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
+    repo.append_rows("EventAssignments", [{"AssignmentID": str(uuid4()), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "Assistant", "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "", "RespondedAt": "", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
+    repo.append_rows("ClientImportantDates", [{"ClientImportantDateID": str(date_id), "ClientID": str(client_id), "Label": "Fictional anniversary", "DateMode": "GREGORIAN", "GregorianMonth": 8, "GregorianDay": 15, "LinkedEventSeriesID": None, "Notes": "Fictional note", "RecordState": "ACTIVE", "Version": 2, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
+    admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
+    assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id))
+    assert admin.records["ClientImportantDates"][0]["ClientImportantDateID"] == str(date_id)
+    assert assistant.records["ClientImportantDates"][0]["ClientID"] == str(client_id)
+
+
 def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
     repo = TransactionalInMemorySheetsRepository()
     intake_id = uuid4()

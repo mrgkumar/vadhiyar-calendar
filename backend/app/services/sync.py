@@ -63,6 +63,7 @@ class AuthorizedSyncService:
         records: dict[str, list[dict[str, Any]]] = {
             "Events": [self._project_event(user, row, assignments) for row in allowed_events],
             "Clients": [],
+            "ClientImportantDates": [],
             "EventAssignments": [],
             "Tasks": [],
             "IntakeRequests": [],
@@ -80,6 +81,8 @@ class AuthorizedSyncService:
         records["EventAssignments"] = [dict(row) for row in assignments
                                         if self._id(row, "EventID") in allowed_event_ids
                                         and (user.role is Role.ADMIN or self._id(row, "ColleagueID") == str(user.colleague_id))]
+        records["ClientImportantDates"] = [dict(row) for row in self.repository.list_rows("ClientImportantDates")
+                                            if self._id(row, "ClientID") in allowed_client_ids and not row.get("DeletedAt")]
         records["Tasks"] = self._project_tasks(user, allowed_event_ids)
         if user.role is Role.ADMIN:
             records["IntakeRequests"] = [project_intake(user, row) for row in self.repository.list_rows("IntakeRequests") if not row.get("DeletedAt")]
@@ -164,6 +167,11 @@ class AuthorizedSyncService:
                          if self._id(row, "EventID") in {self._id(a, "EventID") for a in self.repository.list_rows("EventAssignments")
                                                           if self._id(a, "ColleagueID") == str(user.colleague_id)}}
             return project_client(user, payload, authorized_client_ids=event_ids)
+        if entity_type == "ClientImportantDates":
+            client_ids = {self._id(row, "ClientID") for row in self.repository.list_rows("Events")
+                          if self._id(row, "EventID") in {self._id(a, "EventID") for a in self.repository.list_rows("EventAssignments")
+                                                           if self._id(a, "ColleagueID") == str(user.colleague_id)}}
+            return payload if self._id(payload, "ClientID") in client_ids else None
         if entity_type in {"EventAssignments", "Tasks"}:
             return payload if (entity_type == "EventAssignments" and self._id(payload, "ColleagueID") == str(user.colleague_id)) else None
         if entity_type == "IntakeRequests":
