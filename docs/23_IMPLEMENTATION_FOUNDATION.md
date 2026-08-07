@@ -307,6 +307,8 @@ python scripts/smoke_google_sheets.py --live
 - internal event notes are excluded from assistant payloads;
 - DELETE/REVOKE changes remain explicit sync records, including when a cached
   assistant record is no longer authorized;
+- change-feed reads sort by authoritative `ChangeSeq` at the repository
+  boundary, so delta pagination does not depend on physical worksheet row order;
 - dataset generation and cursor are included in bootstrap metadata; generation
   is read from the authoritative `SystemState` marker when present, with the
   `fixture-1` fallback limited to credential-free local tests; network API

@@ -155,7 +155,10 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
             raise
 
     def list_changes(self, after_sequence: int = 0) -> list[dict[str, Any]]:
-        return [row for row in self.list_rows("SyncChanges") if int(row["ChangeSeq"]) > after_sequence]
+        return sorted(
+            (row for row in self.list_rows("SyncChanges") if int(row["ChangeSeq"]) > after_sequence),
+            key=lambda row: int(row["ChangeSeq"]),
+        )
 
     def get_row(self, sheet: str, entity_id: UUID) -> dict[str, Any] | None:
         id_column = self.ID_COLUMNS.get(sheet)

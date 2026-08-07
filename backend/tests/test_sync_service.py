@@ -201,3 +201,18 @@ def test_operational_conflicts_are_projected_for_admin_and_assigned_assistant() 
     assert len(AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN)).records["DetectedConflicts"]) == 1
     assert len(AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id)).records["DetectedConflicts"]) == 1
     assert AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, uuid4())).records["DetectedConflicts"] == []
+
+
+def test_change_feed_is_sorted_by_sequence_not_sheet_row_order() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+
+    def change(sequence: int) -> dict[str, object]:
+        return {
+            "ChangeSeq": sequence, "AudienceKind": "ALL", "AudienceID": None,
+            "EntityType": "Clients", "EntityID": str(uuid4()), "Operation": "UPSERT",
+            "RecordVersion": 1, "DetailVersion": 1, "PayloadJSON": "{}",
+            "ChangedAt": "fixture", "RequestID": str(uuid4()),
+        }
+
+    repo.append_rows("SyncChanges", [change(3), change(1), change(2)])
+    assert [int(row["ChangeSeq"]) for row in repo.list_changes()] == [1, 2, 3]
