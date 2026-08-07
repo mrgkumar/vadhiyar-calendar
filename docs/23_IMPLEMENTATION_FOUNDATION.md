@@ -245,6 +245,16 @@ python scripts/smoke_google_sheets.py --live
 - colleague mutations use idempotency, audit, and sync evidence and fail closed
   until an authoritative repository service is composed.
 
+## Event-type slice
+
+- event types support authorized list and ADMIN create/update operations;
+- duration, preparation note, requirements, record state, and sort order map to
+  the exact `EventTypes` worksheet columns;
+- mutations use stable idempotency IDs, optimistic versions, audit records, and
+  sync deltas;
+- this catalog seam precedes ceremony CRUD and does not embed workflow or
+  checklist behavior.
+
 ## Authorized sync projection foundation
 
 - bootstrap and delta payload construction is separated from worksheet access;
