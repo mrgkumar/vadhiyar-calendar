@@ -99,6 +99,16 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Important date saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
+  it("queues a validated admin client contact", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByText("Contacts")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New client contact value"), { target: { value: "+91 90000 00009" } });
+    fireEvent.click(screen.getByText("Queue contact"));
+    expect(await screen.findByText("Contact saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
   it("keeps assistant client details read-only", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });

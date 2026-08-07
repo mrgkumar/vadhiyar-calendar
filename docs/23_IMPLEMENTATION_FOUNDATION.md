@@ -655,3 +655,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Admin client detail can validate and queue a new Gregorian important date
   through the nested `/clients/{id}/important-dates` endpoint; assistants have
   read-only visibility and no mutation control.
+
+## Admin client contact creation slice
+
+- Client detail supports validated phone/email contact creation through the
+  nested `/clients/{id}/contacts` endpoint.
+- New contacts are queued through the idempotent outbox; primary-contact
+  uniqueness and normalization remain authoritative service rules.
+- Assistant client detail remains read-only and does not expose this form.

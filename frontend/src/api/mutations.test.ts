@@ -5,7 +5,7 @@ import type { SyncTransport } from "../sync/types";
 
 const eventId = "00000000-0000-4000-8000-000000000001";
 
-function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" | "assignments" | "eventTypes" | "clientImportantDates" = "events"): SyncTransport {
+function syncTransport(entityType: "events" | "clients" | "intakeRequests" | "detectedConflicts" | "calendarQueue" | "colleagueDetails" | "clientDetails" | "assignments" | "eventTypes" | "clientImportantDates" = "events"): SyncTransport {
   return {
     fetchBootstrap: vi.fn(),
     fetchDelta: vi.fn(async () => ({
@@ -123,5 +123,15 @@ describe("HttpMutationTransport", () => {
     const request: MutationRequest & { idempotencyKey: string } = { requestId: "important-date-create", entityType: "clientImportantDates", operation: "CREATE", payload, idempotencyKey: "important-date-create" };
     await new HttpMutationTransport("https://api.example.test", syncTransport("clientImportantDates"), async () => 2, fetcher).send(request);
     expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/clients/${clientId}/important-dates`, expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
+  });
+
+  it("sends client contact creation to the nested contacts endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ contact_id: eventId, version: 1 }), { status: 201 }));
+    const clientId = "00000000-0000-4000-8000-000000000003";
+    const payload = { clientId, contactType: "PHONE", contactValue: "+91 90000 00009", isPrimary: false, whatsAppEnabled: true };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "client-contact-create", entityType: "clientDetails", operation: "CREATE", payload, idempotencyKey: "client-contact-create" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("clientDetails"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/clients/${clientId}/contacts`, expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 });
