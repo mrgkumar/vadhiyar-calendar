@@ -137,13 +137,19 @@ class EventService:
             "LastOperationalCalculatedAt": timestamp, "Requirements": data.requirements,
             "AssistantVisibleNotes": data.assistant_visible_notes, "InternalNotes": data.internal_notes,
             "CalendarProjectionRequired": data.calendar_projection_required, "CalendarEventID": None,
-            "CalendarSyncStatus": CalendarSyncStatus.NOT_REQUIRED.value, "Version": 1, "CreatedAt": timestamp,
+            "CalendarSyncStatus": CalendarSyncStatus.PENDING.value if data.calendar_projection_required and data.lifecycle_status is EventLifecycleStatus.CONFIRMED else CalendarSyncStatus.NOT_REQUIRED.value, "Version": 1, "CreatedAt": timestamp,
             "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None,
         }
-        result = self.repository.apply(MutationRequest(
+        event_request = MutationRequest(
             request_id=request_id, user_id=user.user_id, user_email=user.email, action="event.create",
             entity_type="Events", entity_id=event_id, operation="CREATE", record=record,
-        ), now=now)
+        )
+        requests = [event_request]
+        queue_request = self._calendar_queue_request(user, event_id, record, request_id=request_id, now=now)
+        if queue_request is not None:
+            requests.append(queue_request)
+        results = self._apply_requests(requests, now=now)
+        result = results[0]
         return EventMutationResult(event_id=event_id, version=result.version, coverage_status=coverage.status,
                                    readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
                                    replayed=result.replayed)
@@ -173,11 +179,21 @@ class EventService:
             "ReadinessReasonJSON": [reason.model_dump() for reason in readiness.reasons],
             "LastOperationalCalculatedAt": timestamp,
         })
-        result = self.repository.apply(MutationRequest(
+        if material.calendar_projection_required and merged.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value:
+            server_patch["CalendarSyncStatus"] = CalendarSyncStatus.PENDING.value
+        event_request = MutationRequest(
             request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="event.update", entity_type="Events", entity_id=event_id,
             operation="UPDATE", record=server_patch, expected_version=expected_version,
-        ), now=now)
+        )
+        requests = [event_request]
+        merged_after = dict(merged)
+        merged_after.update(server_patch)
+        queue_request = self._calendar_queue_request(user, event_id, merged_after, request_id=request_id, now=now)
+        if queue_request is not None:
+            requests.append(queue_request)
+        results = self._apply_requests(requests, now=now)
+        result = results[0]
         return EventMutationResult(event_id=event_id, version=result.version, coverage_status=coverage.status,
                                    readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
                                    replayed=result.replayed)
@@ -187,11 +203,17 @@ class EventService:
         existing = self.repository.get_row("Events", event_id)
         if existing is None or existing.get("DeletedAt"):
             raise EventNotFoundError(event_id)
-        result = self.repository.apply(MutationRequest(
+        event_request = MutationRequest(
             request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="event.archive", entity_type="Events", entity_id=event_id,
             operation="DELETE", record={}, expected_version=expected_version,
-        ), now=now)
+        )
+        requests = [event_request]
+        queue_request = self._calendar_queue_request(user, event_id, existing, request_id=request_id, now=now, force_delete=True)
+        if queue_request is not None:
+            requests.append(queue_request)
+        results = self._apply_requests(requests, now=now)
+        result = results[0]
         return EventMutationResultWithArchive(event_id=event_id, version=result.version,
                                               coverage_status=AssistantCoverageStatus(existing.get("AssistantCoverageStatus", "NOT_REQUIRED")),
                                               readiness_status=EventReadinessStatus(existing.get("ReadinessStatus", "NOT_EVALUATED")),
@@ -252,6 +274,35 @@ class EventService:
     def _assigned_colleagues(self, event_id: UUID | str | None) -> set[str]:
         return {str(row.get("ColleagueID")) for row in self.repository.list_rows("EventAssignments")
                 if str(row.get("EventID")) == str(event_id) and not row.get("DeletedAt")}
+
+    def _calendar_queue_request(self, user: ApplicationUser, event_id: UUID, event: dict[str, Any], *, request_id: UUID,
+                                now: datetime | None, force_delete: bool = False) -> MutationRequest | None:
+        if force_delete and not event.get("CalendarEventID"):
+            return None
+        if not force_delete and event.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value and event.get("CalendarProjectionRequired"):
+            operation = "UPDATE" if event.get("CalendarEventID") else "CREATE"
+        elif event.get("CalendarEventID"):
+            operation = "DELETE"
+        else:
+            return None
+        timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        existing = next((row for row in self.repository.list_rows("CalendarSyncQueue") if str(row.get("EventID")) == str(event_id)
+                         and not row.get("DeletedAt") and row.get("Status") in {"PENDING", "RETRY"}), None)
+        if existing:
+            return MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/calendar"), user_id=user.user_id, user_email=user.email,
+                action="calendar.enqueue", entity_type="CalendarSyncQueue", entity_id=UUID(str(existing["QueueID"])), operation="UPDATE",
+                record={"Operation": operation, "Status": "PENDING", "NextAttemptAt": timestamp, "LastErrorCode": None, "LastErrorMessage": None}, expected_version=int(existing["Version"]))
+        queue_id = uuid5(NAMESPACE_URL, f"vadhiyar/calendar-queue/{event_id}")
+        return MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/calendar"), user_id=user.user_id, user_email=user.email,
+            action="calendar.enqueue", entity_type="CalendarSyncQueue", entity_id=queue_id, operation="CREATE", record={
+                "QueueID": str(queue_id), "EventID": str(event_id), "Operation": operation, "Status": "PENDING", "AttemptCount": 0,
+                "NextAttemptAt": timestamp, "LastAttemptAt": None, "LastErrorCode": None, "LastErrorMessage": None, "Version": 1,
+                "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None,
+            })
+
+    def _apply_requests(self, requests: list[MutationRequest], *, now: datetime | None):
+        apply_batch = getattr(self.repository, "apply_batch", None)
+        return apply_batch(requests, now=now) if apply_batch else [self.repository.apply(requests[0], now=now)]
 
 
 class EventServiceUnavailable(RuntimeError):
