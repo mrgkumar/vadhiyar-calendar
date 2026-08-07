@@ -101,6 +101,19 @@ def test_logout_requires_same_origin_and_session_csrf_then_revokes_cookie_sessio
     assert any(b"vadhiyar_session=" in value for key, value in response.raw_headers if key == b"set-cookie")
 
 
+def test_mutation_csrf_dependency_compares_header_to_session_token() -> None:
+    auth = make_auth()
+    _, session = auth.exchange("fictional-id-token")
+    settings = Settings(
+        google_oauth_client_id="fictional-client-id", operational_spreadsheet_id="fictional-sheet",
+        calendar_id="fictional-calendar", panchangam_source_spreadsheet_id="fictional-panchangam",
+        session_secret="fictional-settings-secret-long-enough",
+    )
+    with pytest.raises(HTTPException, match="403"):
+        require_csrf("wrong-csrf", settings.app_origin, settings, session)
+    assert require_csrf(session.claims.csrf_token, settings.app_origin, settings, session) == session.claims.csrf_token
+
+
 def test_admin_dependency_rejects_assistant_even_with_valid_session() -> None:
     assistant = make_user(Role.ASSISTANT)
     auth = make_auth(assistant)

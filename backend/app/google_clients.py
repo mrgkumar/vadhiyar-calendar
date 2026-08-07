@@ -4,7 +4,7 @@ from typing import Any
 
 
 SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets"
-CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar"
+CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events"
 
 
 class GoogleDependencyUnavailable(RuntimeError):

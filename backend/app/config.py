@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +21,17 @@ class Settings(BaseSettings):
     session_cookie_secure: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
+
+    @model_validator(mode="after")
+    def production_security_requirements(self) -> "Settings":
+        if self.environment == "production":
+            if self.auth_mode != "google":
+                raise ValueError("production requires auth_mode=google")
+            if not self.session_cookie_secure:
+                raise ValueError("production requires secure session cookies")
+            if not self.app_origin.startswith("https://") or not self.api_origin.startswith("https://"):
+                raise ValueError("production app and API origins must use HTTPS")
+        return self
 
 
 @lru_cache

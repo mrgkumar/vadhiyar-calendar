@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 from fastapi import Depends, Header, HTTPException, Request
 
 from app.auth.interfaces import InMemoryUserDirectory, UnavailableIdentityVerifier
@@ -46,10 +47,13 @@ def require_csrf(
     x_csrf_token: str | None = Header(default=None, alias="X-CSRF-Token"),
     origin: str | None = Header(default=None, alias="Origin"),
     settings: Settings = Depends(get_settings),
+    session: AuthenticatedSession | None = Depends(current_session),
 ) -> str:
     if origin != settings.app_origin:
         raise HTTPException(status_code=403, detail="FORBIDDEN")
     if not x_csrf_token:
+        raise HTTPException(status_code=403, detail="FORBIDDEN")
+    if isinstance(session, AuthenticatedSession) and not hmac.compare_digest(x_csrf_token, session.claims.csrf_token):
         raise HTTPException(status_code=403, detail="FORBIDDEN")
     return x_csrf_token
 

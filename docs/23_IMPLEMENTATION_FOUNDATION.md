@@ -758,6 +758,15 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The frontend role-switch regression test verifies the panel disappears for
   assistants, matching the fail-closed sync projection.
 
+## Security configuration hardening
+
+- Mutation CSRF dependencies now compare the supplied token to the active
+  session token in addition to checking the configured application origin.
+- Production settings fail closed unless Google authentication, HTTPS origins,
+  and secure session cookies are explicitly configured.
+- The Calendar service identity uses the narrower `calendar.events` scope for
+  projection operations; browser users still receive no Google scopes.
+
 ## Intake review and promotion hardening
 
 - Protected import preview remains zero-write and now reports duplicate source
