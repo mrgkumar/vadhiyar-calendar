@@ -5,6 +5,7 @@ from fastapi import FastAPI
 
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
+from app.api.sync import router as sync_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -18,3 +19,4 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Vadhiyar Calendar API", version="0.1.0", lifespan=lifespan)
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(sync_router, prefix="/api/v1")

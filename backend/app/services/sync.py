@@ -17,6 +17,10 @@ class SyncRepository(Protocol):
     def list_changes(self, after_sequence: int = 0) -> list[dict[str, Any]]: ...
 
 
+class SyncIntegrationUnavailable(RuntimeError):
+    """The configured authoritative repository is not available."""
+
+
 class SyncRecord(BaseModel):
     entity_type: str
     entity_id: UUID
@@ -135,3 +139,13 @@ class AuthorizedSyncService:
         if entity_type in {"EventAssignments", "Tasks"}:
             return payload if (entity_type == "EventAssignments" and self._id(payload, "ColleagueID") == str(user.colleague_id)) else None
         return None
+
+
+class UnavailableSyncService:
+    """Fail-closed default until a credentialed Sheets adapter is configured."""
+
+    def bootstrap(self, user: ApplicationUser) -> BootstrapDataset:
+        raise SyncIntegrationUnavailable("authoritative sync repository is not configured")
+
+    def delta(self, user: ApplicationUser, cursor: int, *, limit: int = 200) -> DeltaPage:
+        raise SyncIntegrationUnavailable("authoritative sync repository is not configured")

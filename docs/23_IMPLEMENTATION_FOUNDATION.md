@@ -139,6 +139,16 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - dataset generation and cursor are included in bootstrap metadata; network API
   wiring remains behind the authenticated service boundary.
 
+## Sync API boundary
+
+- `/api/v1/bootstrap` and `/api/v1/sync` are registered with authenticated
+  route handlers and typed responses;
+- the default dependency returns `503 SYNC_UNAVAILABLE` until the credentialed
+  Google Sheets repository is injected;
+- local route tests call the handlers with an in-memory repository; HTTP client
+  smoke testing remains pending because the current environment's Starlette /
+  httpx test-client combination hangs even on `/health/live`.
+
 ## Client creation contract
 
 Client creation uses `{client, contacts}`. The backend implementation must enforce a non-empty display or family name and at least one usable `PHONE` contact; this cross-resource rule is not reduced to a flat OpenAPI field requirement.
