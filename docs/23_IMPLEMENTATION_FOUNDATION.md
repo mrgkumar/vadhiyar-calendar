@@ -792,6 +792,17 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Workbook verification now detects duplicate active
   `GregorianDate + Timezone + SourceVersion` keys.
 
+## Calendar provider adapter seam
+
+- Added a backend-only `GoogleCalendarProvider` implementing create/update/delete
+  projection calls with the configured Calendar ID.
+- External event IDs are deterministic from the authoritative Event UUID, so an
+  ambiguous create retry converges instead of creating a second event.
+- Google 429/5xx failures are retryable; permission/not-found and invalid event
+  data are surfaced as non-retryable provider errors.
+- The adapter is covered by fake-service tests; live Google Calendar access is
+  still `NOT YET VERIFIED`.
+
 ## Intake review and promotion hardening
 
 - Protected import preview remains zero-write and now reports duplicate source
