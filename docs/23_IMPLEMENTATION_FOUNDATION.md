@@ -304,6 +304,9 @@ python scripts/smoke_google_sheets.py --live
 - bootstrap and delta payload construction is separated from worksheet access;
 - ADMIN receives authorized operational rows, while ASSISTANT receives only
   assigned events and minimum related client/task/assignment data;
+- assistant deltas retain tasks assigned to the user or related to an assigned
+  event; unrelated task changes become explicit revocations rather than being
+  silently exposed;
 - internal event notes are excluded from assistant payloads;
 - DELETE/REVOKE changes remain explicit sync records, including when a cached
   assistant record is no longer authorized;

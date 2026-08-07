@@ -155,6 +155,27 @@ def test_assistant_event_delta_uses_assigned_colleague_not_event_id() -> None:
     assert AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, other_colleague_id), 0).changes[-1].operation is SyncOperation.REVOKE
 
 
+def test_assistant_delta_includes_tasks_for_assigned_events() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    colleague_id = uuid4(); event_id = uuid4(); assignment_id = uuid4(); task_id = uuid4()
+    repo.append_rows("EventAssignments", [{
+        "AssignmentID": str(assignment_id), "EventID": str(event_id), "ColleagueID": str(colleague_id),
+        "AssignedRole": "Assistant", "AssignmentStatus": "CONFIRMED", "AssistantNote": None,
+        "AssignedAt": "", "RespondedAt": "", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
+        "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }])
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.task", entity_type="Tasks", entity_id=task_id, operation="CREATE", record={
+        "TaskID": str(task_id), "RelatedEntityType": "EVENT", "RelatedEntityID": str(event_id),
+        "Title": "Fictional assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
+        "AssignedUserID": None, "TaskStatus": "OPEN", "IsBlocking": False, "WaitingOn": None,
+        "Note": None, "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "",
+        "UpdatedBy": "fixture", "DeletedAt": None,
+    }))
+    assistant = user(Role.ASSISTANT, colleague_id)
+    changes = AuthorizedSyncService(repo).delta(assistant, 0).changes
+    assert any(change.entity_type == "Tasks" and change.operation is SyncOperation.UPSERT for change in changes)
+
+
 def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
     repo = TransactionalInMemorySheetsRepository()
     intake_id = uuid4()

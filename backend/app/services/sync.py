@@ -184,8 +184,17 @@ class AuthorizedSyncService:
                           if self._id(row, "EventID") in {self._id(a, "EventID") for a in self.repository.list_rows("EventAssignments")
                                                            if self._id(a, "ColleagueID") == str(user.colleague_id)}}
             return payload if self._id(payload, "ClientID") in client_ids else None
-        if entity_type in {"EventAssignments", "Tasks"}:
-            return payload if (entity_type == "EventAssignments" and self._id(payload, "ColleagueID") == str(user.colleague_id)) else None
+        if entity_type == "EventAssignments":
+            return payload if self._id(payload, "ColleagueID") == str(user.colleague_id) else None
+        if entity_type == "Tasks":
+            assigned_event_ids = {
+                self._id(row, "EventID")
+                for row in self.repository.list_rows("EventAssignments")
+                if self._id(row, "ColleagueID") == str(user.colleague_id) and not row.get("DeletedAt")
+            }
+            related_entity_id = self._id(payload, "RelatedEntityID")
+            assigned_user_id = self._id(payload, "AssignedUserID")
+            return payload if related_entity_id in assigned_event_ids or assigned_user_id == str(user.user_id) else None
         if entity_type == "IntakeRequests":
             return project_intake(user, payload)
         if entity_type == "DetectedConflicts":
