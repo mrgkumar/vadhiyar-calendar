@@ -767,6 +767,14 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The Calendar service identity uses the narrower `calendar.events` scope for
   projection operations; browser users still receive no Google scopes.
 
+## Phase 0B identity smoke harness
+
+- `scripts/smoke_google_identity.py --live` now performs the real deployed
+  `POST /auth/exchange` flow using only `SMOKE_TEST_API_ORIGIN` and a supplied
+  `SMOKE_TEST_GOOGLE_ID_TOKEN`.
+- It verifies user fields plus both session and CSRF cookies without printing
+  the credential. Default execution remains `NOT YET VERIFIED`.
+
 ## Intake review and promotion hardening
 
 - Protected import preview remains zero-write and now reports duplicate source

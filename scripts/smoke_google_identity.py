@@ -1,3 +1,45 @@
 #!/usr/bin/env python3
-"""Phase 0B placeholder: GIS/session smoke test requires external setup."""
-print("NOT YET VERIFIED: configure a Google OAuth client and Cloud Run session endpoint before running this smoke test.")
+"""Phase 0B GIS-to-session smoke test.
+
+Default execution is a safe status report. ``--live`` requires a real GIS ID
+token and deployed API; it never fabricates a credential or prints the token.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--live", action="store_true", help="exchange a real GIS ID token against a deployed API")
+    args = parser.parse_args()
+    if not args.live:
+        print("NOT YET VERIFIED: set SMOKE_TEST_API_ORIGIN and SMOKE_TEST_GOOGLE_ID_TOKEN, then rerun with --live.")
+        return 0
+    origin = os.environ.get("SMOKE_TEST_API_ORIGIN", "").rstrip("/")
+    credential = os.environ.get("SMOKE_TEST_GOOGLE_ID_TOKEN", "")
+    if not origin or not credential:
+        raise SystemExit("SMOKE_TEST_API_ORIGIN and SMOKE_TEST_GOOGLE_ID_TOKEN are required for --live")
+    request = Request(f"{origin}/api/v1/auth/exchange", data=json.dumps({"credential": credential}).encode(), headers={"Accept": "application/json", "Content-Type": "application/json"}, method="POST")
+    try:
+        with urlopen(request, timeout=20) as response:
+            body = json.loads(response.read())
+            cookies = "\n".join(value for key, value in response.headers.items() if key.lower() == "set-cookie")
+            if not all(isinstance(body.get(field), str) and body[field] for field in ("user_id", "email", "role")):
+                raise SystemExit("GIS smoke verification failed: exchange response is missing user fields")
+            if "vadhiyar_session=" not in cookies or "vadhiyar_csrf=" not in cookies:
+                raise SystemExit("GIS smoke verification failed: expected session and CSRF cookies were not set")
+    except HTTPError as error:
+        raise SystemExit(f"GIS smoke verification failed: API returned HTTP {error.code}") from error
+    except URLError as error:
+        raise SystemExit(f"GIS smoke verification failed: API was unreachable ({error.reason})") from error
+    print(f"PROVEN: GIS ID token exchange created an application session for {body['email']} with role {body['role']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
