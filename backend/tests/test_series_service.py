@@ -5,7 +5,7 @@ import pytest
 
 from app.auth.models import ApplicationUser
 from app.models.enums import RecurrenceMode, Role, SeriesHealthStatus
-from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
+from app.repositories.transactional import IdempotencyConflict, MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
 from app.services.series import EventSeriesCreate, ReconciliationRequiredError, SeriesService
 from app.api import series as series_api
@@ -117,3 +117,6 @@ def test_reconciliation_preview_is_read_only_and_approval_archives_removed_occur
                                preview_fingerprint=preview.fingerprint, approved=True, request_id=reconciliation_request)
     assert replay.replayed is True
     assert sum(1 for row in repo.list_rows("Events") if row.get("DeletedAt")) == 1
+    with pytest.raises(IdempotencyConflict):
+        service.reconcile(owner, created.series_id, {"endDate": "2026-08-30"}, expected_version=2,
+                          preview_fingerprint=preview.fingerprint, approved=True, request_id=reconciliation_request)

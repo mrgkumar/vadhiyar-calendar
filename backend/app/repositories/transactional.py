@@ -34,6 +34,7 @@ class MutationRequest(BaseModel):
     audience_kind: str = "ALL"
     audience_id: UUID | None = None
     source: str = "API"
+    idempotency_fingerprint_override: str | None = Field(default=None, exclude=True)
 
 
 class MutationResult(BaseModel):
@@ -228,6 +229,8 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
 
     @staticmethod
     def _fingerprint(request: MutationRequest) -> str:
+        if request.idempotency_fingerprint_override:
+            return request.idempotency_fingerprint_override
         payload = request.model_dump(mode="json")
         # These fields are assigned by the service/repository, so a retried
         # request reconstructed at a later time must still identify the same

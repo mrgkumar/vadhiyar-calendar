@@ -205,15 +205,22 @@ class SeriesService:
                   preview_fingerprint: str, approved: bool, request_id: UUID, now: datetime | None = None) -> SeriesReconciliationResult:
         if not approved:
             raise ReconciliationRequiredError("explicit approval is required before applying recurrence reconciliation")
-        prior = self.repository.get_processed(uuid5(NAMESPACE_URL, f"{request_id}/series"))
+        root_request_id = uuid5(NAMESPACE_URL, f"{request_id}/series")
+        intent_fingerprint = self._reconciliation_intent_fingerprint(series_id, expected_version, patch, preview_fingerprint, approved)
+        prior = self.repository.get_processed(root_request_id)
         if prior is not None:
             current = self.repository.get_row("EventSeries", series_id)
             if current is None or current.get("DeletedAt"):
                 raise SeriesNotFoundError(series_id)
+            replay = self.repository.apply(MutationRequest(
+                request_id=root_request_id, user_id=user.user_id, user_email=user.email,
+                action="series.reconcile", entity_type="EventSeries", entity_id=series_id,
+                operation="UPDATE", record={}, expected_version=max(1, prior.version - 1),
+                idempotency_fingerprint_override=intent_fingerprint), now=now)
             health = SeriesHealthStatus(str(current.get("SeriesHealthStatus", SeriesHealthStatus.NOT_EVALUATED.value)))
             reason = (current.get("SeriesHealthReasonJSON") or [{}])[0].get("explanation", "")
-            return SeriesReconciliationResult(series_id=series_id, version=int(current.get("Version", 1)), added=0, archived=0,
-                preserved_overrides=0, health_status=health, health_reason=reason, replayed=True)
+            return SeriesReconciliationResult(series_id=series_id, version=replay.version, added=0, archived=0,
+                preserved_overrides=0, health_status=health, health_reason=reason, replayed=replay.replayed)
         current = self.repository.get_row("EventSeries", series_id)
         if current is None or current.get("DeletedAt"):
             raise SeriesNotFoundError(series_id)
@@ -243,8 +250,9 @@ class SeriesService:
                     action="series.reconcile_archive_event", entity_type="Events", entity_id=UUID(str(row["EventID"])), operation="DELETE", record={}, expected_version=int(row.get("Version", 1))))
         series_patch = {key: candidate[key] for key in ("RecurrenceMode", "RecurrenceConfigJSON", "StartDate", "EndDate", "DefaultStartTime", "DefaultDurationMinutes", "DefaultLocation", "DefaultMapsURL", "DefaultRequirements", "DefaultCoverageRequired") if candidate.get(key) != current.get(key)}
         series_patch.update({"SeriesHealthStatus": generated.health_status.value, "SeriesHealthReasonJSON": [{"code": generated.health_status.value, "explanation": generated.health_reason}], "LastCalculatedAt": timestamp})
-        mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/series"), user_id=user.user_id, user_email=user.email,
-            action="series.reconcile", entity_type="EventSeries", entity_id=series_id, operation="UPDATE", record=series_patch, expected_version=expected_version))
+        mutations.append(MutationRequest(request_id=root_request_id, user_id=user.user_id, user_email=user.email,
+            action="series.reconcile", entity_type="EventSeries", entity_id=series_id, operation="UPDATE", record=series_patch,
+            expected_version=expected_version, idempotency_fingerprint_override=intent_fingerprint))
         results = self.repository.apply_batch(mutations, now=now)
         return SeriesReconciliationResult(series_id=series_id, version=results[-1].version, added=len(preview.additions), archived=len(preview.removals),
             preserved_overrides=len(preview.preserved_overrides), health_status=generated.health_status, health_reason=generated.health_reason,
@@ -278,6 +286,13 @@ class SeriesService:
     @staticmethod
     def _reconciliation_fingerprint(version: int, patch: dict[str, Any], additions: list[str], removals: list[str], preserved: list[str]) -> str:
         payload = {"version": version, "patch": patch, "additions": additions, "removals": removals, "preserved": preserved}
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
+
+    @staticmethod
+    def _reconciliation_intent_fingerprint(series_id: UUID, expected_version: int, patch: dict[str, Any],
+                                            preview_fingerprint: str, approved: bool) -> str:
+        payload = {"operation": "RECONCILE", "series_id": str(series_id), "expected_version": expected_version,
+                   "patch": patch, "preview_fingerprint": preview_fingerprint, "approved": approved}
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
     @staticmethod
