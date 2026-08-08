@@ -593,6 +593,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   for authorized clients, preserving phone/email/WhatsApp communication
   actions after the workspace leaves local fixtures; assistant contact rows
   remain assignment-scoped.
+- When an assistant loses the last assignment for an event, delta reconciliation
+  emits explicit revocations for the event and its dependent client, contacts,
+  important dates, related tasks, and operational risks. Shared-client access
+  and directly assigned tasks are preserved when still independently authorized.
 
 ## Background delta reconciliation
 

@@ -142,6 +142,10 @@ class AuthorizedSyncService:
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation(change["Operation"]), payload=None,
                                             record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
+                if user.role is Role.ASSISTANT and change["EntityType"] == "EventAssignments":
+                    projected.extend(self._assignment_access_revocations(
+                        user, payload, events=projection_events, assignments=projection_assignments,
+                    ))
                 continue
             authorized = self._payload_allowed(user, change["EntityType"], payload,
                                                 events=projection_events, assignments=projection_assignments)
@@ -156,9 +160,59 @@ class AuthorizedSyncService:
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.REVOKE, payload=None,
                                             record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
+                if change["EntityType"] == "EventAssignments":
+                    projected.extend(self._assignment_access_revocations(
+                        user, payload, events=projection_events, assignments=projection_assignments,
+                    ))
         next_cursor = int(page[-1]["ChangeSeq"]) if page else cursor
         return DeltaPage(cursor=cursor, next_cursor=next_cursor, dataset_generation=self.dataset_generation,
                          has_more=len(changes) > limit, changes=projected)
+
+    def _assignment_access_revocations(self, user: ApplicationUser, payload: dict[str, Any] | None, *,
+                                       events: list[dict[str, Any]] | None,
+                                       assignments: list[dict[str, Any]] | None) -> list[SyncRecord]:
+        """Revoke dependent cached projections after an assistant loses access."""
+        if payload is None or self._id(payload, "ColleagueID") != str(user.colleague_id):
+            return []
+        event_id = self._id(payload, "EventID")
+        if not event_id:
+            return []
+        current_events = events if events is not None else self.repository.list_rows("Events")
+        current_assignments = assignments if assignments is not None else self.repository.list_rows("EventAssignments")
+        if any(self._id(row, "EventID") == event_id and self._id(row, "ColleagueID") == str(user.colleague_id)
+               and not row.get("DeletedAt") for row in current_assignments):
+            return []
+        event = next((row for row in current_events if self._id(row, "EventID") == event_id), None)
+        if event is None:
+            return []
+        client_id = self._id(event, "ClientID")
+        dependent: list[tuple[str, str, int]] = [("Events", event_id, int(event.get("Version") or 1))]
+        own_event_ids = {self._id(row, "EventID") for row in current_assignments
+                         if self._id(row, "ColleagueID") == str(user.colleague_id) and not row.get("DeletedAt")}
+        authorized_client_ids = {self._id(row, "ClientID") for row in current_events
+                                 if self._id(row, "EventID") in own_event_ids and not row.get("DeletedAt")}
+        if client_id and client_id not in authorized_client_ids:
+            clients = self.repository.list_rows("Clients")
+            client = next((row for row in clients if self._id(row, "ClientID") == client_id), None)
+            if client is not None:
+                dependent.append(("Clients", client_id, int(client.get("Version") or 1)))
+            for row in self.repository.list_rows("ClientContacts"):
+                if self._id(row, "ClientID") == client_id and not row.get("DeletedAt"):
+                    dependent.append(("ClientContacts", self._id(row, "ClientContactID"), int(row.get("Version") or 1)))
+            for row in self.repository.list_rows("ClientImportantDates"):
+                if self._id(row, "ClientID") == client_id and not row.get("DeletedAt"):
+                    dependent.append(("ClientImportantDates", self._id(row, "ClientImportantDateID"), int(row.get("Version") or 1)))
+        for row in self.repository.list_rows("Tasks"):
+            if (self._id(row, "RelatedEntityID") == event_id
+                    and self._id(row, "AssignedUserID") != str(user.user_id)
+                    and not row.get("DeletedAt")):
+                dependent.append(("Tasks", self._id(row, "TaskID"), int(row.get("Version") or 1)))
+        for row in self.repository.list_rows("DetectedConflicts"):
+            if (self._id(row, "EventID") == event_id or self._id(row, "RelatedEventID") == event_id) and not row.get("DeletedAt"):
+                dependent.append(("DetectedConflicts", self._id(row, "ConflictID"), int(row.get("Version") or 1)))
+        return [SyncRecord(entity_type=entity_type, entity_id=UUID(entity_id), operation=SyncOperation.REVOKE,
+                           payload=None, record_version=version, detail_version=version)
+                for entity_type, entity_id, version in dependent if entity_id]
 
     @staticmethod
     def _id(row: dict[str, Any], key: str) -> str:

@@ -251,6 +251,52 @@ def test_assistant_event_delta_uses_assigned_colleague_not_event_id() -> None:
     assert AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, other_colleague_id), 0).changes[-1].operation is SyncOperation.REVOKE
 
 
+def test_assignment_access_withdrawal_revokes_dependent_cached_projections() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    colleague_id = uuid4(); client_id = uuid4(); event_id = uuid4(); assignment_id = uuid4()
+    contact_id = uuid4(); date_id = uuid4(); task_id = uuid4(); conflict_id = uuid4()
+    def full(sheet: str, values: dict[str, object]) -> dict[str, object]:
+        row = {column: None for column in repo.schema.worksheets[sheet]}
+        row.update(values)
+        return row
+    repo.append_rows("Clients", [full("Clients", {"ClientID": str(client_id), "DisplayName": "Fictional Family", "RecordState": "ACTIVE", "Version": 1})])
+    repo.append_rows("Events", [full("Events", {"EventID": str(event_id), "ClientID": str(client_id), "Version": 1})])
+    repo.append_rows("ClientContacts", [full("ClientContacts", {"ClientContactID": str(contact_id), "ClientID": str(client_id), "ContactType": "PHONE", "ContactValue": "+91 90000 00001", "NormalizedValue": "+9190000000001", "IsPrimary": True, "WhatsAppEnabled": True, "RecordState": "ACTIVE", "Version": 1})])
+    repo.append_rows("ClientImportantDates", [full("ClientImportantDates", {"ClientImportantDateID": str(date_id), "ClientID": str(client_id), "Label": "Fictional date", "DateMode": "GREGORIAN_ANNUAL", "GregorianMonth": 8, "GregorianDay": 15, "RecordState": "ACTIVE", "Version": 1})])
+    repo.append_rows("Tasks", [full("Tasks", {"TaskID": str(task_id), "RelatedEntityType": "EVENT", "RelatedEntityID": str(event_id), "Title": "Fictional task", "TaskStatus": "OPEN", "Version": 1})])
+    repo.append_rows("DetectedConflicts", [full("DetectedConflicts", {"ConflictID": str(conflict_id), "EventID": str(event_id), "ConflictType": "TIME_BUFFER", "Severity": "WARNING", "ReasonCode": "TIME_BUFFER", "ReasonText": "Fictional risk", "SuggestedAction": "Review schedule", "ConflictStatus": "OPEN", "Version": 1})])
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.assignment", entity_type="EventAssignments", entity_id=assignment_id, operation="CREATE", record=full("EventAssignments", {"AssignmentID": str(assignment_id), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "ASSISTANT", "AssignmentStatus": "CONFIRMED", "Version": 1})))
+    changes_before = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id)).cursor
+    repo.apply(MutationRequest(request_id=uuid4(), action="assignment.archive", entity_type="EventAssignments", entity_id=assignment_id, operation="DELETE", record={}, expected_version=1))
+    changes = AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, colleague_id), changes_before).changes
+    revoked = {(change.entity_type, str(change.entity_id)) for change in changes if change.operation is SyncOperation.REVOKE}
+    expected = {("Events", str(event_id)), ("Clients", str(client_id)), ("ClientContacts", str(contact_id)),
+                ("ClientImportantDates", str(date_id)), ("Tasks", str(task_id)), ("DetectedConflicts", str(conflict_id))}
+    assert expected.issubset(revoked), f"missing={sorted(expected - revoked)} changes={[(c.entity_type, c.operation.value) for c in changes]}"
+    assignment_change = next(change for change in changes if change.entity_type == "EventAssignments")
+    assert assignment_change.entity_id == assignment_id and assignment_change.operation is SyncOperation.DELETE
+
+
+def test_assignment_withdrawal_preserves_client_projection_shared_by_another_event() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    colleague_id = uuid4(); client_id = uuid4(); event_one = uuid4(); event_two = uuid4(); assignment_one = uuid4(); assignment_two = uuid4(); contact_id = uuid4()
+    def full(sheet: str, values: dict[str, object]) -> dict[str, object]:
+        row = {column: None for column in repo.schema.worksheets[sheet]}; row.update(values); return row
+    repo.append_rows("Clients", [full("Clients", {"ClientID": str(client_id), "DisplayName": "Fictional Family", "RecordState": "ACTIVE", "Version": 1})])
+    repo.append_rows("Events", [full("Events", {"EventID": str(event_one), "ClientID": str(client_id), "Version": 1}),
+                                full("Events", {"EventID": str(event_two), "ClientID": str(client_id), "Version": 1})])
+    repo.append_rows("ClientContacts", [full("ClientContacts", {"ClientContactID": str(contact_id), "ClientID": str(client_id), "ContactType": "PHONE", "ContactValue": "+91 90000 00001", "NormalizedValue": "+9190000000001", "IsPrimary": True, "WhatsAppEnabled": True, "RecordState": "ACTIVE", "Version": 1})])
+    for assignment_id, event_id in ((assignment_one, event_one), (assignment_two, event_two)):
+        repo.apply(MutationRequest(request_id=uuid4(), action="seed.assignment", entity_type="EventAssignments", entity_id=assignment_id, operation="CREATE", record=full("EventAssignments", {"AssignmentID": str(assignment_id), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "ASSISTANT", "AssignmentStatus": "CONFIRMED", "Version": 1})))
+    cursor = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id)).cursor
+    repo.apply(MutationRequest(request_id=uuid4(), action="assignment.archive", entity_type="EventAssignments", entity_id=assignment_one, operation="DELETE", record={}, expected_version=1))
+    changes = AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, colleague_id), cursor).changes
+    revoked = {(change.entity_type, str(change.entity_id)) for change in changes if change.operation is SyncOperation.REVOKE}
+    assert ("Events", str(event_one)) in revoked
+    assert ("Clients", str(client_id)) not in revoked
+    assert ("ClientContacts", str(contact_id)) not in revoked
+
+
 def test_assistant_delta_includes_tasks_for_assigned_events() -> None:
     repo = TransactionalInMemorySheetsRepository()
     colleague_id = uuid4(); event_id = uuid4(); assignment_id = uuid4(); task_id = uuid4()
