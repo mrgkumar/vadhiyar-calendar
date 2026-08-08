@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
+import pytest
 
 from app.auth.models import ApplicationUser
 from app.models.enums import EventLifecycleStatus, OperationalConflictSeverity, OperationalConflictStatus, OperationalConflictType, Role
-from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.repositories.transactional import IdempotencyConflict, MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
 from app.services.conflicts import ConflictService
 from app.services.events import EventCreate, EventService
@@ -35,3 +36,22 @@ def test_recalculate_materializes_deduplicated_operational_overlap_and_status_up
     assert updated.conflict_status is OperationalConflictStatus.ACKNOWLEDGED
     conflicts.recalculate(owner, request_id=uuid4())
     assert len(repo.list_rows("DetectedConflicts")) == 1
+
+
+def test_recalculate_retry_conflicts_when_rule_input_changes() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    event_service = EventService(repo)
+    first = event_service.create(owner, EventCreate(client_id=client_id, title="Fictional first", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    second = event_service.create(owner, EventCreate(client_id=client_id, title="Fictional second", start_datetime_utc=datetime(2026, 8, 8, 10, 30, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, 30, tzinfo=UTC), timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    colleague_id = uuid4()
+    for event_id in (first.event_id, second.event_id):
+        repo.append_rows("EventAssignments", [{"AssignmentID": str(uuid4()), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "ASSISTANT", "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "2026-08-01T00:00:00+00:00", "RespondedAt": "2026-08-01T00:00:00+00:00", "Version": 1, "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
+    rule_id = uuid4()
+    repo.append_rows("ConflictRules", [{"RuleID": str(rule_id), "Name": "Assignment overlap", "ConflictType": OperationalConflictType.ASSIGNMENT_OVERLAP.value, "Enabled": True, "ThresholdMinutes": 0, "ConfigJSON": {}, "SortOrder": 1, "Version": 1, "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
+    service = ConflictService(repo)
+    request_id = uuid4()
+    service.recalculate(owner, request_id=request_id)
+    repo.apply(MutationRequest(request_id=uuid4(), user_id=owner.user_id, action="fixture.rule-update", entity_type="ConflictRules", entity_id=rule_id, operation="UPDATE", record={"ThresholdMinutes": 10}, expected_version=1))
+    with pytest.raises(IdempotencyConflict):
+        service.recalculate(owner, request_id=request_id)

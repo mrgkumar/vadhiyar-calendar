@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import UTC, datetime
 from typing import Any, Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -45,16 +47,12 @@ class ConflictService:
         return [row for row in rows if str(row.get("EventID")) in allowed or str(row.get("RelatedEventID")) in allowed]
 
     def recalculate(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None) -> dict[str, int]:
-        if self.repository.get_processed(request_id) is not None:
-            current = [row for row in self.repository.list_rows("DetectedConflicts") if not row.get("DeletedAt")]
-            return {"evaluatedEvents": len([row for row in self.repository.list_rows("Events") if not row.get("DeletedAt")]),
-                    "activeConflicts": sum(row.get("ConflictStatus") == OperationalConflictStatus.OPEN.value for row in current),
-                    "materializedChanges": 0}
         rules = [self._rule(row) for row in self.repository.list_rows("ConflictRules") if not row.get("DeletedAt")]
         events = [self._event(row) for row in self.repository.list_rows("Events") if not row.get("DeletedAt") and row.get("EndDateTimeUTC")]
         existing = [self._detected(row) for row in self.repository.list_rows("DetectedConflicts") if not row.get("DeletedAt")]
         engine = OperationalRiskEngine(existing)
         calculated = engine.recalculate(events, rules, now=now)
+        intent_fingerprint = self._recalculation_intent_fingerprint(rules, calculated)
         old_by_fingerprint = {item.fingerprint: item for item in existing}
         requests: list[MutationRequest] = []
         for item in calculated:
@@ -74,6 +72,8 @@ class ConflictService:
                     action="conflict.recalculate", entity_type="DetectedConflicts", entity_id=prior.conflict_id,
                     operation="UPDATE", record={key: value for key, value in record.items() if key not in {"ConflictID", "Version", "CreatedAt", "CreatedBy"}},
                     expected_version=prior.version))
+        if requests and requests[0].request_id == request_id:
+            requests[0] = requests[0].model_copy(update={"idempotency_fingerprint_override": intent_fingerprint})
         if requests:
             self.repository.apply_batch(requests, now=now)
         return {"evaluatedEvents": len(events), "activeConflicts": sum(1 for item in calculated if item.conflict_status is OperationalConflictStatus.OPEN),
@@ -137,6 +137,18 @@ class ConflictService:
             "RuleID": str(item.rule_id), "RuleVersion": item.rule_version, "ResolvedAt": item.resolved_at.isoformat() if item.resolved_at else None,
             "ResolvedBy": None, "Version": item.version, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp,
             "UpdatedBy": str(user.user_id), "DeletedAt": None}
+
+    @staticmethod
+    def _recalculation_intent_fingerprint(rules: list[ConflictRule], calculated: list[DetectedConflict]) -> str:
+        stable_calculated = [{"fingerprint": item.fingerprint, "conflict_type": item.conflict_type.value,
+                              "severity": item.severity.value, "reason_code": item.reason_code,
+                              "reason_text": item.reason_text, "suggested_action": item.suggested_action,
+                              "rule_id": str(item.rule_id), "rule_version": item.rule_version}
+                             for item in calculated]
+        payload = {"operation": "CONFLICT_RECALCULATE",
+                   "rules": [rule.model_dump(mode="json") for rule in rules],
+                   "calculated": stable_calculated}
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
 
 class ConflictServiceUnavailable(RuntimeError):
