@@ -195,6 +195,11 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   focused derived-state fixtures; it is not a replacement for strict workbook
   verification.
 
+The schema bootstrap utility now has an explicit ADC-backed `--apply` path that
+creates only missing worksheets and initializes blank headers after checking
+existing header drift. Its live execution remains `NOT YET VERIFIED` until a
+dedicated operational workbook and service identity are configured.
+
 ## Credentialed Sheets composition
 
 - `build_sheets_service()` uses Cloud Run/Application Default Credentials with

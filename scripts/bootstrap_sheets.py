@@ -1,24 +1,90 @@
 #!/usr/bin/env python3
-"""Credential-free schema bootstrap plan; live application is intentionally deferred."""
+"""Plan or explicitly apply the canonical operational Sheets schema."""
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import sys
 from pathlib import Path
+from typing import Any
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _column_name(number: int) -> str:
+    result = ""
+    while number:
+        number, remainder = divmod(number - 1, 26)
+        result = chr(65 + remainder) + result
+    return result
+
+
+def build_bootstrap_plan(schema: dict[str, list[str]], existing_titles: set[str], existing_headers: dict[str, list[str]]) -> dict[str, Any]:
+    """Return writes needed to reach the exact schema without overwriting data."""
+    add_sheets = [
+        {"addSheet": {"properties": {"title": name}}}
+        for name in schema
+        if name not in existing_titles
+    ]
+    header_updates: list[dict[str, Any]] = []
+    for name, columns in schema.items():
+        if name in existing_titles:
+            current = existing_headers.get(name, [])
+            if current and current != columns:
+                raise ValueError(f"existing worksheet has header drift: {name}")
+            if current:
+                continue
+        header_updates.append({"sheet": name, "range": f"A1:{_column_name(len(columns))}1", "values": [columns]})
+    return {"addSheets": add_sheets, "headerUpdates": header_updates}
+
+
+def apply_bootstrap(spreadsheet_id: str) -> tuple[int, int]:
+    """Create missing worksheets and blank headers using ADC-backed Sheets."""
+    sys.path.insert(0, str(ROOT / "backend"))
+    from app.google_clients import build_sheets_service
+
+    service = build_sheets_service()
+    schema = yaml.safe_load((ROOT / "contracts/sheet_schema.yaml").read_text())["worksheets"]
+    metadata = service.spreadsheets().get(
+        spreadsheetId=spreadsheet_id,
+        fields="sheets(properties(title))",
+    ).execute()
+    existing_titles = {str(item["properties"]["title"]) for item in metadata.get("sheets", [])}
+    existing_headers: dict[str, list[str]] = {}
+    for name in existing_titles & set(schema):
+        values = service.spreadsheets().values().get(spreadsheetId=spreadsheet_id, range=f"'{name}'!1:1").execute().get("values", [])
+        existing_headers[name] = list(values[0]) if values else []
+    plan = build_bootstrap_plan(schema, existing_titles, existing_headers)
+    if plan["addSheets"]:
+        service.spreadsheets().batchUpdate(spreadsheetId=spreadsheet_id, body={"requests": plan["addSheets"]}).execute()
+    for update in plan["headerUpdates"]:
+        service.spreadsheets().values().update(
+            spreadsheetId=spreadsheet_id,
+            range=f"'{update['sheet']}'!{update['range']}",
+            valueInputOption="RAW",
+            body={"values": update["values"]},
+        ).execute()
+    return len(plan["addSheets"]), len(plan["headerUpdates"])
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--apply", action="store_true", help="Reserved for the future authenticated adapter")
+    parser.add_argument("--output", type=Path, help="Write a credential-free workbook plan")
+    parser.add_argument("--apply", action="store_true", help="Apply missing worksheets/headers through ADC")
+    parser.add_argument("--spreadsheet-id", default=os.environ.get("OPERATIONAL_SPREADSHEET_ID"))
     args = parser.parse_args()
     schema = yaml.safe_load((ROOT / "contracts/sheet_schema.yaml").read_text())
     if args.apply:
-        raise SystemExit("live Sheets bootstrap is Phase 0B and requires Google credentials")
+        if not args.spreadsheet_id:
+            raise SystemExit("--spreadsheet-id or OPERATIONAL_SPREADSHEET_ID is required with --apply")
+        added, updated = apply_bootstrap(args.spreadsheet_id)
+        print(f"Sheets bootstrap applied: {added} worksheets created, {updated} header rows initialized")
+        return 0
+    if not args.output:
+        raise SystemExit("--output is required unless --apply is used")
     args.output.write_text(json.dumps({"worksheets": {name: {"columns": columns, "rows": []} for name, columns in schema["worksheets"].items()}}, indent=2) + "\n")
     print(f"wrote credential-free bootstrap plan to {args.output}")
     return 0

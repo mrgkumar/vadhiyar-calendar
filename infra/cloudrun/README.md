@@ -21,6 +21,17 @@ The image runs the API as a non-root `app` user. The root `.dockerignore`
 excludes repository metadata, local virtual environments, frontend dependencies,
 and generated test artifacts from the Cloud Run build context.
 
+When the operational workbook exists, the explicit bootstrap command is:
+
+```bash
+OPERATIONAL_SPREADSHEET_ID=... python scripts/bootstrap_sheets.py --apply
+```
+
+It uses ADC, creates only missing worksheets, refuses existing header drift,
+and initializes headers in the canonical contract order. This live write path
+remains `NOT YET VERIFIED` until a dedicated workbook and service identity are
+configured.
+
 The image installs the optional `backend[google]` dependencies. Production
 configuration must be supplied through Secret Manager/environment wiring, at
 minimum `ENVIRONMENT=production`, `AUTH_MODE=google`, `VADHIYAR_RUNTIME_MODE=google`, `GOOGLE_OAUTH_CLIENT_ID`,
