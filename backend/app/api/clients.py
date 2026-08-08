@@ -189,8 +189,8 @@ def update_client(
     service: ClientMutationService | UnavailableClientMutationService = Depends(get_client_mutation_service),
 ) -> ClientMutationResult:
     try:
-        return service.update(client_id, payload.to_patch(), expected_version=expected_version,
-                              request_id=idempotency_key, user_id=session.user.user_id, user_email=session.user.email)
+        return service.update(session.user, client_id, payload.to_patch(), expected_version=expected_version,
+                              request_id=idempotency_key)
     except ClientMutationServiceUnavailable as error:
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
     except ClientNotFoundError as error:
@@ -211,8 +211,7 @@ def archive_client(
     service: ClientMutationService | UnavailableClientMutationService = Depends(get_client_mutation_service),
 ) -> None:
     try:
-        service.archive(client_id, expected_version=expected_version, request_id=idempotency_key,
-                        user_id=session.user.user_id, user_email=session.user.email)
+        service.archive(session.user, client_id, expected_version=expected_version, request_id=idempotency_key)
     except ClientMutationServiceUnavailable as error:
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
     except ClientNotFoundError as error:

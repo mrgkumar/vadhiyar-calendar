@@ -1151,6 +1151,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 ## Client contact lifecycle
 
+- Client profile update/archive now require the authenticated ADMIN user at
+  the service boundary; audit identity is derived from that user rather than
+  caller-supplied user ID/email fields.
 - Cached ADMIN client detail now supports editing authorized phone and email
   contacts through the versioned offline outbox, in addition to create and
   archive.

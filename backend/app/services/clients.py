@@ -87,31 +87,36 @@ class ClientMutationService:
     def __init__(self, repository: TransactionalInMemorySheetsRepository) -> None:
         self.repository = repository
 
-    def update(self, client_id: UUID, patch: dict[str, Any], *, expected_version: int,
-               request_id: UUID, user_id: UUID | None = None, user_email: str | None = None,
-               now: datetime | None = None) -> ClientMutationResult:
+    def update(self, user: ApplicationUser, client_id: UUID, patch: dict[str, Any], *, expected_version: int,
+               request_id: UUID, now: datetime | None = None) -> ClientMutationResult:
+        self._require_admin(user)
         existing = self.repository.get_row("Clients", client_id)
         if existing is None or existing.get("DeletedAt"):
             raise ClientNotFoundError(client_id)
         result = self.repository.apply(MutationRequest(
-            request_id=request_id, user_id=user_id, user_email=user_email,
+            request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="client.update", entity_type="Clients", entity_id=client_id,
             operation="UPDATE", record=patch, expected_version=expected_version,
         ), now=now)
         return ClientMutationResult(client_id=client_id, version=result.version, replayed=result.replayed)
 
-    def archive(self, client_id: UUID, *, expected_version: int, request_id: UUID,
-                user_id: UUID | None = None, user_email: str | None = None,
+    def archive(self, user: ApplicationUser, client_id: UUID, *, expected_version: int, request_id: UUID,
                 now: datetime | None = None) -> ClientMutationResult:
+        self._require_admin(user)
         existing = self.repository.get_row("Clients", client_id)
         if existing is None or existing.get("DeletedAt"):
             raise ClientNotFoundError(client_id)
         result = self.repository.apply(MutationRequest(
-            request_id=request_id, user_id=user_id, user_email=user_email,
+            request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="client.archive", entity_type="Clients", entity_id=client_id,
             operation="DELETE", record={}, expected_version=expected_version,
         ), now=now)
         return ClientMutationResult(client_id=client_id, version=result.version, replayed=result.replayed)
+
+    @staticmethod
+    def _require_admin(user: ApplicationUser) -> None:
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may mutate clients")
 
 
 class ClientMutationServiceUnavailable(RuntimeError):

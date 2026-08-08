@@ -4,7 +4,8 @@ from uuid import uuid4
 import pytest
 
 from app.domain.entities import ClientCreateInput
-from app.models.enums import ContactType, RecordState
+from app.auth.models import ApplicationUser
+from app.models.enums import ContactType, RecordState, Role
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService, ClientMutationService
 
@@ -13,6 +14,14 @@ def valid_input() -> ClientCreateInput:
     return ClientCreateInput(display_name="Fictional Client", record_state=RecordState.ACTIVE, contacts=[
         {"contact_type": ContactType.PHONE, "contact_value": "98765 43210", "is_primary": True, "whatsapp_enabled": True},
     ])
+
+
+def admin() -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+
+
+def assistant() -> ApplicationUser:
+    return admin().model_copy(update={"role": Role.ASSISTANT})
 
 
 def test_client_creation_atomically_writes_client_contacts_and_evidence() -> None:
@@ -56,21 +65,32 @@ def test_client_update_requires_current_version_and_replays_idempotently() -> No
     repo, request_id = TransactionalInMemorySheetsRepository(), uuid4()
     creation = ClientCreationService(repo).create(valid_input(), request_id=request_id)
     service = ClientMutationService(repo)
+    owner = admin()
     update_request = uuid4()
-    updated = service.update(creation.client_id, {"DisplayName": "Updated Fictional Client"}, expected_version=1,
+    updated = service.update(owner, creation.client_id, {"DisplayName": "Updated Fictional Client"}, expected_version=1,
                              request_id=update_request)
     assert updated.version == 2
-    replay = service.update(creation.client_id, {"DisplayName": "Updated Fictional Client"}, expected_version=1,
+    replay = service.update(owner, creation.client_id, {"DisplayName": "Updated Fictional Client"}, expected_version=1,
                             request_id=update_request)
     assert replay.replayed is True
     with pytest.raises(ValueError, match="current version"):
-        service.update(creation.client_id, {"DisplayName": "Stale"}, expected_version=1, request_id=uuid4())
+        service.update(owner, creation.client_id, {"DisplayName": "Stale"}, expected_version=1, request_id=uuid4())
 
 
 def test_client_archive_is_a_tombstone_and_is_not_readable() -> None:
     repo = TransactionalInMemorySheetsRepository()
     creation = ClientCreationService(repo).create(valid_input(), request_id=uuid4())
-    result = ClientMutationService(repo).archive(creation.client_id, expected_version=1, request_id=uuid4())
+    result = ClientMutationService(repo).archive(admin(), creation.client_id, expected_version=1, request_id=uuid4())
     assert result.version == 2
     archived = repo.get_row("Clients", creation.client_id)
     assert archived is not None and archived["RecordState"] == "ARCHIVED" and archived["DeletedAt"]
+
+
+def test_client_update_and_archive_are_admin_only_at_service_boundary() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    creation = ClientCreationService(repo).create(valid_input(), request_id=uuid4())
+    service = ClientMutationService(repo)
+    with pytest.raises(PermissionError, match="administrators"):
+        service.update(assistant(), creation.client_id, {"DisplayName": "Blocked"}, expected_version=1, request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        service.archive(assistant(), creation.client_id, expected_version=1, request_id=uuid4())
