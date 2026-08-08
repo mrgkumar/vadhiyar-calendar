@@ -960,3 +960,5 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The nested API remains ADMIN-only for mutation, preserves idempotency and
   audit/sync evidence through the repository, and rejects contacts scoped to a
   different colleague.
+- The cached ADMIN More surface now exposes contact edit and archive controls;
+  assistants receive no colleague-management surface.

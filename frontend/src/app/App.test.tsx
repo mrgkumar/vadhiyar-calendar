@@ -117,6 +117,17 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Contact saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
+  it("lets an admin edit and archive a cached colleague contact", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByLabelText("Edit colleague contact colleague-contact-1")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Edit colleague contact colleague-contact-1"), { target: { value: "+91 90000 00004" } });
+    fireEvent.click(screen.getByText("Save contact"));
+    expect(await screen.findByText("Contact change queued.")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Archive contact"));
+    expect(await screen.findByText("Contact archive queued.")).toBeInTheDocument();
+  });
+
   it("lets an admin edit colleague assignment metadata", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "More" }));
