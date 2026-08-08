@@ -1092,6 +1092,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Event editing now sends explicit `null` values when optional authoritative
   fields are cleared, allowing location, maps, requirements, notes, timing, or
   event-type links to be removed instead of silently remaining unchanged.
+- Client profile and important-date editors use the same explicit-null patch
+  semantics for cleared optional profile, link, and notes fields.
 - New series creation now rejects archived/deleted clients and event types,
   matching one-time ceremony reference validation; existing historical series
   are not rewritten by this check.
