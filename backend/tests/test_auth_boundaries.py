@@ -65,6 +65,22 @@ def test_exchange_sets_http_only_session_and_readable_csrf_cookie() -> None:
     set_cookies = [value.decode() for key, value in response.raw_headers if key == b"set-cookie"]
     assert any("vadhiyar_session=" in value and "HttpOnly" in value for value in set_cookies)
     assert any("vadhiyar_csrf=" in value and "HttpOnly" not in value for value in set_cookies)
+    assert all("SameSite=lax" in value for value in set_cookies)
+
+
+def test_exchange_honors_configured_cookie_samesite_policy() -> None:
+    auth = make_auth()
+    response = Response()
+    settings = Settings(
+        google_oauth_client_id="fictional-client-id", operational_spreadsheet_id="fictional-sheet",
+        calendar_id="fictional-calendar", panchangam_source_spreadsheet_id="fictional-panchangam",
+        session_secret="fictional-settings-secret-long-enough", session_cookie_samesite="strict",
+    )
+
+    exchange(CredentialInput(credential="fictional-id-token"), response, auth, settings)
+
+    set_cookies = [value.decode() for key, value in response.raw_headers if key == b"set-cookie"]
+    assert all("SameSite=strict" in value for value in set_cookies)
 
 
 def test_session_dependency_resolves_cookie_and_me_returns_authorized_user() -> None:
