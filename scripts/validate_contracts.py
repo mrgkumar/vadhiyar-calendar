@@ -13,6 +13,25 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def normalized_route(path: str) -> str:
+    """Make FastAPI snake-case path parameters comparable to contract names."""
+    return re.sub(r"\{[^}]+\}", "{}", path)
+
+
+def backend_route_surface() -> set[tuple[str, str]]:
+    """Read the mounted FastAPI route surface without requiring Google setup."""
+    sys.path.insert(0, str(ROOT / "backend"))
+    from app.main import app
+
+    prefix = "/api/v1"
+    return {
+        (method.upper(), normalized_route(path.removeprefix(prefix)))
+        for path, item in app.openapi()["paths"].items()
+        for method in item
+        if method.lower() in {"get", "post", "patch", "delete", "put"}
+    }
+
+
 def fail(message: str) -> None:
     raise ValueError(message)
 
@@ -150,13 +169,29 @@ def main() -> int:
     if missing_paths:
         fail(f"missing required OpenAPI paths: {sorted(missing_paths)}")
 
+    contract_route_surface = {
+        (method.upper(), normalized_route(path))
+        for path, item in openapi["paths"].items()
+        for method in item
+        if method.lower() in {"get", "post", "patch", "delete", "put"}
+    }
+    actual_route_surface = backend_route_surface()
+    missing_backend_routes = contract_route_surface - actual_route_surface
+    undocumented_backend_routes = actual_route_surface - contract_route_surface
+    if missing_backend_routes or undocumented_backend_routes:
+        fail(
+            "backend/OpenAPI route drift: "
+            f"missing_backend={sorted(missing_backend_routes)}, "
+            f"undocumented_backend={sorted(undocumented_backend_routes)}"
+        )
+
     client_input = schemas["ClientInput"]
     if client_input.get("required") != ["client", "contacts"]:
         fail("ClientInput must require nested client and contacts")
     if "AssistantCoverageStatus" in schemas["EventInput"].get("properties", {}) or "ReadinessStatus" in schemas["EventInput"].get("properties", {}):
         fail("derived event state must not be client-writable")
 
-    print(f"contracts: OK ({len(requirement_ids)} requirements, {len(worksheets)} worksheets, {len(openapi['paths'])} paths)")
+    print(f"contracts: OK ({len(requirement_ids)} requirements, {len(worksheets)} worksheets, {len(openapi['paths'])} paths; backend route parity)")
     return 0
 
 

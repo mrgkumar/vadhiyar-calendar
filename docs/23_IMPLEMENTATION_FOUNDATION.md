@@ -48,6 +48,9 @@ contract closure changes are added.
 - backend contract loading resolves both repository checkouts and the Cloud Run
   image layout, where the application and shared contracts are copied to
   separate `/app` subpaths;
+- contract validation compares the normalized OpenAPI method/path surface with
+  the mounted FastAPI application, so undocumented or missing backend routes
+  fail the local and CI contract gate;
 
 ## Phase 0B not yet verified
 
