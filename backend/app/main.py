@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import get_settings
 from app.api.auth import router as auth_router
 from app.api.clients import router as clients_router
 from app.api.colleagues import router as colleagues_router
@@ -37,13 +38,14 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Vadhiyar Calendar API", version="0.1.0", lifespan=lifespan)
+settings = get_settings()
 
 # The browser is hosted separately (GitHub Pages) from the API (Cloud Run).
 # Use one configured origin and credentials rather than a wildcard, because
 # application sessions are HttpOnly cookies and mutations use CSRF headers.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[os.getenv("APP_ORIGIN", "http://localhost:5173")],
+    allow_origins=[settings.app_origin],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Accept", "Content-Type", "Idempotency-Key", "If-Match-Version", "X-CSRF-Token", "X-Request-ID"],
