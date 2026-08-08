@@ -390,9 +390,10 @@ python scripts/smoke_google_sheets.py --live
   route handlers and typed responses;
 - the default dependency returns `503 SYNC_UNAVAILABLE` until the credentialed
   Google Sheets repository is injected;
-- local route tests call the handlers with an in-memory repository; HTTP client
-  smoke testing remains pending because the current environment's Starlette /
-  httpx test-client combination hangs even on `/health/live`.
+- local route tests call the handlers with an in-memory repository; the
+  framework-level Starlette/httpx clients remain unsuitable in this runtime.
+  The credential-free `scripts/smoke_local_api.py` Uvicorn process smoke
+  exercises the actual HTTP middleware and health endpoints instead.
 
 ## Frontend sync transport
 
