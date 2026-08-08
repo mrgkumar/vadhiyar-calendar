@@ -18,13 +18,14 @@ def main() -> int:
     parser.add_argument("--live", action="store_true", help="exchange a real GIS ID token against a deployed API")
     args = parser.parse_args()
     if not args.live:
-        print("NOT YET VERIFIED: set SMOKE_TEST_API_ORIGIN and SMOKE_TEST_GOOGLE_ID_TOKEN, then rerun with --live.")
+        print("NOT YET VERIFIED: set SMOKE_TEST_API_ORIGIN, SMOKE_TEST_APP_ORIGIN, and SMOKE_TEST_GOOGLE_ID_TOKEN, then rerun with --live.")
         return 0
     origin = os.environ.get("SMOKE_TEST_API_ORIGIN", "").rstrip("/")
+    app_origin = os.environ.get("SMOKE_TEST_APP_ORIGIN", "").rstrip("/")
     credential = os.environ.get("SMOKE_TEST_GOOGLE_ID_TOKEN", "")
-    if not origin or not credential:
-        raise SystemExit("SMOKE_TEST_API_ORIGIN and SMOKE_TEST_GOOGLE_ID_TOKEN are required for --live")
-    request = Request(f"{origin}/api/v1/auth/exchange", data=json.dumps({"credential": credential}).encode(), headers={"Accept": "application/json", "Content-Type": "application/json"}, method="POST")
+    if not origin or not app_origin or not credential:
+        raise SystemExit("SMOKE_TEST_API_ORIGIN, SMOKE_TEST_APP_ORIGIN, and SMOKE_TEST_GOOGLE_ID_TOKEN are required for --live")
+    request = Request(f"{origin}/api/v1/auth/exchange", data=json.dumps({"credential": credential}).encode(), headers={"Accept": "application/json", "Content-Type": "application/json", "Origin": app_origin}, method="POST")
     try:
         with urlopen(request, timeout=20) as response:
             body = json.loads(response.read())
@@ -41,6 +42,8 @@ def main() -> int:
                 raise SystemExit("GIS smoke verification failed: expected SameSite=Lax cookies")
             if origin.startswith("https://") and ("Secure" not in session_cookie or "Secure" not in csrf_cookie):
                 raise SystemExit("GIS smoke verification failed: HTTPS exchange did not set Secure cookies")
+            if response.headers.get("Access-Control-Allow-Origin") != app_origin or response.headers.get("Access-Control-Allow-Credentials") != "true":
+                raise SystemExit("GIS smoke verification failed: credentialed CORS response did not match the frontend origin")
     except HTTPError as error:
         raise SystemExit(f"GIS smoke verification failed: API returned HTTP {error.code}") from error
     except URLError as error:

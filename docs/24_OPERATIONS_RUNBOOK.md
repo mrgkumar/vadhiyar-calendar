@@ -89,6 +89,7 @@ Required environment:
 
 ```text
 SMOKE_TEST_API_ORIGIN=https://api.example.in
+SMOKE_TEST_APP_ORIGIN=https://app.example.in
 SMOKE_TEST_GOOGLE_ID_TOKEN=<short-lived GIS ID token>
 ```
 
