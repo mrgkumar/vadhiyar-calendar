@@ -28,7 +28,8 @@ OPERATIONAL_SPREADSHEET_ID=... python scripts/bootstrap_sheets.py --apply
 ```
 
 It uses ADC, creates only missing worksheets, refuses existing header drift,
-and initializes headers in the canonical contract order. This live write path
+initializes headers in the canonical contract order, and seeds missing system,
+event-type, and conflict-rule defaults without overwriting existing rows. This live write path
 remains `NOT YET VERIFIED` until a dedicated workbook and service identity are
 configured.
 

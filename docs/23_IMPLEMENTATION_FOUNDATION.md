@@ -200,6 +200,10 @@ creates only missing worksheets and initializes blank headers after checking
 existing header drift and refusing non-empty headerless worksheets. Its live execution remains `NOT YET VERIFIED` until a
 dedicated operational workbook and service identity are configured.
 
+The same explicit apply seeds only missing `SystemState` markers, stable
+fictional-safe EventTypes, and configurable ConflictRules. Existing rows are
+never overwritten; repeated bootstrap runs are idempotent.
+
 ## Credentialed Sheets composition
 
 - `build_sheets_service()` uses Cloud Run/Application Default Credentials with

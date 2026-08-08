@@ -49,10 +49,12 @@ def build_bootstrap_plan(schema: dict[str, list[str]], existing_titles: set[str]
     return {"addSheets": add_sheets, "headerUpdates": header_updates}
 
 
-def apply_bootstrap(spreadsheet_id: str) -> tuple[int, int]:
+def apply_bootstrap(spreadsheet_id: str) -> tuple[int, int, int]:
     """Create missing worksheets and blank headers using ADC-backed Sheets."""
     sys.path.insert(0, str(ROOT / "backend"))
     from app.google_clients import build_sheets_service
+    from app.bootstrap.defaults import default_seed_rows
+    from app.repositories.google_sheets import GoogleSheetsRepository
 
     service = build_sheets_service()
     schema = yaml.safe_load((ROOT / "contracts/sheet_schema.yaml").read_text())["worksheets"]
@@ -75,7 +77,15 @@ def apply_bootstrap(spreadsheet_id: str) -> tuple[int, int]:
             valueInputOption="RAW",
             body={"values": update["values"]},
         ).execute()
-    return len(plan["addSheets"]), len(plan["headerUpdates"])
+    repository = GoogleSheetsRepository(spreadsheet_id, service)
+    existing_rows = {name: repository.list_rows(name) for name in ("SystemState", "EventTypes", "ConflictRules")}
+    seeds = default_seed_rows(existing_rows)
+    seeded = 0
+    for sheet_name, rows in seeds.items():
+        if rows:
+            repository.append_rows(sheet_name, rows)
+            seeded += len(rows)
+    return len(plan["addSheets"]), len(plan["headerUpdates"]), seeded
 
 
 def main() -> int:
@@ -88,8 +98,8 @@ def main() -> int:
     if args.apply:
         if not args.spreadsheet_id:
             raise SystemExit("--spreadsheet-id or OPERATIONAL_SPREADSHEET_ID is required with --apply")
-        added, updated = apply_bootstrap(args.spreadsheet_id)
-        print(f"Sheets bootstrap applied: {added} worksheets created, {updated} header rows initialized")
+        added, updated, seeded = apply_bootstrap(args.spreadsheet_id)
+        print(f"Sheets bootstrap applied: {added} worksheets created, {updated} header rows initialized, {seeded} defaults seeded")
         return 0
     if not args.output:
         raise SystemExit("--output is required unless --apply is used")
