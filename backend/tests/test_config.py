@@ -16,6 +16,13 @@ def test_configuration_is_explicit_and_typed() -> None:
     assert settings.session_cookie_secure is False
 
 
+def test_credential_free_local_configuration_does_not_require_google_identifiers() -> None:
+    settings = Settings()
+    assert settings.auth_mode == "unavailable"
+    assert settings.google_oauth_client_id == ""
+    assert settings.session_secret == "local-development-session-secret"
+
+
 def test_production_configuration_fails_closed_without_google_and_https() -> None:
     with pytest.raises(ValueError, match="production requires auth_mode=google"):
         Settings(environment="production", google_oauth_client_id="public-client", operational_spreadsheet_id="ops-sheet", calendar_id="calendar", panchangam_source_spreadsheet_id="panchangam-sheet", session_secret="a-development-secret-long-enough")
@@ -30,3 +37,8 @@ def test_production_configuration_fails_closed_without_google_and_https() -> Non
 def test_production_configuration_requires_explicit_google_mutation_approval() -> None:
     with pytest.raises(ValueError, match="GOOGLE_MUTATIONS_ENABLED"):
         Settings(environment="production", auth_mode="google", google_oauth_client_id="public-client", operational_spreadsheet_id="ops-sheet", calendar_id="calendar", panchangam_source_spreadsheet_id="panchangam-sheet", session_secret="a-development-secret-long-enough", app_origin="https://app.example.test", api_origin="https://api.example.test", session_cookie_secure=True)
+
+
+def test_production_configuration_rejects_placeholder_external_identifiers() -> None:
+    with pytest.raises(ValueError, match="configured values"):
+        Settings(environment="production", auth_mode="google", google_oauth_client_id="replace-with-public-client-id", operational_spreadsheet_id="ops-sheet", calendar_id="calendar", panchangam_source_spreadsheet_id="panchangam-sheet", session_secret="a-development-secret-long-enough", app_origin="https://app.example.test", api_origin="https://api.example.test", session_cookie_secure=True, google_mutations_enabled=True)

@@ -884,6 +884,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   and secure session cookies are explicitly configured.
 - The Calendar service identity uses the narrower `calendar.events` scope for
   projection operations; browser users still receive no Google scopes.
+- Credential-free local/test settings now start without Google identifiers and
+  use a backend-only development session secret; production rejects empty or
+  `.env.example` placeholder identifiers before startup.
 
 ## Phase 0B identity smoke harness
 
