@@ -37,21 +37,19 @@ class OutreachService:
         self.repository = repository
 
     def launch(self, user: ApplicationUser, data: OutreachLaunch, *, request_id: UUID,
-               now: datetime | None = None) -> OutreachResult:
+        now: datetime | None = None) -> OutreachResult:
         self._authorize_target(user, data.entity_type, data.entity_id)
-        prior = self.repository.get_processed(request_id)
-        if prior is not None:
-            return OutreachResult(outreach_id=UUID(str(prior.record["OutreachID"])), replayed=True,
-                                  launched_at=datetime.fromisoformat(str(prior.record["LaunchedAt"])))
         launched_at = (now or datetime.now(UTC)).astimezone(UTC)
         outreach_id = uuid5(NAMESPACE_URL, f"vadhiyar/outreach/{request_id}")
-        result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
+        request = MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="outreach.launch", entity_type="OutreachLog", entity_id=outreach_id, operation="CREATE", record={
                 "OutreachID": str(outreach_id), "EntityType": data.entity_type, "EntityID": str(data.entity_id),
                 "Channel": data.channel.value, "LaunchedAt": launched_at.isoformat(), "UserID": str(user.user_id),
                 "UserEmail": user.email, "RequestID": str(request_id), "ContextJSON": data.context,
-            }), now=now)
-        return OutreachResult(outreach_id=outreach_id, replayed=result.replayed, launched_at=launched_at)
+            })
+        result = self.repository.apply(request, now=now)
+        return OutreachResult(outreach_id=outreach_id, replayed=result.replayed,
+                              launched_at=datetime.fromisoformat(str(result.record["LaunchedAt"])))
 
     def _authorize_target(self, user: ApplicationUser, entity_type: str, entity_id: UUID) -> None:
         if user.role is Role.ADMIN:
