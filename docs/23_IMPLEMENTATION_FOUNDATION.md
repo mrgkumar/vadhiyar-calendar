@@ -996,3 +996,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   primary-contact rules remain server-owned.
 - ASSISTANT client detail remains read-only and receives no contact mutation
   controls.
+
+## Important-date edit completeness
+
+- ADMIN important-date editing now carries the complete MVP Gregorian record:
+  label, month/day, linked event series, and notes.
+- The mutation remains versioned and nested under the owning client; the
+  source-driven date model is unchanged and no recurrence date is invented in
+  the browser.

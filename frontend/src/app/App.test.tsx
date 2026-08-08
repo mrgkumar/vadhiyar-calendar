@@ -172,6 +172,8 @@ describe("cache-first role views", () => {
     fireEvent.click((await screen.findAllByText("View"))[0]);
     expect(await screen.findByLabelText("Edit important date label important-date-1")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Edit important date label important-date-1"), { target: { value: "Updated fictional anniversary" } });
+    fireEvent.change(screen.getByLabelText("Edit important date notes important-date-1"), { target: { value: "Updated fictional note" } });
+    fireEvent.change(screen.getByLabelText("Edit important date linked series important-date-1"), { target: { value: "series-1" } });
     fireEvent.click(screen.getByText("Save important date"));
     expect(await screen.findByText("Important date change queued.")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Archive important date"));
