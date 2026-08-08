@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { VadhiyarDatabase } from "../db/database";
 import { applyBootstrap } from "./apply";
 import { flushOutboxInBackground, reconcileInBackground } from "./background";
+import { enqueueMutation } from "./outbox";
 import type { SyncTransport } from "./types";
 
 const identity = { environment: "test", googleSubject: "background-user", datasetGeneration: "one" };
@@ -47,5 +48,22 @@ describe("background synchronization", () => {
     await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "background-flush" });
     const result = await flushOutboxInBackground(db, { send: async () => ({ cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", time: "06:30", title: "Canonical", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } } }) });
     expect(result.status).toBe("FLUSHED");
+  });
+
+  it("applies related canonical changes returned with a mutation", async () => {
+    db = new VadhiyarDatabase({ environment: "test", googleSubject: "background-related", datasetGeneration: "one" });
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "background-related" });
+    await enqueueMutation(db, { requestId: "related-mutation", entityType: "events", entityId: "event-1", operation: "UPDATE", baseVersion: 1, payload: { title: "Local fictional update" } });
+    const result = await flushOutboxInBackground(db, { send: async () => ({
+      cursor: 3, datasetGeneration: "one",
+      change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", title: "Canonical", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "AT_RISK" } },
+      changes: [
+        { operation: "UPSERT" as const, entityType: "detectedConflicts" as const, entityId: "conflict-1", payload: { id: "conflict-1", eventId: "event-1", conflictType: "TIME_BUFFER", severity: "WARNING", reasonCode: "TIME_BUFFER", reason: "Fictional risk", suggestedAction: "Review", status: "OPEN", version: 1 } },
+        { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", title: "Canonical", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "AT_RISK" } },
+      ],
+    }) });
+    expect(result.status).toBe("FLUSHED");
+    expect(await db.detectedConflicts.get("conflict-1")).toMatchObject({ eventId: "event-1" });
+    expect((await db.syncState.get("current"))?.cursor).toBe(3);
   });
 });

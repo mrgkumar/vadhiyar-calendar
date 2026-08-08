@@ -17,6 +17,7 @@ export interface MutationResponse {
   cursor: number;
   datasetGeneration: string;
   change: DeltaChange;
+  changes?: DeltaChange[];
 }
 
 export interface MutationTransport {
@@ -177,7 +178,7 @@ export async function flushOutbox(db: VadhiyarDatabase, transport: MutationTrans
       const request = toTransportRequest(record);
       try {
         const response = await transport.send({ ...request, idempotencyKey: record.requestId });
-        await applyDelta(db, { cursor: response.cursor, datasetGeneration: response.datasetGeneration, changes: [response.change] });
+        await applyDelta(db, { cursor: response.cursor, datasetGeneration: response.datasetGeneration, changes: response.changes ?? [response.change] });
         await db.pendingMutations.delete(record.requestId);
         summary.succeeded += 1;
       } catch (error) {

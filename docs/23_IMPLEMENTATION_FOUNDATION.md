@@ -116,6 +116,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - network/429/5xx failures use bounded exponential backoff; auth, validation,
   version, and reconciliation failures require review;
 - accepted canonical responses reconcile through the delta path;
+- mutation reconciliation applies every canonical change fetched through the
+  target cursor, including related event/conflict/readiness changes, before
+  advancing the local cursor;
 - BroadcastChannel coordination is available without making it a correctness
   dependency.
 - The outbox channel is partitioned by the authenticated cache database name;

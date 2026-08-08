@@ -30,6 +30,23 @@ describe("HttpMutationTransport", () => {
     expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/events/00000000-0000-4000-8000-000000000001", expect.objectContaining({ method: "PATCH", credentials: "include", body: JSON.stringify(request.payload), headers: expect.objectContaining({ "Idempotency-Key": request.idempotencyKey, "If-Match-Version": "1", "X-CSRF-Token": "fictional-csrf" }) }));
   });
 
+  it("returns every fetched change when the target shares a delta page", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const relatedId = "00000000-0000-0000-0000-000000000003";
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ event_id: eventId, version: 2 }), { status: 200 }));
+    const transport: SyncTransport = {
+      fetchBootstrap: vi.fn(),
+      fetchDelta: vi.fn(async () => ({ cursor: 4, datasetGeneration: "fixture-1", hasMore: false, changes: [
+        { operation: "UPSERT" as const, entityType: "detectedConflicts" as const, entityId: relatedId, payload: { id: relatedId }, recordVersion: 2, detailVersion: 2 },
+        { operation: "UPSERT" as const, entityType: "events" as const, entityId: eventId, payload: { id: eventId }, recordVersion: 2, detailVersion: 2 },
+      ] })),
+    };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "related-change", entityType: "events", entityId: eventId, operation: "UPDATE", baseVersion: 1, payload: {}, idempotencyKey: "related-change" };
+    const result = await new HttpMutationTransport("https://api.example.test", transport, async () => 2, fetcher).send(request);
+    expect(result.change.entityId).toBe(eventId);
+    expect(result.changes?.map((item) => item.entityId)).toEqual([relatedId, eventId]);
+  });
+
   it("uses the server-generated ID for CREATE", async () => {
     Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ event_id: eventId, version: 1 }), { status: 201 }));

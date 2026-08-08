@@ -1,4 +1,4 @@
-import type { SyncEntity, SyncTransport } from "../sync/types";
+import type { DeltaChange, SyncEntity, SyncTransport } from "../sync/types";
 import { MutationError, type MutationRequest, type MutationResponse, type MutationTransport } from "../sync/outbox";
 
 type FetchLike = typeof fetch;
@@ -105,10 +105,12 @@ export class HttpMutationTransport implements MutationTransport {
 
   private async findAuthoritativeChange(entityType: SyncEntity, entityId: string, startCursor: number): Promise<MutationResponse> {
     let cursor = startCursor;
+    const changes: DeltaChange[] = [];
     for (;;) {
       const page = await this.sync.fetchDelta(cursor, 500);
-      const change = page.changes.find((item) => item.entityType === entityType && item.entityId === entityId);
-      if (change) return { cursor: page.cursor, datasetGeneration: page.datasetGeneration, change };
+      changes.push(...page.changes);
+      const change = changes.find((item) => item.entityType === entityType && item.entityId === entityId);
+      if (change) return { cursor: page.cursor, datasetGeneration: page.datasetGeneration, change, changes: [...changes] };
       if (!page.hasMore) break;
       cursor = page.cursor;
     }
