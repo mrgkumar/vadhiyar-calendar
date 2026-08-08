@@ -85,6 +85,7 @@ class ColleagueMutationService:
 
     def create(self, user: ApplicationUser, data: ColleagueCreate, *, request_id: UUID,
                now: datetime | None = None) -> ColleagueMutationResult:
+        self._require_admin(user)
         colleague_id = uuid5(NAMESPACE_URL, f"vadhiyar/colleague/{request_id}")
         existing = self.repository.get_row("Colleagues", colleague_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
@@ -103,6 +104,7 @@ class ColleagueMutationService:
 
     def update(self, user: ApplicationUser, colleague_id: UUID, patch: dict[str, Any], *, expected_version: int,
                request_id: UUID, now: datetime | None = None) -> ColleagueMutationResult:
+        self._require_admin(user)
         existing = self.repository.get_row("Colleagues", colleague_id)
         if existing is None or existing.get("DeletedAt"):
             raise ColleagueNotFoundError(colleague_id)
@@ -112,6 +114,11 @@ class ColleagueMutationService:
             operation="UPDATE", record=patch, expected_version=expected_version,
         ), now=now)
         return ColleagueMutationResult(colleague_id=colleague_id, version=result.version, replayed=result.replayed)
+
+    @staticmethod
+    def _require_admin(user: ApplicationUser) -> None:
+        if not is_admin(user):
+            raise PermissionError("only administrators may mutate colleagues")
 
 
 class ColleagueContactService:
@@ -125,6 +132,7 @@ class ColleagueContactService:
 
     def create(self, user: ApplicationUser, colleague_id: UUID, contact: ContactInput, *, request_id: UUID,
                now: datetime | None = None):
+        self._require_admin(user)
         contact_id = uuid5(NAMESPACE_URL, f"vadhiyar/colleague-contact/{request_id}")
         existing = self.repository.get_row("ColleagueContacts", contact_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
@@ -154,6 +162,7 @@ class ColleagueContactService:
 
     def update(self, user: ApplicationUser, colleague_id: UUID, contact_id: UUID, patch: dict[str, Any], *,
                expected_version: int, request_id: UUID, now: datetime | None = None) -> ColleagueContactResult:
+        self._require_admin(user)
         existing = self.repository.get_row("ColleagueContacts", contact_id)
         if existing is None or existing.get("DeletedAt") or str(existing.get("ColleagueID")) != str(colleague_id):
             raise ColleagueNotFoundError(contact_id)
@@ -181,6 +190,7 @@ class ColleagueContactService:
 
     def archive(self, user: ApplicationUser, colleague_id: UUID, contact_id: UUID, *, expected_version: int,
                 request_id: UUID, now: datetime | None = None) -> ColleagueContactResult:
+        self._require_admin(user)
         existing = self.repository.get_row("ColleagueContacts", contact_id)
         if existing is None or existing.get("DeletedAt") or str(existing.get("ColleagueID")) != str(colleague_id):
             raise ColleagueNotFoundError(contact_id)
@@ -209,6 +219,11 @@ class ColleagueContactService:
         self._require_colleague(colleague_id)
         if not is_admin(user) and str(colleague_id) != str(user.colleague_id):
             raise ColleagueNotFoundError(colleague_id)
+
+    @staticmethod
+    def _require_admin(user: ApplicationUser) -> None:
+        if not is_admin(user):
+            raise PermissionError("only administrators may mutate colleague contacts")
 
 
 class ColleagueServiceUnavailable(RuntimeError):

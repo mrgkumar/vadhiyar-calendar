@@ -53,6 +53,24 @@ def test_assistant_colleague_reads_are_limited_to_linked_colleague() -> None:
         contacts.list(assistant, other.colleague_id)
 
 
+def test_colleague_mutations_are_admin_only_at_service_boundary() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    admin = user()
+    assistant = user(Role.ASSISTANT)
+    colleague_service = ColleagueMutationService(repo)
+    with pytest.raises(PermissionError, match="administrators"):
+        colleague_service.create(assistant, ColleagueCreate(display_name="Blocked", record_state="ACTIVE"), request_id=uuid4())
+
+    colleague = colleague_service.create(admin, ColleagueCreate(display_name="Managed", record_state="ACTIVE"), request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        colleague_service.update(assistant, colleague.colleague_id, {"Area": "Blocked"}, expected_version=1, request_id=uuid4())
+
+    contact_service = ColleagueContactService(repo)
+    contact = ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "managed@example.test", "isPrimary": True, "whatsAppEnabled": False}).to_domain()
+    with pytest.raises(PermissionError, match="administrators"):
+        contact_service.create(assistant, colleague.colleague_id, contact, request_id=uuid4())
+
+
 def test_colleague_api_contract_routes_use_services() -> None:
     repo = TransactionalInMemorySheetsRepository()
     admin = user()

@@ -351,6 +351,9 @@ python scripts/smoke_google_sheets.py --live
   contacts, while admins retain the full colleague catalog;
 - colleague contacts support authorized list/create operations with server-side
   phone normalization and duplicate/primary checks;
+- colleague and colleague-contact mutation services independently enforce
+  administrator authorization, so direct service callers cannot bypass the
+  API route guard;
 - colleague mutations use idempotency, audit, and sync evidence and fail closed
   until an authoritative repository service is composed.
 
