@@ -38,7 +38,10 @@ def main() -> int:
     event_id = created.get("id")
     if not event_id:
         raise SystemExit("Calendar smoke verification failed: insert returned no event ID")
-    service.events().delete(calendarId=calendar_id, eventId=event_id).execute()
+    try:
+        service.events().delete(calendarId=calendar_id, eventId=event_id).execute()
+    except Exception as error:
+        raise SystemExit("Calendar smoke verification failed: marker event cleanup failed; inspect the dedicated calendar") from error
     print(f"PROVEN: Calendar create/delete smoke completed for dedicated calendar {calendar_id}")
     return 0
 

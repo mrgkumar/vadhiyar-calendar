@@ -33,6 +33,14 @@ def main() -> int:
                 raise SystemExit("GIS smoke verification failed: exchange response is missing user fields")
             if "vadhiyar_session=" not in cookies or "vadhiyar_csrf=" not in cookies:
                 raise SystemExit("GIS smoke verification failed: expected session and CSRF cookies were not set")
+            session_cookie = next(value for value in cookies.splitlines() if value.startswith("vadhiyar_session="))
+            csrf_cookie = next(value for value in cookies.splitlines() if value.startswith("vadhiyar_csrf="))
+            if "HttpOnly" not in session_cookie or "HttpOnly" in csrf_cookie:
+                raise SystemExit("GIS smoke verification failed: session/CSRF HttpOnly attributes are incorrect")
+            if "SameSite=Lax" not in session_cookie or "SameSite=Lax" not in csrf_cookie:
+                raise SystemExit("GIS smoke verification failed: expected SameSite=Lax cookies")
+            if origin.startswith("https://") and ("Secure" not in session_cookie or "Secure" not in csrf_cookie):
+                raise SystemExit("GIS smoke verification failed: HTTPS exchange did not set Secure cookies")
     except HTTPError as error:
         raise SystemExit(f"GIS smoke verification failed: API returned HTTP {error.code}") from error
     except URLError as error:

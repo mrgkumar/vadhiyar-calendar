@@ -31,7 +31,7 @@ contract closure changes are added.
   preview tooling is available for migration rehearsal;
 - FastAPI liveness/readiness surface;
 - mounted local FastAPI health-route smoke coverage through a local Uvicorn
-  process, including required security headers;
+  process, including required security headers and the `no-store` cache policy;
 - mobile controls expose keyboard-visible focus treatment and the browser shell
   has a regression check for it;
 - frontend route shell;
@@ -51,8 +51,10 @@ python scripts/smoke_google_calendar.py
 
 The Sheets and Calendar scripts are non-invasive by default. Their `--live`
 paths use ADC and dedicated test resources, write only a marker, verify the
-result, and clean up where applicable. They remain `NOT YET VERIFIED` until
-the real service identity, workbook, and Calendar are configured.
+result, and clean up where applicable. The GIS live check validates session
+cookie flags without printing the credential, and Calendar cleanup failures
+are surfaced explicitly. They remain `NOT YET VERIFIED` until the real service
+identity, workbook, and Calendar are configured.
 
 Required setup: Google OAuth client ID, Cloud Run service, Secret Manager session secret, dedicated service account, test operational workbook, test Calendar, app/api custom subdomains, GitHub Pages repository settings, and GitHub Actions secrets.
 

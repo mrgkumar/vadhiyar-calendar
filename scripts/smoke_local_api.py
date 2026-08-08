@@ -45,10 +45,12 @@ def _run() -> None:
             raise SystemExit(f"local API smoke failed: live returned HTTP {live.status}")
         if ready.status != 200 or '"status":"ready"' not in ready.read().decode():
             raise SystemExit(f"local API smoke failed: ready returned HTTP {ready.status}")
-        required_headers = {"x-content-type-options", "x-frame-options", "content-security-policy", "x-request-id"}
+        required_headers = {"x-content-type-options", "x-frame-options", "content-security-policy", "cache-control", "x-request-id"}
         missing = required_headers - {key.lower() for key in live.headers}
         if missing:
             raise SystemExit(f"local API smoke failed: missing security headers {sorted(missing)}")
+        if live.headers.get("Cache-Control") != "no-store":
+            raise SystemExit("local API smoke failed: API responses must disable HTTP caching")
     finally:
         process.terminate()
         try:
