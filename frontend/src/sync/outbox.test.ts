@@ -47,11 +47,37 @@ describe("offline mutation outbox", () => {
     expect((await db.pendingMutations.get("transient"))?.retryCount).toBe(1);
   });
 
+  it("rolls back an optimistic update after a permanent failure", async () => {
+    db = database();
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Authoritative", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 3 }] } }, { environment: "test", subject: "outbox-user" });
+    await enqueueMutation(db, { requestId: "rollback", entityType: "events", entityId: "event-1", operation: "UPDATE", baseVersion: 3, payload: { title: "Optimistic" } }, true);
+    expect((await db.events.get("event-1"))?.title).toBe("Optimistic");
+
+    const transport: MutationTransport = { send: vi.fn(async () => { throw new MutationError("VERSION_CONFLICT", 409); }) };
+    await flushOutbox(db, transport);
+    expect((await db.events.get("event-1"))?.title).toBe("Authoritative");
+    expect((await db.pendingMutations.get("rollback"))?.status).toBe("NEEDS_REVIEW");
+  });
+
+  it("removes an optimistically created row after a permanent failure", async () => {
+    db = database();
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "outbox-user" });
+    await enqueueMutation(db, { requestId: "rollback-create", entityType: "events", entityId: "event-new", operation: "CREATE", payload: { title: "Optimistic" } }, true);
+    expect(await db.events.get("event-new")).toMatchObject({ title: "Optimistic" });
+    const transport: MutationTransport = { send: vi.fn(async () => { throw new MutationError("VALIDATION_FAILED", 422); }) };
+    await flushOutbox(db, transport);
+    expect(await db.events.get("event-new")).toBeUndefined();
+  });
+
   it("reconciles an accepted canonical response and removes the mutation", async () => {
     db = database();
     await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "outbox-user" });
     await enqueueMutation(db, { requestId: "accepted", entityType: "events", entityId: "event-1", operation: "CREATE", payload: { title: "Local" } });
-    const transport: MutationTransport = { send: vi.fn(async () => ({ cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", time: "06:30", title: "Canonical", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } } })) };
+    const transport: MutationTransport = { send: vi.fn(async (request) => {
+      expect(request).not.toHaveProperty("optimisticPrevious");
+      expect(request).not.toHaveProperty("createdAt");
+      return { cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", time: "06:30", title: "Canonical", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } } };
+    }) };
     expect((await flushOutbox(db, transport)).succeeded).toBe(1);
     expect(await db.pendingMutations.count()).toBe(0);
     expect((await db.events.get("event-1"))?.title).toBe("Canonical");

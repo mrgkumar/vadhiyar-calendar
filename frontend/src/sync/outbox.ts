@@ -45,6 +45,40 @@ function toRecord(request: MutationRequest): PendingMutation {
   return { ...request, createdAt: new Date().toISOString(), retryCount: 0, status: "PENDING" };
 }
 
+function toTransportRequest(record: PendingMutation): MutationRequest {
+  return {
+    requestId: record.requestId,
+    entityType: record.entityType as SyncEntity,
+    entityId: record.entityId,
+    operation: record.operation as MutationOperation,
+    baseVersion: record.baseVersion,
+    payload: record.payload,
+  };
+}
+
+function matchesOptimisticProjection(current: unknown, payload: unknown): boolean {
+  if (!current || typeof current !== "object" || Array.isArray(current) || !payload || typeof payload !== "object" || Array.isArray(payload)) return false;
+  return Object.entries(payload as Record<string, unknown>).every(([key, value]) => canonical((current as Record<string, unknown>)[key]) === canonical(value));
+}
+
+async function rollbackOptimisticMutation(db: VadhiyarDatabase, record: PendingMutation): Promise<void> {
+  const entityId = record.entityId;
+  if (!entityId || record.optimisticPrevious === undefined) return;
+  const table = db.table(record.entityType);
+  await db.transaction("rw", table, async () => {
+    const current = await table.get(entityId) as unknown;
+    if (record.operation === "DELETE") {
+      if (current === undefined) {
+        if (record.optimisticPrevious !== null) await table.put(record.optimisticPrevious as never);
+      }
+      return;
+    }
+    if (!matchesOptimisticProjection(current, record.payload)) return;
+    if (record.optimisticPrevious === null) await table.delete(entityId);
+    else await table.put(record.optimisticPrevious as never);
+  });
+}
+
 export async function enqueueMutation(db: VadhiyarDatabase, request: MutationRequest, optimistic = false): Promise<PendingMutation> {
   if ((request.operation === "UPDATE" || request.operation === "DELETE") && (request.baseVersion === undefined || !request.entityId)) throw new MutationError("VERSION_AND_ID_REQUIRED");
   const existing = await db.pendingMutations.get(request.requestId);
@@ -55,6 +89,10 @@ export async function enqueueMutation(db: VadhiyarDatabase, request: MutationReq
   const record = toRecord(request);
   const table = db.table(request.entityType);
   await db.transaction("rw", db.pendingMutations, table, async () => {
+    if (optimistic && request.entityId) {
+      const current = await table.get(request.entityId) as unknown;
+      record.optimisticPrevious = current ?? null;
+    }
     await db.pendingMutations.add(record);
     if (optimistic && request.entityId) {
       if (request.operation === "DELETE") await table.delete(request.entityId);
@@ -113,7 +151,7 @@ export async function flushOutbox(db: VadhiyarDatabase, transport: MutationTrans
   try {
     const records = (await db.pendingMutations.toArray()).filter((record) => record.status === "PENDING" && (!record.nextAttemptAt || new Date(record.nextAttemptAt) <= now)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     for (const record of records) {
-      const request = record as unknown as MutationRequest;
+      const request = toTransportRequest(record);
       try {
         const response = await transport.send({ ...request, idempotencyKey: record.requestId });
         await applyDelta(db, { cursor: response.cursor, datasetGeneration: response.datasetGeneration, changes: [response.change] });
@@ -125,6 +163,7 @@ export async function flushOutbox(db: VadhiyarDatabase, transport: MutationTrans
           await db.pendingMutations.put({ ...record, retryCount: record.retryCount + 1, nextAttemptAt: new Date(now.getTime() + retryDelayMs(record.retryCount + 1, random)).toISOString(), lastError: error instanceof Error ? error.message : "TRANSIENT_ERROR", status: "PENDING" });
           summary.retried += 1;
         } else {
+          await rollbackOptimisticMutation(db, record);
           await db.pendingMutations.put({ ...record, lastError: error instanceof Error ? error.message : "MUTATION_FAILED", status: "NEEDS_REVIEW" });
           summary.needsReview += 1;
         }

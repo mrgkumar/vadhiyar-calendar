@@ -16,7 +16,7 @@ export interface ColleagueContactRecord { id: string; colleagueId: string; conta
 export interface EventTypeRecord { id: string; name: string; defaultDurationMinutes?: number; defaultPreparationNote?: string; defaultRequirements?: string; recordState?: string; sortOrder: number; version: number; }
 export interface UserRecord { id: string; googleSubject: string; email: string; displayName: string; role: Role; colleagueId?: string; active: boolean; authorizationVersion: number; version: number; }
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
-export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; }
+export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; optimisticPrevious?: unknown | null; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
 
 export class VadhiyarDatabase extends Dexie {
