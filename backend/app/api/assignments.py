@@ -11,7 +11,7 @@ from app.auth.models import AuthenticatedSession
 from app.models.enums import AssignmentStatus
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
 from app.services.assignments import (AssignmentCreate, AssignmentDuplicateError, AssignmentMutationResult,
-                                      AssignmentNotFoundError, AssignmentService, AssignmentServiceUnavailable,
+                                      AssignmentMutationValidationError, AssignmentNotFoundError, AssignmentService, AssignmentServiceUnavailable,
                                       UnavailableAssignmentService)
 from app.runtime import get_runtime_repository
 
@@ -87,5 +87,7 @@ def update_assignment(assignment_id: Annotated[UUID, Path(alias="assignmentId")]
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
     except PermissionError as error:
         raise HTTPException(status_code=403, detail="FORBIDDEN") from error
+    except AssignmentMutationValidationError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error

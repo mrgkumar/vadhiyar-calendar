@@ -6,7 +6,8 @@ import pytest
 from app.auth.models import ApplicationUser
 from app.models.enums import AssignmentStatus, EventLifecycleStatus, RecordState, Role
 from app.repositories.transactional import RepositoryVersionConflict, TransactionalInMemorySheetsRepository
-from app.services.assignments import AssignmentCreate, AssignmentDuplicateError, AssignmentService
+from app.services.assignments import (AssignmentCreate, AssignmentDuplicateError, AssignmentMutationValidationError,
+                                       AssignmentService)
 from app.services.clients import ClientCreationService
 from app.services.colleagues import ColleagueCreate, ColleagueMutationService
 from app.services.events import EventCreate, EventService
@@ -107,6 +108,25 @@ def test_assistant_cannot_create_assignment() -> None:
         AssignmentService(repo).create(assistant(colleague.colleague_id), AssignmentCreate(
             event_id=event.event_id, colleague_id=colleague.colleague_id, assigned_role="ASSISTANT",
             assignment_status=AssignmentStatus.PENDING), request_id=uuid4())
+
+
+def test_assignment_service_rejects_structural_and_empty_updates() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    event = setup_event(repo, owner)
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Protected Purohit", record_state=RecordState.ACTIVE), request_id=uuid4())
+    service = AssignmentService(repo)
+    created = service.create(owner, AssignmentCreate(event_id=event.event_id, colleague_id=colleague.colleague_id,
+                              assigned_role="ASSISTANT", assignment_status=AssignmentStatus.PENDING), request_id=uuid4())
+
+    with pytest.raises(AssignmentMutationValidationError, match="unsupported assignment fields"):
+        service.update(owner, created.assignment_id, {"ColleagueID": str(uuid4())}, expected_version=1, request_id=uuid4())
+    with pytest.raises(AssignmentMutationValidationError, match="at least one"):
+        service.update(owner, created.assignment_id, {}, expected_version=1, request_id=uuid4())
+    with pytest.raises(AssignmentMutationValidationError, match="invalid assignment status"):
+        service.update(owner, created.assignment_id, {"AssignmentStatus": "NOT_A_STATUS"}, expected_version=1, request_id=uuid4())
+
+    row = repo.get_row("EventAssignments", created.assignment_id)
+    assert row is not None and row["ColleagueID"] == str(colleague.colleague_id)
 
 
 def test_admin_can_update_assignment_role_without_collapsing_assignment_status() -> None:

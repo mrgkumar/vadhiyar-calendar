@@ -47,6 +47,10 @@ class AssignmentDuplicateError(ValueError):
     pass
 
 
+class AssignmentMutationValidationError(ValueError):
+    pass
+
+
 class AssignmentService:
     def __init__(self, repository: AssignmentRepository, conflict_service=None) -> None:
         self.repository = repository
@@ -111,6 +115,26 @@ class AssignmentService:
             raise PermissionError("assignment is not owned by the current assistant")
         if not is_admin(user) and "AssignedRole" in patch:
             raise PermissionError("assistants cannot change assignment structure")
+        allowed_fields = {"AssignmentStatus", "AssistantNote"}
+        if is_admin(user):
+            allowed_fields.add("AssignedRole")
+        unsupported_fields = set(patch) - allowed_fields
+        if unsupported_fields:
+            raise AssignmentMutationValidationError(
+                f"unsupported assignment fields: {', '.join(sorted(unsupported_fields))}"
+            )
+        if not patch:
+            raise AssignmentMutationValidationError("assignment update requires at least one editable field")
+        patch = dict(patch)
+        if "AssignmentStatus" in patch:
+            try:
+                patch["AssignmentStatus"] = AssignmentStatus(str(patch["AssignmentStatus"])).value
+            except ValueError as error:
+                raise AssignmentMutationValidationError("invalid assignment status") from error
+        if "AssignedRole" in patch:
+            if not isinstance(patch["AssignedRole"], str) or not patch["AssignedRole"].strip():
+                raise AssignmentMutationValidationError("assigned role must not be empty")
+            patch["AssignedRole"] = patch["AssignedRole"].strip()
         merged = dict(existing)
         merged.update(patch)
         if "AssignmentStatus" in patch and patch["AssignmentStatus"] != existing["AssignmentStatus"]:

@@ -84,6 +84,10 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 
 - client creation validates name, usable phone, contact normalization, and
   primary-contact uniqueness;
+- assignment mutations enforce the assistant/admin write boundary at the
+  domain-service layer as well as the HTTP schema: assistants may update only
+  status and assistant note, while administrators may also update assigned
+  role; ownership and event-link fields are never writable;
 - lifecycle, client confirmation, coverage, readiness, tasks, and operational
   risks remain independent domain inputs;
 - coverage and readiness are derived with machine-readable reasons and human
