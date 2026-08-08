@@ -32,7 +32,8 @@ contract closure changes are added.
 - FastAPI liveness/readiness surface;
 - mounted local FastAPI health-route smoke coverage through a local Uvicorn
   process, including required security headers, the `no-store` cache policy,
-  and a credentialed mutation CORS preflight;
+  and a credentialed mutation CORS preflight; its local origins are pinned so
+  ambient production environment variables cannot alter the proof;
 - mobile controls expose keyboard-visible focus treatment and the browser shell
   has a regression check for it;
 - frontend route shell;

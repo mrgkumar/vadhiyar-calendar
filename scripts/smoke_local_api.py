@@ -22,15 +22,16 @@ def _free_port() -> int:
 
 def _run() -> None:
     port = _free_port()
+    origin = f"http://127.0.0.1:{port}"
     environment = os.environ.copy()
     environment.update({"ENVIRONMENT": "local", "VADHIYAR_RUNTIME_MODE": "unavailable",
+                        "APP_ORIGIN": "http://localhost:5173", "API_ORIGIN": origin,
                         "PYTHONPATH": str(ROOT / "backend")})
     process = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
         cwd=ROOT, env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:
-        origin = f"http://127.0.0.1:{port}"
         live = ready = None
         for _ in range(40):
             try:
