@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from app.auth.models import ApplicationUser
 from app.models.enums import RecordState, Role
-from app.repositories.google_transactional import GoogleSheetsTransactionalRepository
+from app.repositories.google_transactional import GoogleSheetsTransactionalRepository, GoogleWorkbookDriftError
 from app.repositories.sheet_schema import SheetSchema
 from app.repositories.transactional import IdempotencyConflict, MutationRequest, MutationResult, RepositoryVersionConflict, TransactionalInMemorySheetsRepository
 
@@ -18,6 +18,20 @@ class Request:
 class Values:
     def __init__(self, values): self.values = values
     def get(self, **kwargs): return Request({"values": self.values[kwargs["range"].split("!")[0].strip("'")]})
+
+
+class DriftingValues(Values):
+    def __init__(self, values, drift_after: int, drift_row: list[str]) -> None:
+        super().__init__(values)
+        self.calls = 0
+        self.drift_after = drift_after
+        self.drift_row = drift_row
+
+    def get(self, **kwargs):
+        self.calls += 1
+        if self.calls == self.drift_after:
+            self.values["Clients"].append(self.drift_row)
+        return super().get(**kwargs)
 
 
 class Sheets:
@@ -108,4 +122,33 @@ def test_transactional_adapter_rejects_stale_version_before_google_write() -> No
         pass
     else:
         raise AssertionError("stale mutation unexpectedly succeeded")
+    assert sheets.batch is None
+
+
+def test_transactional_adapter_fails_closed_when_workbook_drifts_before_write() -> None:
+    columns = ["ClientID", "DisplayName", "FamilyName", "PreferredLanguage", "PreferredContactMethod", "AddressLine", "Locality", "City", "PostalCode", "MapsURL", "GeneralNotes", "RecordState", "Version", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "DeletedAt"]
+    schema = SheetSchema({
+        "Clients": columns,
+        "AuditLog": ["AuditID", "Timestamp", "UserID", "UserEmail", "Action", "EntityType", "EntityID", "PreviousValueJSON", "NewValueJSON", "RequestID", "Source"],
+        "SyncChanges": ["ChangeSeq", "AudienceKind", "AudienceID", "EntityType", "EntityID", "Operation", "RecordVersion", "DetailVersion", "PayloadJSON", "ChangedAt", "RequestID"],
+        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "RequestFingerprint", "ProcessedAt", "ExpiresAt"],
+    })
+    drift_id = uuid4()
+    drift_row = [str(drift_id), "External Fictional Edit", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, "1", "now", "fixture", "now", "fixture", ""]
+    values = {name: [schema.worksheets[name]] for name in schema.worksheets}
+    drifting_values = DriftingValues(values, drift_after=len(schema.worksheets) + 1, drift_row=drift_row)
+    sheets = Sheets(values, list(schema.worksheets))
+    sheets.values_api = drifting_values
+    repo = GoogleSheetsTransactionalRepository("fixture", Service(sheets), schema)
+    user = ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    client_id = uuid4()
+    record = dict(zip(columns, [str(client_id), "New Fictional Client", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, 1, "now", str(user.user_id), "now", str(user.user_id), None], strict=True))
+    request = MutationRequest(request_id=uuid4(), user_id=user.user_id, user_email=user.email, action="client.create", entity_type="Clients", entity_id=client_id, operation="CREATE", record=record)
+
+    try:
+        repo.apply(request)
+    except GoogleWorkbookDriftError:
+        pass
+    else:
+        raise AssertionError("workbook drift unexpectedly proceeded to write")
     assert sheets.batch is None

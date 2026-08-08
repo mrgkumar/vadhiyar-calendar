@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from threading import RLock
 from copy import deepcopy
 from typing import Any
 from uuid import UUID
@@ -8,6 +9,10 @@ from uuid import UUID
 from app.repositories.google_sheets import GoogleSheetsRepository
 from app.repositories.transactional import (IdempotencyConflict, MutationRequest, MutationResult,
                                              TransactionalInMemorySheetsRepository)
+
+
+class GoogleWorkbookDriftError(RuntimeError):
+    """The authoritative workbook changed during a mutation preflight."""
 
 
 class GoogleSheetsTransactionalRepository(GoogleSheetsRepository):
@@ -18,6 +23,13 @@ class GoogleSheetsTransactionalRepository(GoogleSheetsRepository):
     Google mutation request is sent. The service identity is injected; this
     class never runs in browser code.
     """
+
+    def __init__(self, spreadsheet_id: str, service, schema=None) -> None:
+        super().__init__(spreadsheet_id, service, schema)
+        # Cloud Run is configured with one worker and request concurrency one,
+        # but keep the adapter safe if it is composed in a multi-threaded
+        # process or reused by a local integration harness.
+        self._mutation_lock = RLock()
 
     def apply(self, request: MutationRequest, *, now=None) -> MutationResult:
         return self.apply_batch([request], now=now)[0]
@@ -57,24 +69,36 @@ class GoogleSheetsTransactionalRepository(GoogleSheetsRepository):
     def apply_batch(self, requests: list[MutationRequest], *, now=None) -> list[MutationResult]:
         if not requests:
             return []
-        snapshot = self.workbook_snapshot()
-        prior = self._prior_results(snapshot, requests)
-        if prior:
-            if len(prior) != len(requests):
-                raise IdempotencyConflict("a batch cannot mix replayed and new request IDs")
-            return prior
-        preflight = TransactionalInMemorySheetsRepository(deepcopy(snapshot), schema=self.schema)
-        results = preflight.apply_batch(requests, now=now)
-        # The in-memory transaction enforces row-level invariants; run the
-        # workbook-level gate before any Google mutation is submitted.
-        preflight.schema.validate_workbook(preflight._workbook)
-        sheet_ids = self.sheet_ids()
-        body = {"requests": self._diff_requests(snapshot, preflight._workbook, sheet_ids)}
-        if body["requests"]:
-            self.service.spreadsheets().batchUpdate(
-                spreadsheetId=self.spreadsheet_id, body=body,
-            ).execute()
-        return results
+        with self._mutation_lock:
+            snapshot = self.workbook_snapshot()
+            prior = self._prior_results(snapshot, requests)
+            if prior:
+                if len(prior) != len(requests):
+                    raise IdempotencyConflict("a batch cannot mix replayed and new request IDs")
+                return prior
+            preflight = TransactionalInMemorySheetsRepository(deepcopy(snapshot), schema=self.schema)
+            results = preflight.apply_batch(requests, now=now)
+            # The in-memory transaction enforces row-level invariants; run the
+            # workbook-level gate before any Google mutation is submitted.
+            preflight.schema.validate_workbook(preflight._workbook)
+
+            # Sheets has no arbitrary-row compare-and-swap. Re-read the exact
+            # preflight input immediately before composing the write so an
+            # unsupported external edit fails closed instead of being silently
+            # overwritten. This narrows, but does not eliminate, the TOCTOU
+            # window; the Cloud Run serialization gate remains mandatory.
+            current = self.workbook_snapshot()
+            if current != snapshot:
+                raise GoogleWorkbookDriftError(
+                    "authoritative workbook changed during mutation preflight; retry after review"
+                )
+            sheet_ids = self.sheet_ids()
+            body = {"requests": self._diff_requests(snapshot, preflight._workbook, sheet_ids)}
+            if body["requests"]:
+                self.service.spreadsheets().batchUpdate(
+                    spreadsheetId=self.spreadsheet_id, body=body,
+                ).execute()
+            return results
 
     @staticmethod
     def _prior_results(snapshot: dict[str, dict[str, Any]], requests: list[MutationRequest]) -> list[MutationResult]:

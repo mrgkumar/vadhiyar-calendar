@@ -34,6 +34,13 @@ The backend remains the only supported mutation path. Unsupported direct Sheet
 edits are detected as schema/version/data drift and must go through review or
 rollback; they are not silently merged.
 
+The transactional adapter serializes mutations within its process and
+re-reads the workbook immediately before composing `batchUpdate`. If that
+re-read differs from the preflight snapshot, it raises a workbook-drift error
+and submits no write. This is a fail-closed guard, not a distributed
+compare-and-swap: the Cloud Run one-instance/one-worker/concurrency-one limits
+remain required.
+
 ## Consequences
 
 - A production deployment with the flag absent or false reports an unavailable

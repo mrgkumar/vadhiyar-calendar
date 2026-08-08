@@ -12,7 +12,7 @@ from .transactional import (
     TransactionalInMemorySheetsRepository,
 )
 from .google_sheets import GoogleSheetsRepository
-from .google_transactional import GoogleSheetsTransactionalRepository
+from .google_transactional import GoogleSheetsTransactionalRepository, GoogleWorkbookDriftError
 
 __all__ = [
     "IdempotencyConflict",
@@ -22,4 +22,5 @@ __all__ = [
     "TransactionalInMemorySheetsRepository",
     "GoogleSheetsRepository",
     "GoogleSheetsTransactionalRepository",
+    "GoogleWorkbookDriftError",
 ]
