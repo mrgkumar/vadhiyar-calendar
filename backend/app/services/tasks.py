@@ -124,8 +124,8 @@ class TaskService:
         existing = self.repository.get_row("Tasks", task_id)
         if existing is None or existing.get("DeletedAt"):
             raise TaskNotFoundError(task_id)
-        if user.role is not Role.ADMIN and str(existing.get("AssignedUserID")) != str(user.user_id):
-            raise PermissionError("task is not assigned to the current assistant")
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may archive tasks")
         request = MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="task.archive", entity_type="Tasks", entity_id=task_id, operation="DELETE", record={},
             expected_version=expected_version)

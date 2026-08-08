@@ -1177,6 +1177,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Assistant task progress mutations omit the admin-only blocking field from
   the offline payload, so the client cannot accidentally turn a hidden field
   into an unauthorized server mutation.
+- Task archive remains ADMIN-only at both the service boundary and cached UI;
+  assistants can update lightweight progress on their assigned tasks but cannot
+  delete or archive them.
 
 ## Assignment role patch closure
 

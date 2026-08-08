@@ -372,6 +372,7 @@ describe("cache-first role views", () => {
     expect(screen.getByText("Update task")).toBeInTheDocument();
     expect(screen.getByLabelText("Task status")).toBeInTheDocument();
     expect(screen.queryByLabelText("Task blocking")).not.toBeInTheDocument();
+    expect(screen.queryByText("Queue archive")).not.toBeInTheDocument();
     expect(screen.queryByText("Create workflow")).not.toBeInTheDocument();
   });
 

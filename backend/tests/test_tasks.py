@@ -91,6 +91,25 @@ def test_task_rejects_missing_target_and_enforces_versioned_archive() -> None:
     assert repo.get_row("Tasks", created.task_id)["DeletedAt"]
 
 
+def test_assistant_can_update_assigned_progress_but_cannot_archive_task() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    access = UserAccessService(repo).create(
+        owner,
+        UserAccessCreate(google_subject="assistant-archive", email="assistant-archive@example.test",
+                         display_name="Fictional Assistant", role=Role.ASSISTANT, active=True),
+        request_id=uuid4(),
+    )
+    assistant = ApplicationUser(user_id=access.user_id, google_subject="assistant-archive",
+                                email="assistant-archive@example.test", display_name="Fictional Assistant",
+                                role=Role.ASSISTANT, authorization_version=access.authorization_version)
+    task = TaskService(repo).create(assistant, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE,
+        title="Assigned progress", task_status=TaskStatus.OPEN, is_blocking=False,
+        assigned_user_id=assistant.user_id), request_id=uuid4())
+    TaskService(repo).update(assistant, task.task_id, {"TaskStatus": "DONE"}, expected_version=1, request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        TaskService(repo).archive(assistant, task.task_id, expected_version=2, request_id=uuid4())
+
+
 def test_task_update_revalidates_changed_target_and_assignee() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     task_service = TaskService(repo)
