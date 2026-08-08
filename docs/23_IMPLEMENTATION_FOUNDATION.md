@@ -499,6 +499,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 - `GoogleSheetsTransactionalRepository` preflights mutations through the same transactional in-memory model used by local tests, then emits one Google Sheets `batchUpdate` containing changed entity rows and audit/sync/idempotency evidence.
 - Existing worksheet coordinates remain behind the adapter; rows are written in authoritative schema order and optimistic versions are checked before the network mutation is sent.
+- Loaded workbook snapshots initialize the transactional change-sequence counter
+  from the existing `SyncChanges` maximum, preserving global cursor monotonicity
+  across Cloud Run requests and process composition.
 - The adapter now exposes the same `list_changes`, `get_row`, and `get_processed` read seam used by synchronization and domain services; these reads remain backend-only and schema-validated.
 - Google Sheets `batchUpdate` is atomic for the submitted request. The adapter serializes in-process mutations and re-reads the workbook immediately before writing, failing closed with workbook drift if the authoritative snapshot changed. This narrows the race window but is not a distributed compare-and-swap; production mutation composition remains disabled until the ADR's external concurrency strategy is explicitly verified.
 - Detected workbook drift is translated at the API boundary to a structured retryable `503 AUTHORITATIVE_WORKBOOK_DRIFT`; it is not reported as an operational warning or a row `VERSION_CONFLICT`.

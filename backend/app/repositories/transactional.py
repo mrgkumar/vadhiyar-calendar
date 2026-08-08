@@ -78,7 +78,10 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
     def __init__(self, workbook: dict[str, dict[str, Any]] | None = None, schema: SheetSchema | None = None) -> None:
         super().__init__(workbook, schema)
         self._processed: dict[UUID, tuple[str, MutationResult]] = {}
-        self._change_seq = 0
+        self._change_seq = max(
+            (int(row.get("ChangeSeq", 0)) for row in self.list_rows("SyncChanges") if row.get("ChangeSeq") not in (None, "")),
+            default=0,
+        )
 
     def apply(self, request: MutationRequest, *, now: datetime | None = None) -> MutationResult:
         timestamp = (now or datetime.now(UTC)).astimezone(UTC)

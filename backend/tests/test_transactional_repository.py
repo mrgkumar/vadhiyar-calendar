@@ -1,3 +1,4 @@
+from copy import deepcopy
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -36,6 +37,19 @@ def test_mutation_writes_row_audit_sync_and_processed_request_atomically() -> No
     assert len(repo.list_rows("AuditLog")) == 1
     assert repo.list_changes() [0]["Operation"] == "UPSERT"
     assert len(repo.list_rows("ProcessedRequests")) == 1
+
+
+def test_mutation_continues_authoritative_change_sequence_from_loaded_workbook() -> None:
+    workbook = deepcopy(TransactionalInMemorySheetsRepository()._workbook)
+    workbook["SyncChanges"]["rows"].append({
+        "ChangeSeq": 41, "AudienceKind": "ALL", "AudienceID": "", "EntityType": "Clients",
+        "EntityID": str(uuid4()), "Operation": "UPSERT", "RecordVersion": 1, "DetailVersion": 1,
+        "PayloadJSON": "{}", "ChangedAt": "2026-08-08T00:00:00+00:00", "RequestID": str(uuid4()),
+    })
+    repo = TransactionalInMemorySheetsRepository(workbook)
+    result = repo.apply(request(uuid4()))
+    assert repo.list_changes()[-1]["ChangeSeq"] == 42
+    assert result.version == 1
 
 
 def test_same_request_replays_but_changed_body_is_rejected() -> None:
