@@ -1057,5 +1057,5 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   corrections while retaining assignment status and assistant note updates.
 - The role is an authoritative assignment field; derived event coverage and
   readiness remain server-calculated and are never client-writable.
-- The cached editor seam carries the optional role field without granting
-  assistants permission to change assignment structure.
+- Ceremony detail now exposes the role field only to ADMIN users; assistants
+  retain status and note editing for their own assignment only.

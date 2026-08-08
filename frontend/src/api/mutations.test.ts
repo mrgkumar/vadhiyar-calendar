@@ -128,6 +128,15 @@ describe("HttpMutationTransport", () => {
     expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/assignments", expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 
+  it("sends assignment role updates to the assignment PATCH endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ assignment_id: eventId, version: 2 }), { status: 200 }));
+    const payload = { assignedRole: "LEAD", assignmentStatus: "CONFIRMED", assistantNote: "Fictional role correction" };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "assignment-update", entityType: "assignments", entityId: eventId, operation: "UPDATE", baseVersion: 1, payload, idempotencyKey: "assignment-update" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("assignments"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/assignments/${eventId}`, expect.objectContaining({ method: "PATCH", body: JSON.stringify(payload) }));
+  });
+
   it("sends event-type creation to the admin catalog endpoint", async () => {
     Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ event_type_id: eventId, version: 1 }), { status: 201 }));

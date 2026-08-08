@@ -312,6 +312,17 @@ describe("cache-first role views", () => {
     expect(screen.getByText("CONFIRMED · Fictional fixture assignment.")).toBeInTheDocument();
     expect(screen.getByText("Save assignment")).toBeInTheDocument();
     expect(screen.getByText("Assistant coverage: CONFIRMED")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Assigned role assignment-1")).not.toBeInTheDocument();
+  });
+
+  it("lets an admin edit the assigned role while preserving the assignment status editor", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Today" }));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    const role = await screen.findByLabelText("Assigned role assignment-1");
+    fireEvent.change(role, { target: { value: "LEAD" } });
+    fireEvent.click(screen.getByText("Save assignment"));
+    expect(await screen.findByText("Saved locally; event coverage will recalculate after synchronization.")).toBeInTheDocument();
   });
 
   it("lets an admin queue a new assignment from ceremony detail", async () => {
