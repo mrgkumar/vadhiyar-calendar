@@ -38,7 +38,10 @@ def _active(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def verify_consistency(payload: dict[str, Any], *, now: datetime | None = None) -> list[str]:
     """Return structural and derived-state errors without writing to the source."""
-    errors = verify_schema(payload)
+    # This checker intentionally accepts minimal event-focused fixtures and
+    # validates derived state, not authoritative workbook completeness. The
+    # standalone verifier and repository adapters retain strict row validation.
+    errors = verify_schema(payload, strict_rows=False)
     if errors:
         return errors
     check_now = now or datetime.now(UTC)

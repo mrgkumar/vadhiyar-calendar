@@ -17,9 +17,12 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app.repositories.sheet_schema import SheetSchema, SheetSchemaError
 
 
-def verify(payload: dict[str, Any]) -> list[str]:
+def verify(payload: dict[str, Any], *, strict_rows: bool = True) -> list[str]:
     schema = yaml.safe_load((ROOT / "contracts/sheet_schema.yaml").read_text())["worksheets"]
     actual = payload.get("worksheets", {})
     errors: list[str] = []
@@ -31,6 +34,17 @@ def verify(payload: dict[str, Any]) -> list[str]:
             errors.append(f"column drift: {name}")
     for name in set(actual) - set(schema):
         errors.append(f"extra worksheet: {name}")
+
+    # The repository adapters and this offline verifier must share one
+    # authoritative cross-row gate. The checks below retain CLI-specific
+    # diagnostics (malformed IDs, booleans, and polymorphic task targets), but
+    # schema shape, enums, IDs, uniqueness, and foreign keys come from the
+    # same implementation used before live Google writes.
+    if strict_rows:
+        try:
+            SheetSchema(schema).validate_workbook(actual)
+        except SheetSchemaError as error:
+            errors.append(str(error))
 
     enum_values = json.loads((ROOT / "contracts/enums.json").read_text())
     enum_columns: dict[tuple[str, str], str] = {

@@ -188,6 +188,12 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - Direct Google append operations and transactional Google preflights run this
   workbook gate before submitting a Sheets write, so schema-valid row shape
   alone cannot create a duplicate authoritative key.
+- The credential-free `verify_sheets.py` command invokes the same canonical gate;
+  its additional diagnostics are limited to CLI-specific malformed-cell and
+  polymorphic-task checks.
+- `verify_consistency.py` explicitly uses a lightweight row-shape mode for
+  focused derived-state fixtures; it is not a replacement for strict workbook
+  verification.
 
 ## Credentialed Sheets composition
 

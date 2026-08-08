@@ -124,3 +124,16 @@ def test_schema_verifier_checks_queue_and_idempotency_keys(tmp_path: Path) -> No
     assert result.returncode == 1
     assert "CalendarSyncQueue" in result.stdout
     assert "ProcessedRequests.RequestID" in result.stdout
+
+
+def test_schema_verifier_uses_the_backend_workbook_gate_for_foreign_keys(tmp_path: Path) -> None:
+    plan = tmp_path / "workbook.json"
+    subprocess.run([sys.executable, str(ROOT / "scripts/bootstrap_sheets.py"), "--output", str(plan)], cwd=ROOT, check=True)
+    workbook = json.loads(plan.read_text())
+    contact = {column: "" for column in workbook["worksheets"]["ClientContacts"]["columns"]}
+    contact.update({"ClientContactID": "11111111-1111-1111-1111-111111111111", "ClientID": "22222222-2222-2222-2222-222222222222", "ContactType": "PHONE", "RecordState": "ACTIVE"})
+    workbook["worksheets"]["ClientContacts"]["rows"] = [contact]
+    plan.write_text(json.dumps(workbook))
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/verify_sheets.py"), "--input", str(plan)], cwd=ROOT, capture_output=True, text=True)
+    assert result.returncode == 1
+    assert "foreign-key violation: ClientContacts.ClientID" in result.stdout
