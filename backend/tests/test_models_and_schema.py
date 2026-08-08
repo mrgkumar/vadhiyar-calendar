@@ -4,7 +4,7 @@ import pytest
 
 from app.models.enums import EventLifecycleStatus, Role
 from app.models.records import ClientContactRow
-from app.repositories.row_mapper import RowMapper
+from app.repositories.row_mapper import ROW_MODELS, RowMapper
 from app.repositories.sheet_schema import InMemorySheetRepository, SheetSchema, SheetSchemaError
 
 
@@ -90,3 +90,7 @@ def test_row_mapper_rejects_invalid_contract_enum_values() -> None:
             "TaskStatus": "OPEN", "IsBlocking": "FALSE", "WaitingOn": None, "Note": None, "Version": 1,
             "CreatedAt": None, "CreatedBy": None, "UpdatedAt": None, "UpdatedBy": None, "DeletedAt": None,
         })
+
+
+def test_row_mapper_registry_covers_every_authoritative_worksheet() -> None:
+    assert set(ROW_MODELS) == set(SheetSchema().worksheets)

@@ -214,6 +214,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - Core typed rows use the contract-backed enum classes for record state,
   occurrence source, task target, and task status, so invalid values fail at
   the repository boundary;
+- The row-mapper registry now covers all 21 authoritative worksheets: domain
+  rows use typed Pydantic models, while audit/idempotency/sync bookkeeping rows
+  use an explicit permissive envelope for their JSON payload columns;
 - workbook verification checks the complete expected worksheet set;
 - append writes preserve schema column order and serialize JSON/boolean cells
   explicitly;

@@ -5,15 +5,36 @@ from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
-from app.models.records import ClientContactRow, ClientRow, EventRow, TaskRow
+from app.models.records import (
+    BookkeepingRow, CalendarSyncQueueRow, ClientContactRow, ClientImportantDateRow, ClientRow,
+    ColleagueContactRow, ColleagueRow, ConflictRuleRow, DetectedConflictRow, EventAssignmentRow,
+    EventRow, EventSeriesRow, EventTypeRow, PanchangamDateRow, TaskRow, UserRow,
+)
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
 ROW_MODELS: dict[str, type[BaseModel]] = {
+    "SystemState": BookkeepingRow,
+    "Users": UserRow,
     "Clients": ClientRow,
     "ClientContacts": ClientContactRow,
+    "ClientImportantDates": ClientImportantDateRow,
+    "Colleagues": ColleagueRow,
+    "ColleagueContacts": ColleagueContactRow,
+    "EventTypes": EventTypeRow,
+    "EventSeries": EventSeriesRow,
+    "PanchangamDates": PanchangamDateRow,
     "Events": EventRow,
+    "EventAssignments": EventAssignmentRow,
     "Tasks": TaskRow,
+    "ConflictRules": ConflictRuleRow,
+    "DetectedConflicts": DetectedConflictRow,
+    "OutreachLog": BookkeepingRow,
+    "IntakeRequests": BookkeepingRow,
+    "SyncChanges": BookkeepingRow,
+    "ProcessedRequests": BookkeepingRow,
+    "CalendarSyncQueue": CalendarSyncQueueRow,
+    "AuditLog": BookkeepingRow,
 }
 
 
