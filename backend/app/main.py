@@ -73,6 +73,7 @@ async def security_headers(request, call_next):
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+    response.headers.setdefault("Cache-Control", "no-store")
     # HSTS is deliberately production-only. Emitting it from the local HTTP
     # server can cause a browser to rewrite future localhost requests to HTTPS.
     if os.getenv("ENVIRONMENT", "local").lower() == "production":

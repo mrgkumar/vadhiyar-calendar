@@ -52,6 +52,11 @@ def test_cors_is_exact_origin_credentialed_and_not_wildcard() -> None:
     assert set(cors.kwargs["allow_headers"]) == {"Accept", "Content-Type", "Idempotency-Key", "If-Match-Version", "X-CSRF-Token", "X-Request-ID"}
 
 
+def test_api_security_middleware_disables_http_caching() -> None:
+    response = asyncio.run(_security_response())
+    assert response.headers["cache-control"] == "no-store"
+
+
 def test_hsts_is_not_emitted_by_local_http_server(monkeypatch) -> None:
     monkeypatch.setenv("ENVIRONMENT", "local")
     response = asyncio.run(_security_response())
