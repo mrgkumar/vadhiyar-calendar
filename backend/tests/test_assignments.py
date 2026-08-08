@@ -99,6 +99,16 @@ def test_assistant_can_list_and_update_only_owned_assignment() -> None:
         service.update(assistant(uuid4()), created.assignment_id, {"AssignmentStatus": "COMPLETED"}, expected_version=2, request_id=uuid4())
 
 
+def test_assistant_cannot_create_assignment() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    event = setup_event(repo, owner)
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Fictional Purohit", record_state=RecordState.ACTIVE), request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        AssignmentService(repo).create(assistant(colleague.colleague_id), AssignmentCreate(
+            event_id=event.event_id, colleague_id=colleague.colleague_id, assigned_role="ASSISTANT",
+            assignment_status=AssignmentStatus.PENDING), request_id=uuid4())
+
+
 def test_admin_can_update_assignment_role_without_collapsing_assignment_status() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     event = setup_event(repo, owner)

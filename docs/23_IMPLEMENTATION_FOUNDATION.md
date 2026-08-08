@@ -443,7 +443,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 ## Assignment foundation
 
-- `AssignmentService` and `/api/v1/assignments` provide authorized assignment listing, ADMIN creation, and ADMIN/own-assistant status/note updates.
+- `AssignmentService` and `/api/v1/assignments` provide authorized assignment listing, ADMIN-only creation, and ADMIN/own-assistant status/note updates.
 - Active event/colleague assignment uniqueness is enforced server-side.
 - Assignment mutations use idempotency keys and optimistic assignment versions.
 - Assignment create/update and the affected event's derived coverage/readiness fields are applied as one local transaction. Coverage remains derived from active assignments; it is not client-writable.

@@ -68,6 +68,8 @@ def create_assignment(payload: AssignmentInput, idempotency_key: UUID = Header(a
         raise HTTPException(status_code=409, detail="ASSIGNMENT_DUPLICATE") from error
     except AssignmentNotFoundError as error:
         raise HTTPException(status_code=404, detail="RELATED_RECORD_NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 

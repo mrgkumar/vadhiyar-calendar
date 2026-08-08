@@ -60,6 +60,8 @@ class AssignmentService:
 
     def create(self, user: ApplicationUser, data: AssignmentCreate, *, request_id: UUID,
                now: datetime | None = None) -> AssignmentMutationResult:
+        if not is_admin(user):
+            raise PermissionError("only administrators may create assignments")
         assignment_id = uuid5(NAMESPACE_URL, f"vadhiyar/assignment/{request_id}")
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         assignment = {
