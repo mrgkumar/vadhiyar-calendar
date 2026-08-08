@@ -2,6 +2,7 @@
 """Validate the machine-readable v1.2 contract bundle without Google credentials."""
 from __future__ import annotations
 
+import ast
 import json
 import re
 import sys
@@ -14,6 +15,32 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def fail(message: str) -> None:
     raise ValueError(message)
+
+
+def backend_enum_bindings() -> dict[str, str]:
+    """Read the backend's generated enum bindings without importing the app."""
+    source = (ROOT / "backend/app/models/enums.py").read_text()
+    tree = ast.parse(source)
+    bindings: dict[str, str] = {}
+    for node in tree.body:
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            continue
+        target = node.targets[0]
+        value = node.value
+        if not isinstance(target, ast.Name) or not isinstance(value, ast.Call):
+            continue
+        if not isinstance(value.func, ast.Name) or value.func.id != "contract_enum":
+            continue
+        if len(value.args) != 2 or not all(isinstance(arg, ast.Constant) for arg in value.args):
+            continue
+        bindings[target.id] = str(value.args[1].value)
+    return bindings
+
+
+def frontend_enum_bindings() -> dict[str, str]:
+    """Read the frontend's direct imports from the canonical JSON contract."""
+    source = (ROOT / "frontend/src/domain/enums.ts").read_text()
+    return dict(re.findall(r"export const (\w+) = contractEnums\.(\w+);", source))
 
 
 def main() -> int:
@@ -38,6 +65,39 @@ def main() -> int:
     for enum_name, values in enums.items():
         if not isinstance(values, list) or len(values) != len(set(values)):
             fail(f"duplicate or malformed enum values: {enum_name}")
+
+    expected_backend = {
+        "Role": "roles", "RecordState": "recordStates",
+        "EventLifecycleStatus": "eventLifecycleStatuses", "ClientConfirmationStatus": "clientConfirmationStatuses",
+        "AssignmentStatus": "assignmentStatuses", "AssistantCoverageStatus": "assistantCoverageStatuses",
+        "EventReadinessStatus": "eventReadinessStatuses", "TaskStatus": "taskStatuses",
+        "TaskRelatedEntityType": "taskRelatedEntityTypes", "OperationalConflictType": "operationalConflictTypes",
+        "OperationalConflictSeverity": "operationalConflictSeverities", "OperationalConflictStatus": "operationalConflictStatuses",
+        "SeriesHealthStatus": "seriesHealthStatuses", "RecurrenceMode": "recurrenceModes",
+        "OccurrenceSource": "occurrenceSources", "OutreachChannel": "outreachChannels",
+        "SyncOperation": "syncOperations", "CalendarSyncStatus": "calendarSyncStatuses",
+        "CalendarQueueOperation": "calendarQueueOperations", "ContactType": "contactTypes",
+        "ImportantDateMode": "importantDateModes", "IntakeStatus": "intakeStatuses",
+        "IntakeRequestType": "intakeRequestTypes", "Paksha": "pakshaValues",
+    }
+    if backend_enum_bindings() != expected_backend:
+        fail("backend enum bindings must map every enum directly to enums.json")
+
+    expected_frontend_keys = {
+        "ROLES": "roles", "RECORD_STATES": "recordStates", "LIFECYCLE_STATUSES": "eventLifecycleStatuses",
+        "CLIENT_CONFIRMATION_STATUSES": "clientConfirmationStatuses", "ASSIGNMENT_STATUSES": "assignmentStatuses",
+        "COVERAGE_STATUSES": "assistantCoverageStatuses", "READINESS_STATUSES": "eventReadinessStatuses",
+        "TASK_STATUSES": "taskStatuses", "TASK_RELATED_ENTITY_TYPES": "taskRelatedEntityTypes",
+        "OPERATIONAL_CONFLICT_TYPES": "operationalConflictTypes", "OPERATIONAL_CONFLICT_SEVERITIES": "operationalConflictSeverities",
+        "RECURRENCE_MODES": "recurrenceModes", "OCCURRENCE_SOURCES": "occurrenceSources",
+        "SYNC_OPERATIONS": "syncOperations", "CALENDAR_SYNC_STATUSES": "calendarSyncStatuses",
+        "CALENDAR_QUEUE_OPERATIONS": "calendarQueueOperations", "SERIES_HEALTH_STATUSES": "seriesHealthStatuses",
+        "OUTREACH_CHANNELS": "outreachChannels", "OPERATIONAL_CONFLICT_STATUSES": "operationalConflictStatuses",
+        "CONTACT_TYPES": "contactTypes", "IMPORTANT_DATE_MODES": "importantDateModes",
+        "INTAKE_STATUSES": "intakeStatuses", "INTAKE_REQUEST_TYPES": "intakeRequestTypes", "PAKSHA_VALUES": "pakshaValues",
+    }
+    if frontend_enum_bindings() != expected_frontend_keys:
+        fail("frontend enum bindings must map every enum directly to enums.json")
 
     def collect_enums(value: object) -> list[list[object]]:
         found: list[list[object]] = []
