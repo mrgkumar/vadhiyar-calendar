@@ -58,3 +58,10 @@ def test_operations_runbook_uses_repository_root_for_cloud_run_source() -> None:
     runbook = (ROOT / "docs/24_OPERATIONS_RUNBOOK.md").read_text()
     assert "gcloud run deploy vadhiyar-calendar-api --source ." in runbook
     assert "--source backend" not in runbook
+
+
+def test_frontend_has_no_direct_google_data_service_or_secret_boundary() -> None:
+    source = "\n".join(path.read_text() for path in (ROOT / "frontend/src").rglob("*.ts*"))
+    forbidden = ("googleapis.com", "service_account", "private_key", "client_secret", "spreadsheets", "drive.google")
+    assert not any(marker in source.lower() for marker in forbidden)
+    assert "https://accounts.google.com/gsi/client" in source

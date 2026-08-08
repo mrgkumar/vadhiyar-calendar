@@ -926,6 +926,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   session token in addition to checking the configured application origin.
 - Production settings fail closed unless Google authentication, HTTPS origins,
   and secure session cookies are explicitly configured.
+- Contract CI scans frontend source to reject direct Google data-service URLs,
+  service-account/private-key material, and client secrets; GIS identity is the
+  only allowed browser-side Google integration.
 - Session `SameSite` is typed/configurable with `lax` as the default; unsafe
   `SameSite=None` configuration is rejected unless secure cookies are enabled.
 - The API now uses exact-origin credentialed CORS for the separately hosted
