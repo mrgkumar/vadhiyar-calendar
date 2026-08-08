@@ -1160,6 +1160,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   API handlers no longer inspect worksheet-backed repository rows directly.
 - The unavailable recurrence service implements the same read seam and fails
   closed with the API’s controlled `503` response when no repository is configured.
+- The unavailable recurrence service also implements the reconciliation preview
+  and explicit-approval methods, so every recurrence route fails closed with
+  the same controlled `503` response before external setup exists.
 - The browser mutation transport rejects generic `EventSeries` updates before
   network access; series changes must use the preview/fingerprint approval seam
   or the explicit occurrence-generation endpoint.

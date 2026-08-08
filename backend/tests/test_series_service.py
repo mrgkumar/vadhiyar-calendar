@@ -27,6 +27,10 @@ def test_unavailable_series_reads_fail_closed() -> None:
         service.list_series(admin())
     with pytest.raises(SeriesServiceUnavailable):
         service.health(uuid4())
+    with pytest.raises(SeriesServiceUnavailable):
+        service.preview_reconciliation(uuid4(), {})
+    with pytest.raises(SeriesServiceUnavailable):
+        service.reconcile(admin(), uuid4(), {}, expected_version=1, preview_fingerprint="0" * 64, approved=True, request_id=uuid4())
 
 
 def test_series_reads_are_service_owned_and_hide_archived_rows() -> None:

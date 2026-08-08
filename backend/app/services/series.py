@@ -378,3 +378,5 @@ class UnavailableSeriesService:
     def import_panchangam(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def create_series(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def generate(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
+    def preview_reconciliation(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
+    def reconcile(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
