@@ -1059,3 +1059,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   readiness remain server-calculated and are never client-writable.
 - Ceremony detail now exposes the role field only to ADMIN users; assistants
   retain status and note editing for their own assignment only.
+
+## Colleague metadata coverage
+
+- ADMIN colleague create/edit forms now cover role description, seniority,
+  area, notes, and record state, matching the authoritative colleague PATCH
+  contract and the required FR-005 management fields.

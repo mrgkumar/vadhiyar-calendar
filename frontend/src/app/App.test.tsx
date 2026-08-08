@@ -138,6 +138,8 @@ describe("cache-first role views", () => {
     fireEvent.click(screen.getByRole("link", { name: "More" }));
     expect(await screen.findByText("Colleagues")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Edit colleague area colleague-ramesh"), { target: { value: "Fictional Indiranagar" } });
+    fireEvent.change(screen.getByLabelText("Edit colleague seniority colleague-ramesh"), { target: { value: "Fictional senior" } });
+    fireEvent.change(screen.getByLabelText("Edit colleague notes colleague-ramesh"), { target: { value: "Fictional colleague note" } });
     fireEvent.click(screen.getByText("Save colleague"));
     expect(await screen.findByText("Colleague saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
