@@ -131,7 +131,9 @@ class AuthorizedSyncService:
         for change in page:
             payload = json.loads(change["PayloadJSON"]) if change.get("PayloadJSON") else None
             if change["Operation"] in {SyncOperation.DELETE.value, SyncOperation.REVOKE.value}:
-                if user.role is Role.ASSISTANT and change["EntityType"] in self._ASSISTANT_HIDDEN_ENTITY_TYPES:
+                if user.role is Role.ASSISTANT and not self._assistant_revocation_allowed(
+                    user, change["EntityType"], payload, events=projection_events, assignments=projection_assignments,
+                ):
                     continue
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation(change["Operation"]), payload=None,
@@ -143,7 +145,9 @@ class AuthorizedSyncService:
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.UPSERT, payload=authorized,
                                             record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
-            elif user.role is Role.ASSISTANT and change["EntityType"] not in self._ASSISTANT_HIDDEN_ENTITY_TYPES:
+            elif user.role is Role.ASSISTANT and self._assistant_revocation_allowed(
+                user, change["EntityType"], payload, events=projection_events, assignments=projection_assignments,
+            ):
                 # Access withdrawal is explicit; a previously cached record must not linger.
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.REVOKE, payload=None,
@@ -238,6 +242,39 @@ class AuthorizedSyncService:
         if entity_type == "EventTypes":
             return None
         return None
+
+    def _assistant_revocation_allowed(self, user: ApplicationUser, entity_type: str, payload: dict[str, Any] | None,
+                                      *, events: list[dict[str, Any]] | None,
+                                      assignments: list[dict[str, Any]] | None) -> bool:
+        if entity_type in self._ASSISTANT_HIDDEN_ENTITY_TYPES or payload is None:
+            return False
+        if entity_type in {"Events", "Clients"}:
+            # Assignment removal or event archival can withdraw a previously
+            # visible record even when the current graph no longer contains it.
+            return True
+        if entity_type in {"EventAssignments", "Colleagues", "ColleagueContacts"}:
+            owner_key = "ColleagueID"
+            return self._id(payload, owner_key) == str(user.colleague_id)
+        current_events = events if events is not None else self.repository.list_rows("Events")
+        current_assignments = assignments if assignments is not None else self.repository.list_rows("EventAssignments")
+        assigned_event_ids = {
+            self._id(row, "EventID") for row in current_assignments
+            if self._id(row, "ColleagueID") == str(user.colleague_id) and not row.get("DeletedAt")
+        }
+        if entity_type == "Tasks":
+            return (self._id(payload, "AssignedUserID") == str(user.user_id)
+                    or self._id(payload, "RelatedEntityID") in assigned_event_ids)
+        if entity_type == "ClientImportantDates":
+            authorized_client_ids = {
+                self._id(row, "ClientID") for row in current_events
+                if self._id(row, "EventID") in assigned_event_ids and not row.get("DeletedAt")
+            }
+            return self._id(payload, "ClientID") in authorized_client_ids
+        if entity_type == "DetectedConflicts":
+            return (self._id(payload, "EventID") in assigned_event_ids
+                    or self._id(payload, "RelatedEventID") in assigned_event_ids
+                    or self._id(payload, "ColleagueID") == str(user.colleague_id))
+        return False
 
     @staticmethod
     def _project_colleague(row: dict[str, Any], user: ApplicationUser) -> dict[str, Any]:

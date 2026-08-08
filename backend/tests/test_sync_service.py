@@ -131,6 +131,25 @@ def test_assistant_delta_does_not_receive_tombstones_for_admin_only_entities() -
     assert AuthorizedSyncService(repo).delta(assistant, 0).changes == []
 
 
+def test_assistant_delta_does_not_revoke_unrelated_assignment_or_colleague_ids() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    assistant_colleague = uuid4()
+    other_colleague = uuid4()
+    assignment_id = uuid4()
+    assignment = {column: "" for column in repo.schema.worksheets["EventAssignments"]}
+    assignment.update({"AssignmentID": str(assignment_id), "EventID": str(uuid4()), "ColleagueID": str(other_colleague),
+                       "Version": 1, "DeletedAt": None})
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.other-assignment", entity_type="EventAssignments",
+                               entity_id=assignment_id, operation="CREATE", record=assignment))
+    colleague_id = uuid4()
+    colleague = {column: "" for column in repo.schema.worksheets["Colleagues"]}
+    colleague.update({"ColleagueID": str(colleague_id), "DisplayName": "Other Fictional Purohit", "Version": 1, "DeletedAt": None})
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.other-colleague", entity_type="Colleagues",
+                               entity_id=colleague_id, operation="CREATE", record=colleague))
+    changes = AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, assistant_colleague), 0).changes
+    assert changes == []
+
+
 def test_event_series_health_is_admin_only_in_bootstrap() -> None:
     repo = TransactionalInMemorySheetsRepository()
     series_id = uuid4()

@@ -924,6 +924,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Assistant deltas now suppress tombstones and access-revocation markers for
   admin-only entities such as Users, EventTypes, EventSeries, Panchangam,
   intake, and Calendar queue records.
+- Revocation emission is also ownership/assignment scoped for assignments,
+  tasks, colleagues, contacts, important dates, and operational conflicts, so
+  unrelated IDs are not disclosed while visible event/client access can still
+  be withdrawn.
 
 ## Admin task archival slice
 
