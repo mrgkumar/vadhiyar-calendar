@@ -448,6 +448,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 ## Task foundation
 
 - `TaskService` and `/api/v1/tasks` support ADMIN creation, authorized listing, optimistic update, and archive tombstones.
+- Task detail reads use the same authorized projection as listing, so the cached `/tasks/:taskId` surface has a server-side detail seam without exposing unrelated assistant tasks.
 - Tasks support the contract's `EVENT`, `CLIENT`, `ASSIGNMENT`, `INTAKE`, and standalone `NONE` targets; linked targets must exist before creation/update.
 - EVENT-linked task create/update/archive mutations recalculate the owning event's server-derived coverage/readiness fields in the same repository batch, including blocking overdue-task reasons.
 - `WAITING` plus `WaitingOn` remains lightweight task state and does not introduce a workflow/dependency engine.

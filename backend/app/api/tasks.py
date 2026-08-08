@@ -80,6 +80,17 @@ def create_task(payload: TaskInput, idempotency_key: UUID = Header(alias="Idempo
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
 
+@router.get("/{task_id}", operation_id="getTask", response_model=dict[str, object])
+def get_task(task_id: Annotated[UUID, Path(alias="taskId")], session: AuthenticatedSession = Depends(current_session), service=Depends(get_task_service)):
+    try:
+        result = service.get(session.user, task_id)
+    except TaskServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="TASK_SERVICE_UNAVAILABLE") from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="NOT_FOUND")
+    return result
+
+
 @router.patch("/{task_id}", operation_id="updateTask", response_model=TaskMutationResult)
 def update_task(task_id: Annotated[UUID, Path(alias="taskId")], payload: TaskPatch, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                 expected_version: int = Header(alias="If-Match-Version", ge=1), session: AuthenticatedSession = Depends(current_session),

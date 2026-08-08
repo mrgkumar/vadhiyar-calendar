@@ -63,6 +63,9 @@ class TaskService:
         return [row for row in rows if str(row.get("AssignedUserID")) == str(user.user_id)
                 or (row.get("RelatedEntityType") == TaskRelatedEntityType.EVENT.value and str(row.get("RelatedEntityID")) in event_ids)]
 
+    def get(self, user: ApplicationUser, task_id: UUID) -> dict[str, Any] | None:
+        return next((dict(row) for row in self.list(user) if str(row.get("TaskID")) == str(task_id)), None)
+
     def create(self, user: ApplicationUser, data: TaskCreate, *, request_id: UUID,
                now: datetime | None = None) -> TaskMutationResult:
         task_id = uuid5(NAMESPACE_URL, f"vadhiyar/task/{request_id}")
@@ -209,6 +212,7 @@ class TaskServiceUnavailable(RuntimeError):
 
 class UnavailableTaskService:
     def list(self, *args, **kwargs): raise TaskServiceUnavailable("authoritative task repository is not configured")
+    def get(self, *args, **kwargs): raise TaskServiceUnavailable("authoritative task repository is not configured")
     def create(self, *args, **kwargs): raise TaskServiceUnavailable("authoritative task repository is not configured")
     def update(self, *args, **kwargs): raise TaskServiceUnavailable("authoritative task repository is not configured")
     def archive(self, *args, **kwargs): raise TaskServiceUnavailable("authoritative task repository is not configured")

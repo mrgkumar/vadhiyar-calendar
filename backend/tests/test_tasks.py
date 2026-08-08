@@ -33,6 +33,30 @@ def test_tasks_support_all_targets_and_explain_waiting_state_without_workflow_en
     assert standalone.version == 1
 
 
+def test_task_detail_reuses_authorized_visibility_projection() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    assistant_access = UserAccessService(repo).create(
+        owner,
+        UserAccessCreate(google_subject="assistant-detail", email="assistant-detail@example.test",
+                         display_name="Fictional Assistant", role=Role.ASSISTANT, active=True),
+        request_id=uuid4(),
+    )
+    assistant = ApplicationUser(user_id=assistant_access.user_id, google_subject="assistant-detail",
+                                email="assistant-detail@example.test", display_name="Fictional Assistant",
+                                role=Role.ASSISTANT, authorization_version=assistant_access.authorization_version)
+    other = ApplicationUser(user_id=uuid4(), google_subject="other-detail", email="other-detail@example.test",
+                            display_name="Other Fictional Assistant", role=Role.ASSISTANT)
+    service = TaskService(repo)
+    assigned = service.create(assistant, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE,
+        title="Assigned detail", task_status=TaskStatus.OPEN, is_blocking=False,
+        assigned_user_id=assistant.user_id), request_id=uuid4())
+    unrelated = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE,
+        title="Private admin detail", task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4())
+    assert service.get(assistant, assigned.task_id)["Title"] == "Assigned detail"
+    assert service.get(other, assigned.task_id) is None
+    assert service.get(assistant, unrelated.task_id) is None
+
+
 def test_event_task_mutations_recalculate_readiness_atomically() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
