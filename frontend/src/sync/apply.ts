@@ -8,6 +8,10 @@ export class CursorResetRequired extends Error {
   constructor() { super("CURSOR_RESET_REQUIRED"); this.name = "CursorResetRequired"; }
 }
 
+export class StaleDeltaPage extends Error {
+  constructor() { super("STALE_DELTA_PAGE"); this.name = "StaleDeltaPage"; }
+}
+
 function tables(db: VadhiyarDatabase): Array<Table<unknown, string>> {
   return projectionEntities.map((entity) => db.table(entity) as Table<unknown, string>);
 }
@@ -42,6 +46,7 @@ export async function applyDelta(db: VadhiyarDatabase, page: DeltaPage): Promise
   await db.transaction("rw", writableTables, async () => {
     const current = await db.syncState.get("current");
     if (current && current.datasetGeneration !== page.datasetGeneration) throw new CursorResetRequired();
+    if (current && page.cursor < current.cursor) throw new StaleDeltaPage();
     for (const change of page.changes) await writeChange(db, change);
     await db.syncState.put({ id: "current", cursor: page.cursor, environment: current?.environment ?? "unknown", subject: current?.subject ?? "unknown", datasetGeneration: page.datasetGeneration, lastSyncAt: new Date().toISOString() });
   });
