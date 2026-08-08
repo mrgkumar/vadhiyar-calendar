@@ -53,20 +53,42 @@ class ConflictService:
         self._require_admin(user)
         return self._recalculate(user, request_id=request_id, now=now)
 
-    def recalculate_internal(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None) -> dict[str, int]:
+    def recalculate_internal(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None,
+                             event_ids: set[UUID] | None = None) -> dict[str, int]:
         """Recalculate derived risks as part of an already-authorized mutation."""
-        return self._recalculate(user, request_id=request_id, now=now)
+        return self._recalculate(user, request_id=request_id, now=now, event_ids=event_ids)
 
-    def _recalculate(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None) -> dict[str, int]:
+    def _recalculate(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None,
+                     event_ids: set[UUID] | None = None) -> dict[str, int]:
         rules = [self._rule(row) for row in self.repository.list_rows("ConflictRules") if not row.get("DeletedAt")]
         events = [self._event(row) for row in self.repository.list_rows("Events") if not row.get("DeletedAt") and row.get("EndDateTimeUTC")]
         existing = [self._detected(row) for row in self.repository.list_rows("DetectedConflicts") if not row.get("DeletedAt")]
         engine = OperationalRiskEngine(existing)
         calculated = engine.recalculate(events, rules, now=now)
+        materialized_event_ids: set[str] | None = None
+        if event_ids is not None:
+            materialized_event_ids = {str(event_id) for event_id in event_ids}
+            # A pairwise warning belongs to both ceremonies. Include the
+            # related ceremony so an assistant's assignment change does not
+            # leave the other side of a newly-created/closed risk stale.
+            for item in [*calculated, *existing]:
+                involved = {str(item.event_id)} | ({str(item.related_event_id)} if item.related_event_id else set())
+                if involved & materialized_event_ids:
+                    materialized_event_ids.update(involved)
+        event_state_ids = materialized_event_ids
+        if event_state_ids is None:
+            event_state_ids = set()
+            for item in [*calculated, *existing]:
+                event_state_ids.add(str(item.event_id))
+                if item.related_event_id is not None:
+                    event_state_ids.add(str(item.related_event_id))
         intent_fingerprint = self._recalculation_intent_fingerprint(rules, calculated)
         old_by_fingerprint = {item.fingerprint: item for item in existing}
         requests: list[MutationRequest] = []
         for item in calculated:
+            involved = {str(item.event_id)} | ({str(item.related_event_id)} if item.related_event_id else set())
+            if materialized_event_ids is not None and not involved & materialized_event_ids:
+                continue
             record = self._record(item, user, now=now)
             prior = old_by_fingerprint.get(item.fingerprint)
             if prior is not None and prior.conflict_status is not OperationalConflictStatus.OPEN:
@@ -89,12 +111,15 @@ class ConflictService:
         # state in the same repository batch so a new critical risk cannot leave
         # an otherwise stale READY event behind.
         event_service = EventService(self.repository, conflict_service=object())
-        calculated_by_event: dict[str, list[dict[str, Any]]] = {}
+        calculated_by_event: dict[str, list[dict[str, Any]]] = {
+            str(row["EventID"]): [] for row in self.repository.list_rows("Events")
+            if not row.get("DeletedAt") and str(row.get("EventID")) in event_state_ids
+        }
         for item in calculated:
             risk = self._record(item, user, now=now)
-            calculated_by_event.setdefault(str(item.event_id), []).append(risk)
-            if item.related_event_id is not None:
-                calculated_by_event.setdefault(str(item.related_event_id), []).append(risk)
+            for affected_id in {str(item.event_id), str(item.related_event_id) if item.related_event_id else None}:
+                if affected_id is not None and affected_id in event_state_ids:
+                    calculated_by_event.setdefault(affected_id, []).append(risk)
         for event_row in self.repository.list_rows("Events"):
             if event_row.get("DeletedAt") or str(event_row.get("EventID")) not in calculated_by_event:
                 continue

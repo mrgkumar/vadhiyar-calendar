@@ -74,7 +74,8 @@ class EventRepository(Protocol):
 
 
 class ConflictRecalculationService(Protocol):
-    def recalculate(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None) -> dict[str, int]: ...
+    def recalculate(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None,
+                    event_ids: set[UUID] | None = None) -> dict[str, int]: ...
 
 
 class EventNotFoundError(KeyError):
@@ -384,11 +385,23 @@ class EventService:
         apply_batch = getattr(self.repository, "apply_batch", None)
         return apply_batch(requests, now=now) if apply_batch else [self.repository.apply(requests[0], now=now)]
 
-    def recalculate_conflicts(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None) -> None:
+    def recalculate_conflicts(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None,
+                              event_ids: set[UUID] | None = None) -> None:
         if self.conflict_service is None:
             return
         recalculate = getattr(self.conflict_service, "recalculate_internal", self.conflict_service.recalculate)
-        recalculate(user, request_id=uuid5(NAMESPACE_URL, f"{request_id}/conflicts"), now=now)
+        kwargs: dict[str, Any] = {"request_id": uuid5(NAMESPACE_URL, f"{request_id}/conflicts"), "now": now}
+        if event_ids is not None:
+            kwargs["event_ids"] = event_ids
+        try:
+            recalculate(user, **kwargs)
+        except TypeError as error:
+            # Keep small injected test/worker seams compatible while the
+            # canonical ConflictService supports scoped recalculation.
+            if event_ids is None or "event_ids" not in str(error):
+                raise
+            kwargs.pop("event_ids")
+            recalculate(user, **kwargs)
 
 
 class EventServiceUnavailable(RuntimeError):

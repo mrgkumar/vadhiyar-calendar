@@ -1292,6 +1292,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The browser mutation transport rejects generic `EventSeries` updates before
   network access; series changes must use the preview/fingerprint approval seam
   or the explicit occurrence-generation endpoint.
+- Internal operational-risk recalculation triggered by an assignment mutation
+  is scoped to the changed event and directly related pairwise events; admin
+  recalculation remains global. This prevents an assistant response from
+  rewriting unrelated conflict/readiness records while preserving both sides
+  of an affected operational warning.
 - Event editing now sends explicit `null` values when optional authoritative
   fields are cleared, allowing location, maps, requirements, notes, timing, or
   event-type links to be removed instead of silently remaining unchanged.

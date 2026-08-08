@@ -81,7 +81,7 @@ class AssignmentService:
             operation="CREATE", record=assignment)
         if self.repository.get_processed(request_id) is not None:
             result = self.repository.apply_batch([assignment_request], now=now)[0]
-            self.events.recalculate_conflicts(user, request_id=request_id, now=now)
+            self.events.recalculate_conflicts(user, request_id=request_id, now=now, event_ids={data.event_id})
             current_event = self.repository.get_row("Events", data.event_id)
             return self._result(result.record, current_event, replayed=result.replayed)
         event = self.repository.get_row("Events", data.event_id)
@@ -97,7 +97,7 @@ class AssignmentService:
             self._event_recalculation_request(user, data.event_id, event_patch, int(event["Version"]), request_id),
         ], now=now)
         result = results[0]
-        self.events.recalculate_conflicts(user, request_id=request_id, now=now)
+        self.events.recalculate_conflicts(user, request_id=request_id, now=now, event_ids={data.event_id})
         current_event = self.repository.get_row("Events", data.event_id)
         return AssignmentMutationResult(assignment_id=assignment_id, version=result.version,
                                         assignment_status=data.assignment_status,
@@ -151,14 +151,14 @@ class AssignmentService:
                             expected_version=expected_version)
         if self.repository.get_processed(request_id) is not None:
             result = self.repository.apply_batch([assignment_request], now=now)[0]
-            self.events.recalculate_conflicts(user, request_id=request_id, now=now)
+            self.events.recalculate_conflicts(user, request_id=request_id, now=now, event_ids={UUID(str(existing["EventID"]))})
             return self._result(result.record, self.repository.get_row("Events", UUID(str(existing["EventID"]))), replayed=result.replayed)
         results = self.repository.apply_batch([
             assignment_request,
             self._event_recalculation_request(user, UUID(str(existing["EventID"])), event_patch, int(event["Version"]), request_id),
         ], now=now)
         result = results[0]
-        self.events.recalculate_conflicts(user, request_id=request_id, now=now)
+        self.events.recalculate_conflicts(user, request_id=request_id, now=now, event_ids={UUID(str(existing["EventID"]))})
         current_event = self.repository.get_row("Events", UUID(str(existing["EventID"])))
         return AssignmentMutationResult(assignment_id=assignment_id, version=result.version,
                                         assignment_status=AssignmentStatus(str(merged["AssignmentStatus"])),

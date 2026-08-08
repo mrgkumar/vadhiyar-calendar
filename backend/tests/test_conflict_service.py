@@ -124,3 +124,48 @@ def test_critical_conflict_recalculation_updates_event_readiness_reasons() -> No
     related = repo.get_row("Events", second.event_id)
     assert related["ReadinessStatus"] == "AT_RISK"
     assert any(reason["code"] == "OPEN_CRITICAL_OPERATIONAL_CONFLICT" for reason in related["ReadinessReasonJSON"])
+
+
+def test_internal_recalculation_scopes_assistant_trigger_to_affected_events() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = EventService(repo)
+    windows = [(10, 11), (10, 30, 11, 30), (14, 15), (14, 30, 15, 30)]
+    events = []
+    for index, window in enumerate(windows):
+        start_hour, start_minute, *end = window
+        end_hour, end_minute = (end or [start_hour + 1, start_minute])
+        events.append(service.create(owner, EventCreate(
+            client_id=client_id, title=f"Fictional scoped event {index}",
+            start_datetime_utc=datetime(2026, 8, 8, start_hour, start_minute, tzinfo=UTC),
+            end_datetime_utc=datetime(2026, 8, 8, end_hour, end_minute, tzinfo=UTC),
+            timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.TENTATIVE,
+        ), request_id=uuid4()))
+    colleague_id = uuid4()
+    for item in events:
+        repo.append_rows("EventAssignments", [{
+            "AssignmentID": str(uuid4()), "EventID": str(item.event_id), "ColleagueID": str(colleague_id),
+            "AssignedRole": "ASSISTANT", "AssignmentStatus": "CONFIRMED", "AssistantNote": None,
+            "AssignedAt": "2026-08-01T00:00:00+00:00", "RespondedAt": "2026-08-01T00:00:00+00:00",
+            "Version": 1, "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id),
+            "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None,
+        }])
+    repo.append_rows("ConflictRules", [{
+        "RuleID": str(uuid4()), "Name": "Scoped overlap", "ConflictType": OperationalConflictType.ASSIGNMENT_OVERLAP.value,
+        "Enabled": True, "ThresholdMinutes": 0, "ConfigJSON": {}, "SortOrder": 1, "Version": 1,
+        "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id),
+        "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None,
+    }])
+    conflicts = ConflictService(repo)
+    conflicts.recalculate(owner, request_id=uuid4())
+    before = {row["ConflictID"]: int(row["Version"]) for row in repo.list_rows("DetectedConflicts")}
+    assert len(before) == 2
+
+    conflicts.recalculate_internal(assistant(), request_id=uuid4(), event_ids={events[0].event_id})
+
+    after = {row["ConflictID"]: int(row["Version"]) for row in repo.list_rows("DetectedConflicts")}
+    assert set(after) == set(before)
+    distant_ids = {str(events[2].event_id), str(events[3].event_id)}
+    untouched = next(row for row in repo.list_rows("DetectedConflicts")
+                     if {str(row["EventID"]), str(row["RelatedEventID"])} == distant_ids)
+    assert after[untouched["ConflictID"]] == before[untouched["ConflictID"]]
