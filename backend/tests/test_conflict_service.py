@@ -15,6 +15,25 @@ def admin() -> ApplicationUser:
     return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
 
 
+def assistant() -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="assistant", email="assistant@example.test", display_name="Fictional Assistant", role=Role.ASSISTANT)
+
+
+def test_conflict_mutations_are_admin_only_at_service_boundary() -> None:
+    service = ConflictService(TransactionalInMemorySheetsRepository())
+    with pytest.raises(PermissionError, match="administrators"):
+        service.recalculate(assistant(), request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        service.update_status(assistant(), uuid4(), OperationalConflictStatus.RESOLVED,
+                              expected_version=1, request_id=uuid4())
+
+
+def test_internal_conflict_recalculation_is_available_to_authorized_mutation_seams() -> None:
+    service = ConflictService(TransactionalInMemorySheetsRepository())
+    result = service.recalculate_internal(assistant(), request_id=uuid4())
+    assert result["evaluatedEvents"] == 0
+
+
 def test_recalculate_materializes_deduplicated_operational_overlap_and_status_update() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id

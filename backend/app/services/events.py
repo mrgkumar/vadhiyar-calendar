@@ -387,7 +387,8 @@ class EventService:
     def recalculate_conflicts(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None) -> None:
         if self.conflict_service is None:
             return
-        self.conflict_service.recalculate(user, request_id=uuid5(NAMESPACE_URL, f"{request_id}/conflicts"), now=now)
+        recalculate = getattr(self.conflict_service, "recalculate_internal", self.conflict_service.recalculate)
+        recalculate(user, request_id=uuid5(NAMESPACE_URL, f"{request_id}/conflicts"), now=now)
 
 
 class EventServiceUnavailable(RuntimeError):

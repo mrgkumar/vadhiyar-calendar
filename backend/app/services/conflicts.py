@@ -9,6 +9,7 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from pydantic import BaseModel
 
 from app.auth.models import ApplicationUser
+from app.authorization.policy import is_admin
 from app.conflicts.engine import ConflictRule, DetectedConflict, OperationalRiskEngine, ScheduledEvent
 from app.domain.state import derive_coverage, derive_readiness
 from app.models.enums import (AssignmentStatus, OperationalConflictSeverity, OperationalConflictStatus,
@@ -49,6 +50,14 @@ class ConflictService:
         return [row for row in rows if str(row.get("EventID")) in allowed or str(row.get("RelatedEventID")) in allowed]
 
     def recalculate(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None) -> dict[str, int]:
+        self._require_admin(user)
+        return self._recalculate(user, request_id=request_id, now=now)
+
+    def recalculate_internal(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None) -> dict[str, int]:
+        """Recalculate derived risks as part of an already-authorized mutation."""
+        return self._recalculate(user, request_id=request_id, now=now)
+
+    def _recalculate(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None) -> dict[str, int]:
         rules = [self._rule(row) for row in self.repository.list_rows("ConflictRules") if not row.get("DeletedAt")]
         events = [self._event(row) for row in self.repository.list_rows("Events") if not row.get("DeletedAt") and row.get("EndDateTimeUTC")]
         existing = [self._detected(row) for row in self.repository.list_rows("DetectedConflicts") if not row.get("DeletedAt")]
@@ -111,6 +120,7 @@ class ConflictService:
 
     def update_status(self, user: ApplicationUser, conflict_id: UUID, status: OperationalConflictStatus,
                       *, expected_version: int, request_id: UUID, now: datetime | None = None) -> ConflictMutationResult:
+        self._require_admin(user)
         row = self.repository.get_row("DetectedConflicts", conflict_id)
         if row is None or row.get("DeletedAt"):
             raise ConflictNotFoundError(conflict_id)
@@ -120,6 +130,11 @@ class ConflictService:
                     if status is OperationalConflictStatus.RESOLVED else row.get("ResolvedAt"), "ResolvedBy": str(user.user_id)},
             expected_version=expected_version), now=now)
         return ConflictMutationResult(conflict_id=conflict_id, version=result.version, conflict_status=status, replayed=result.replayed)
+
+    @staticmethod
+    def _require_admin(user: ApplicationUser) -> None:
+        if not is_admin(user):
+            raise PermissionError("only administrators may mutate operational conflicts")
 
     def _event(self, row: dict[str, Any]) -> ScheduledEvent:
         assignments = {UUID(str(item["ColleagueID"])): AssignmentStatus(str(item["AssignmentStatus"]))

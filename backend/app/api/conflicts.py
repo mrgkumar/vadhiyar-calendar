@@ -36,6 +36,7 @@ def list_conflicts(session: AuthenticatedSession = Depends(current_session), ser
 def recalculate_conflicts(idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session),
                          _csrf: str = Depends(require_csrf), service=Depends(get_conflict_service)):
     try: return service.recalculate(session.user, request_id=idempotency_key)
+    except PermissionError as error: raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except ConflictServiceUnavailable as error: raise HTTPException(status_code=503, detail="CONFLICT_SERVICE_UNAVAILABLE") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
@@ -45,6 +46,7 @@ def update_conflict(conflict_id: Annotated[UUID, Path(alias="conflictId")], payl
                     expected_version: int = Header(alias="If-Match-Version", ge=1), session: AuthenticatedSession = Depends(require_admin_session),
                     _csrf: str = Depends(require_csrf), service=Depends(get_conflict_service)):
     try: return service.update_status(session.user, conflict_id, payload.conflict_status, expected_version=expected_version, request_id=idempotency_key)
+    except PermissionError as error: raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except ConflictServiceUnavailable as error: raise HTTPException(status_code=503, detail="CONFLICT_SERVICE_UNAVAILABLE") from error
     except ConflictNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
     except RepositoryVersionConflict as error: raise HTTPException(status_code=409, detail="VERSION_CONFLICT") from error

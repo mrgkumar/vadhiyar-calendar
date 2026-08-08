@@ -471,6 +471,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 ## Operational conflict foundation
 
 - `ConflictService` wires the deterministic risk engine to `ConflictRules` and `DetectedConflicts` without treating operational warnings as version conflicts.
+- Public conflict recalculation and status mutation enforce ADMIN
+  authorization; derived recalculation triggered by an already-authorized
+  assignment/event mutation uses a separate internal service seam so assistant
+  assignment responses remain functional without exposing conflict mutation.
 - Recalculation materializes logical fingerprints into versioned sheet records, deduplicates repeated findings, closes missing findings through the engine, and uses deterministic child request IDs for retry idempotency.
 - `/api/v1/conflicts` provides role-filtered reads, ADMIN recalculation, and ADMIN status acknowledgement/resolution updates.
 - Live recalculation still depends on a credentialed transactional Sheets adapter; the in-memory repository proves the domain/persistence behavior only.
