@@ -918,3 +918,6 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - This browser path is locally type/lint/build tested but remains
   `NOT YET VERIFIED` until a real GIS client ID, deployed API, and active
   authorized user exist.
+- Authenticated users now have a Sign out action that calls backend
+  `/auth/logout`, clears in-memory authorized projections, and lets the cache
+  effect stop synchronization and close the account database.

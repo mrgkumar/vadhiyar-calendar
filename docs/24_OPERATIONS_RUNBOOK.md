@@ -64,6 +64,10 @@ and the deployed API origin. The GIS button hands the ID token to
 `POST /auth/exchange`; no Google credential is placed in frontend source or
 local application storage.
 
+Sign out calls `POST /auth/logout` with the CSRF cookie, clears authorized
+records from the active React state, and closes the account cache through the
+normal session teardown path.
+
 ### Google Sheets
 
 Required setup:
