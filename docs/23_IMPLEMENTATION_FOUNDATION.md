@@ -519,6 +519,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 ## Calendar projection queue foundation
 
+- Calendar queue enqueue/retry mutations enforce ADMIN authorization at the
+  service boundary; Calendar remains an outward projection and never becomes
+  the operational source of truth.
 - `CalendarQueueService` and `/api/v1/calendar/queue` expose ADMIN queue inspection and optimistic retry scheduling.
 - Queue records are derived outward projection work; Calendar is never read as operational truth and no browser/user Calendar credential is introduced.
 - The existing pure provider adapter remains responsible for actual create/update/delete processing and is not claimed as live integration until dedicated Calendar setup exists.

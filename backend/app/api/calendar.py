@@ -29,6 +29,7 @@ def list_calendar_queue(session: AuthenticatedSession = Depends(require_admin_se
 def retry_calendar_queue(queue_id: Annotated[UUID, Path(alias="queueId")], idempotency_key: UUID = Header(alias="Idempotency-Key"), expected_version: int = Header(alias="If-Match-Version", ge=1),
                          session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_calendar_queue_service)):
     try: return service.retry(session.user, queue_id, expected_version=expected_version, request_id=idempotency_key)
+    except PermissionError as error: raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except CalendarQueueServiceUnavailable as error: raise HTTPException(status_code=503, detail="CALENDAR_QUEUE_UNAVAILABLE") from error
     except CalendarQueueNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
     except RepositoryVersionConflict as error: raise HTTPException(status_code=409, detail="VERSION_CONFLICT") from error

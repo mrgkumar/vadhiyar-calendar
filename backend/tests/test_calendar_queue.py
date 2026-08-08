@@ -1,6 +1,8 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+import pytest
+
 from app.auth.models import ApplicationUser
 from app.models.enums import ClientConfirmationStatus, EventLifecycleStatus, Role
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
@@ -12,6 +14,15 @@ from app.tests_support import client_create_input
 
 def admin() -> ApplicationUser:
     return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+
+
+def test_calendar_queue_mutations_are_admin_only_at_service_boundary() -> None:
+    service = CalendarQueueService(TransactionalInMemorySheetsRepository())
+    assistant = admin().model_copy(update={"role": Role.ASSISTANT})
+    with pytest.raises(PermissionError, match="administrators"):
+        service.enqueue(assistant, uuid4(), request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        service.retry(assistant, uuid4(), expected_version=1, request_id=uuid4())
 
 
 def test_calendar_queue_is_outward_projection_and_retry_is_versioned() -> None:
