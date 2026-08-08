@@ -8,7 +8,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field, model_validator
 
 from app.auth.models import ApplicationUser
-from app.models.enums import ImportantDateMode
+from app.models.enums import ImportantDateMode, Role
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientNotFoundError, ClientReadService
 
@@ -53,6 +53,8 @@ class ImportantDateService:
 
     def create(self, user: ApplicationUser, client_id: UUID, data: ImportantDateCreate, *, request_id: UUID,
                now: datetime | None = None) -> ImportantDateResult:
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may mutate important dates")
         important_date_id = uuid5(NAMESPACE_URL, f"vadhiyar/important-date/{request_id}")
         existing = self.repository.get_row("ClientImportantDates", important_date_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
@@ -77,6 +79,8 @@ class ImportantDateService:
 
     def update(self, user: ApplicationUser, client_id: UUID, important_date_id: UUID, patch: dict[str, Any], *,
                expected_version: int, request_id: UUID, now: datetime | None = None) -> ImportantDateResult:
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may mutate important dates")
         existing = self.repository.get_row("ClientImportantDates", important_date_id)
         if existing is None or existing.get("DeletedAt") or str(existing.get("ClientID")) != str(client_id):
             raise ClientNotFoundError(important_date_id)
@@ -103,6 +107,8 @@ class ImportantDateService:
 
     def archive(self, user: ApplicationUser, client_id: UUID, important_date_id: UUID, *, expected_version: int,
                 request_id: UUID, now: datetime | None = None) -> ImportantDateResult:
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may mutate important dates")
         existing = self.repository.get_row("ClientImportantDates", important_date_id)
         if existing is None or existing.get("DeletedAt") or str(existing.get("ClientID")) != str(client_id):
             raise ClientNotFoundError(important_date_id)

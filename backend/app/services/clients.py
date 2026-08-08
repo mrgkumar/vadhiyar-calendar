@@ -147,6 +147,8 @@ class ClientContactService:
 
     def create(self, user: ApplicationUser, client_id: UUID, contact: ContactInput, *, request_id: UUID,
                now: datetime | None = None) -> ContactMutationResult:
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may mutate client contacts")
         contact_id = uuid5(NAMESPACE_URL, f"vadhiyar/contact/{request_id}")
         existing = self.repository.get_row("ClientContacts", contact_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
@@ -166,6 +168,8 @@ class ClientContactService:
 
     def update(self, user: ApplicationUser, client_id: UUID, contact_id: UUID, patch: dict[str, Any], *,
                expected_version: int, request_id: UUID, now: datetime | None = None) -> ContactMutationResult:
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may mutate client contacts")
         self._require_client(client_id)
         existing = self.repository.get_row("ClientContacts", contact_id)
         if existing is None or existing.get("DeletedAt") or str(existing.get("ClientID")) != str(client_id):
@@ -188,6 +192,8 @@ class ClientContactService:
 
     def archive(self, user: ApplicationUser, client_id: UUID, contact_id: UUID, *, expected_version: int,
                 request_id: UUID, now: datetime | None = None) -> ContactMutationResult:
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may mutate client contacts")
         self._require_client(client_id)
         existing = self.repository.get_row("ClientContacts", contact_id)
         if existing is None or existing.get("DeletedAt") or str(existing.get("ClientID")) != str(client_id):

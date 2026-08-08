@@ -61,3 +61,13 @@ def test_contact_create_replays_before_duplicate_validation() -> None:
     assert first.contact_id == replay.contact_id and replay.replayed is True
     with pytest.raises(IdempotencyConflict):
         service.create(owner, client.client_id, ContactInput(contact_type=ContactType.EMAIL, contact_value="changed@example.test"), request_id=request_id)
+
+
+def test_assistant_cannot_mutate_client_contacts() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), user()
+    client = ClientCreationService(repo).create(client_create_input(), request_id=uuid4())
+    assistant = ApplicationUser(user_id=uuid4(), google_subject="contact-assistant", email="contact-assistant@example.test",
+                                display_name="Fictional Assistant", role=Role.ASSISTANT)
+    with pytest.raises(PermissionError, match="administrators"):
+        ClientContactService(repo).create(assistant, client.client_id,
+            ContactInput(contact_type=ContactType.EMAIL, contact_value="assistant@example.test"), request_id=uuid4())

@@ -1113,6 +1113,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - ADMIN event edits are queued through the existing versioned offline outbox;
   the UI does not write directly to Sheets or Calendar and derived coverage
   and readiness remain server-owned.
+- Client contact and important-date mutations are ADMIN-only at service and
+  API boundaries; assistants retain authorized read projections.
 - Local fixtures use fictional deterministic timestamps and notes so this seam
   is testable without a network request. Event projection mapping is covered
   by the sync transport tests.

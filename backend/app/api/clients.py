@@ -195,6 +195,8 @@ def update_client(
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
     except ClientNotFoundError as error:
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
@@ -215,6 +217,8 @@ def archive_client(
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
     except ClientNotFoundError as error:
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
@@ -250,6 +254,8 @@ def create_client_contact(
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
     except ContactValidationError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
@@ -274,6 +280,8 @@ def update_client_contact(
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
     except ContactValidationError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
@@ -294,6 +302,8 @@ def archive_client_contact(
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
     except ClientNotFoundError as error:
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
@@ -340,6 +350,8 @@ def create_client_important_date(
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
     except ClientNotFoundError as error:
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
     except ValueError as error:
@@ -363,6 +375,8 @@ def update_client_important_date(
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
     except ClientNotFoundError as error:
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
     except ValueError as error:
@@ -385,6 +399,8 @@ def archive_client_important_date(
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
     except ClientNotFoundError as error:
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
