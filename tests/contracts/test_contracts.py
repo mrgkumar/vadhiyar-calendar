@@ -26,3 +26,13 @@ def test_events_and_series_carry_explicit_coverage_requirement() -> None:
     schema = yaml.safe_load((ROOT / "contracts/sheet_schema.yaml").read_text())["worksheets"]
     assert "CoverageRequired" in schema["Events"]
     assert "DefaultCoverageRequired" in schema["EventSeries"]
+
+
+def test_colleague_contact_lifecycle_is_contractually_scoped() -> None:
+    import yaml
+
+    contract = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text())
+    path = contract["paths"]["/colleagues/{colleagueId}/contacts/{contactId}"]
+    assert path["patch"]["operationId"] == "updateColleagueContact"
+    assert path["delete"]["operationId"] == "archiveColleagueContact"
+    assert "required" not in contract["components"]["schemas"]["ContactPatch"]

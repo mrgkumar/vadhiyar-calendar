@@ -50,7 +50,7 @@ def main() -> int:
 
     required_paths = {
         "/auth/logout", "/clients/{clientId}/contacts", "/clients/{clientId}/important-dates",
-        "/colleagues", "/event-types", "/users", "/assignments", "/intake-requests",
+        "/colleagues", "/colleagues/{colleagueId}/contacts/{contactId}", "/event-types", "/users", "/assignments", "/intake-requests",
         "/intake-requests/import", "/intake-requests/{intakeRequestId}/review", "/tasks/{taskId}",
         "/event-series/{seriesId}/reconciliation-preview", "/event-series/{seriesId}/reconcile",
     }

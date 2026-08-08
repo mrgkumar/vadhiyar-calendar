@@ -2,12 +2,15 @@ from uuid import uuid4
 
 import pytest
 
-from app.api.colleagues import ColleagueInput, ColleaguePatch, create_colleague, create_colleague_contact, get_colleague, list_colleagues
+from app.api.colleagues import (
+    ColleagueInput, ColleaguePatch, archive_colleague_contact, create_colleague,
+    create_colleague_contact, get_colleague, list_colleagues, update_colleague_contact,
+)
 from app.auth.models import ApplicationUser
 from app.models.enums import ContactType, Role
 from app.repositories.transactional import IdempotencyConflict, TransactionalInMemorySheetsRepository
 from app.services.colleagues import ColleagueContactService, ColleagueCreate, ColleagueMutationService, ColleagueReadService
-from app.api.clients import ContactInput
+from app.api.clients import ContactInput, ContactPatchBody
 
 
 def user(role: Role = Role.ADMIN) -> ApplicationUser:
@@ -56,6 +59,35 @@ def test_colleague_contact_create_replays_before_duplicate_validation() -> None:
     assert first.contact_id == replay.contact_id and replay.replayed is True
     with pytest.raises(IdempotencyConflict):
         service.create(owner, colleague.colleague_id, ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "changed@example.test", "isPrimary": False, "whatsAppEnabled": False}).to_domain(), request_id=request_id)
+
+
+def test_colleague_contact_update_and_archive_are_scoped_and_versioned() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    owner = user()
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Contact lifecycle", record_state="ACTIVE"), request_id=uuid4())
+    service = ColleagueContactService(repo)
+    contact = service.create(owner, colleague.colleague_id, ContactInput.model_validate({"contactType": "PHONE", "contactValue": "9876543210", "isPrimary": True, "whatsAppEnabled": True}).to_domain(), request_id=uuid4())
+    updated = service.update(owner, colleague.colleague_id, contact.contact_id, {"ContactValue": "9876543211", "WhatsAppEnabled": False}, expected_version=1, request_id=uuid4())
+    assert updated.version == 2
+    assert repo.get_row("ColleagueContacts", contact.contact_id)["NormalizedValue"] == "+9876543211"
+    archived = service.archive(owner, colleague.colleague_id, contact.contact_id, expected_version=2, request_id=uuid4())
+    assert archived.version == 3
+    assert repo.get_row("ColleagueContacts", contact.contact_id)["DeletedAt"] is not None
+
+
+def test_colleague_contact_api_update_and_archive_routes() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    owner = user()
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="API contact lifecycle", record_state="ACTIVE"), request_id=uuid4())
+    contact = ColleagueContactService(repo).create(owner, colleague.colleague_id, ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "before@example.test", "isPrimary": False, "whatsAppEnabled": False}).to_domain(), request_id=uuid4())
+    patched = update_colleague_contact(
+        colleague.colleague_id, contact.contact_id,
+        ContactPatchBody.model_validate({"contactValue": "after@example.test"}),
+        uuid4(), 1, admin_session(owner), "csrf", ColleagueContactService(repo),
+    )
+    assert patched.version == 2
+    archive_colleague_contact(colleague.colleague_id, contact.contact_id, uuid4(), 2, admin_session(owner), "csrf", ColleagueContactService(repo))
+    assert repo.get_row("ColleagueContacts", contact.contact_id)["DeletedAt"] is not None
 
 
 def admin_session(admin: ApplicationUser):

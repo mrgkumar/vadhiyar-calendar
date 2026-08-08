@@ -950,3 +950,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   and readiness state breakdown.
 - Risk rows retain their reason and suggested action; the detail view does not
   mutate authoritative risk state by merely displaying it.
+
+## Colleague contact lifecycle
+
+- Colleague contacts now support version-checked update and tombstone archive
+  operations in addition to list/create.
+- Phone normalization, duplicate-phone prevention, and one-primary-contact
+  validation are applied on update as well as create.
+- The nested API remains ADMIN-only for mutation, preserves idempotency and
+  audit/sync evidence through the repository, and rejects contacts scoped to a
+  different colleague.

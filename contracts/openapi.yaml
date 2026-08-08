@@ -233,6 +233,29 @@ paths:
         content: {application/json: {schema: {$ref: "#/components/schemas/ContactInput"}}}
       responses: {"201": {description: Contact created}}
 
+  /colleagues/{colleagueId}/contacts/{contactId}:
+    patch:
+      operationId: updateColleagueContact
+      parameters:
+        - $ref: "#/components/parameters/ColleagueId"
+        - $ref: "#/components/parameters/ContactId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ContactPatch"}}}
+      responses: {"200": {description: Contact updated}}
+    delete:
+      operationId: archiveColleagueContact
+      parameters:
+        - $ref: "#/components/parameters/ColleagueId"
+        - $ref: "#/components/parameters/ContactId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      responses: {"204": {description: Contact archived}}
+
   /event-types:
     get:
       operationId: listEventTypes
@@ -808,8 +831,13 @@ components:
         whatsAppEnabled: {type: boolean}
 
     ContactPatch:
-      allOf:
-        - $ref: "#/components/schemas/ContactInput"
+      type: object
+      properties:
+        contactType: {type: string, enum: [PHONE, EMAIL]}
+        label: {type: [string, "null"]}
+        contactValue: {type: string}
+        isPrimary: {type: boolean}
+        whatsAppEnabled: {type: boolean}
 
     ImportantDateInput:
       type: object

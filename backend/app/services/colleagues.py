@@ -147,6 +147,54 @@ class ColleagueContactService:
             result = self.repository.apply(request, now=now)
         return ColleagueContactResult(contact_id=contact_id, version=result.version, replayed=result.replayed)
 
+    def update(self, user: ApplicationUser, colleague_id: UUID, contact_id: UUID, patch: dict[str, Any], *,
+               expected_version: int, request_id: UUID, now: datetime | None = None) -> ColleagueContactResult:
+        existing = self.repository.get_row("ColleagueContacts", contact_id)
+        if existing is None or existing.get("DeletedAt") or str(existing.get("ColleagueID")) != str(colleague_id):
+            raise ColleagueNotFoundError(contact_id)
+        merged = dict(existing)
+        merged.update(patch)
+        contact = ContactInput(
+            contact_type=ContactType(str(merged["ContactType"])), contact_value=str(merged["ContactValue"]),
+            label=merged.get("Label"), is_primary=_as_bool(merged.get("IsPrimary")),
+            whatsapp_enabled=_as_bool(merged.get("WhatsAppEnabled")),
+        )
+        if self.repository.get_processed(request_id) is None:
+            self._validate_contact(colleague_id, contact, exclude_id=contact_id)
+        normalized_patch = dict(patch)
+        normalized_patch.update({
+            "ContactType": contact.contact_type.value,
+            "ContactValue": contact.contact_value,
+            "NormalizedValue": contact.contact_value,
+        })
+        result = self.repository.apply(MutationRequest(
+            request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="colleague-contact.update", entity_type="ColleagueContacts", entity_id=contact_id,
+            operation="UPDATE", record=normalized_patch, expected_version=expected_version,
+        ), now=now)
+        return ColleagueContactResult(contact_id=contact_id, version=result.version, replayed=result.replayed)
+
+    def archive(self, user: ApplicationUser, colleague_id: UUID, contact_id: UUID, *, expected_version: int,
+                request_id: UUID, now: datetime | None = None) -> ColleagueContactResult:
+        existing = self.repository.get_row("ColleagueContacts", contact_id)
+        if existing is None or existing.get("DeletedAt") or str(existing.get("ColleagueID")) != str(colleague_id):
+            raise ColleagueNotFoundError(contact_id)
+        result = self.repository.apply(MutationRequest(
+            request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="colleague-contact.archive", entity_type="ColleagueContacts", entity_id=contact_id,
+            operation="DELETE", record={}, expected_version=expected_version,
+        ), now=now)
+        return ColleagueContactResult(contact_id=contact_id, version=result.version, replayed=result.replayed)
+
+    def _validate_contact(self, colleague_id: UUID, contact: ContactInput, *, exclude_id: UUID | None) -> None:
+        active = [row for row in self.repository.list_rows("ColleagueContacts")
+                  if str(row.get("ColleagueID")) == str(colleague_id)
+                  and not row.get("DeletedAt") and str(row.get("ColleagueContactID")) != str(exclude_id)]
+        if contact.contact_type is ContactType.PHONE and any(row.get("NormalizedValue") == contact.contact_value for row in active):
+            raise ValueError("duplicate phone contact is not allowed")
+        if contact.is_primary and any(_as_bool(row.get("IsPrimary")) for row in active):
+            raise ValueError("only one primary contact is allowed")
+
     def _require_colleague(self, colleague_id: UUID) -> None:
         row = self.repository.get_row("Colleagues", colleague_id)
         if row is None or row.get("DeletedAt"):
@@ -167,6 +215,8 @@ class UnavailableColleagueService:
 class UnavailableColleagueContactService:
     def list(self, *args, **kwargs): raise ColleagueServiceUnavailable("authoritative colleague repository is not configured")
     def create(self, *args, **kwargs): raise ColleagueServiceUnavailable("authoritative colleague repository is not configured")
+    def update(self, *args, **kwargs): raise ColleagueServiceUnavailable("authoritative colleague repository is not configured")
+    def archive(self, *args, **kwargs): raise ColleagueServiceUnavailable("authoritative colleague repository is not configured")
 
 
 def _as_bool(value: Any) -> bool:

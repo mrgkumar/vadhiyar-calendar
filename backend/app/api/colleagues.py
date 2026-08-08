@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.api.clients import ContactInput
+from app.api.clients import ContactInput, ContactPatchBody
 from app.auth.dependencies import current_session, require_admin_session, require_csrf
 from app.auth.models import AuthenticatedSession
 from app.models.enums import RecordState
@@ -155,3 +155,46 @@ def create_colleague_contact(
         raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
+
+
+@router.patch("/{colleague_id}/contacts/{contact_id}", operation_id="updateColleagueContact", response_model=ColleagueContactResult)
+def update_colleague_contact(
+    colleague_id: Annotated[UUID, Path(alias="colleagueId")],
+    contact_id: Annotated[UUID, Path(alias="contactId")],
+    payload: ContactPatchBody,
+    idempotency_key: UUID = Header(alias="Idempotency-Key"),
+    expected_version: int = Header(alias="If-Match-Version", ge=1),
+    session: AuthenticatedSession = Depends(require_admin_session),
+    _csrf_token: str = Depends(require_csrf),
+    service: ColleagueContactService | UnavailableColleagueContactService = Depends(get_colleague_contact_service),
+) -> ColleagueContactResult:
+    try:
+        return service.update(session.user, colleague_id, contact_id, payload.to_patch(), expected_version=expected_version, request_id=idempotency_key)
+    except ColleagueServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="COLLEAGUE_SERVICE_UNAVAILABLE") from error
+    except ColleagueNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error:
+        raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
+
+
+@router.delete("/{colleague_id}/contacts/{contact_id}", operation_id="archiveColleagueContact", status_code=status.HTTP_204_NO_CONTENT)
+def archive_colleague_contact(
+    colleague_id: Annotated[UUID, Path(alias="colleagueId")],
+    contact_id: Annotated[UUID, Path(alias="contactId")],
+    idempotency_key: UUID = Header(alias="Idempotency-Key"),
+    expected_version: int = Header(alias="If-Match-Version", ge=1),
+    session: AuthenticatedSession = Depends(require_admin_session),
+    _csrf_token: str = Depends(require_csrf),
+    service: ColleagueContactService | UnavailableColleagueContactService = Depends(get_colleague_contact_service),
+) -> None:
+    try:
+        service.archive(session.user, colleague_id, contact_id, expected_version=expected_version, request_id=idempotency_key)
+    except ColleagueServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="COLLEAGUE_SERVICE_UNAVAILABLE") from error
+    except ColleagueNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error:
+        raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
