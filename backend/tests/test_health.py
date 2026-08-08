@@ -33,6 +33,7 @@ def test_production_ready_fails_without_authoritative_repository(monkeypatch) ->
         ready()
     assert error.value.status_code == 503
     assert error.value.detail["status"] == "not_ready"
+    assert error.value.detail["checks"]["externalDependencies"] == "unavailable"
     get_runtime_repository.cache_clear()
 
 

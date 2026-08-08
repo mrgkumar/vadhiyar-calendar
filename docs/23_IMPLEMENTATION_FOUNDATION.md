@@ -498,7 +498,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   `GOOGLE_MUTATIONS_ENABLED=true` approval because Sheets batch updates do not
   provide arbitrary-row compare-and-swap; the concurrency decision is recorded
   in `docs/25_ADR_GOOGLE_SHEETS_CONCURRENCY.md`.
-- `/api/v1/health/ready` is a cheap local/configuration check: local/test mode reports deferred external dependencies, while production returns HTTP 503 until an authoritative repository is composed. It never performs a Google API call on each probe.
+- `/api/v1/health/ready` is a cheap local/configuration check: local/test mode reports deferred external dependencies, while production reports them as unavailable and returns HTTP 503 until an authoritative repository is composed. It never performs a Google API call on each probe.
 
 ## Legacy migration foundation
 
