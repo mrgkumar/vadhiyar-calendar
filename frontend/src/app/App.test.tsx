@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 describe("foundation shell", () => { it("renders primary navigation", async () => { render(<App />); expect(screen.getByText("Home")).toBeInTheDocument(); expect(await screen.findByText("Command Center")).toBeInTheDocument(); }); });
@@ -13,6 +13,17 @@ describe("cache-first role views", () => {
     expect(screen.getByText("View")).toBeInTheDocument();
     expect(screen.getByText("Map")).toBeInTheDocument();
     expect(screen.getByText("WhatsApp")).toBeInTheDocument();
+  });
+
+  it("launches Map and WhatsApp targets from compact field actions", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Today" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Map" }))[0]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "WhatsApp" }))[0]);
+    await waitFor(() => expect(open).toHaveBeenCalledWith("https://maps.example.test/fictional-whitefield", "_blank", "noopener,noreferrer"));
+    await waitFor(() => expect(open).toHaveBeenCalledWith("https://wa.me/919000000001", "_blank", "noopener,noreferrer"));
+    open.mockRestore();
   });
 
   it("limits assistant client cache to authorized fixture records", async () => {
