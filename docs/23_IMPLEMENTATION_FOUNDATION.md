@@ -1020,3 +1020,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - If supplied, the end time must be after the start; confirmed-event
   completeness remains enforced by the backend, and Calendar projection stays
   disabled for newly queued tentative ceremonies.
+
+## One-time ceremony authoritative details
+
+- The ADMIN create form now captures optional maps URL, requirements,
+  assistant-visible notes, and internal notes in the same queued event-create
+  payload as the timing and location fields.
+- These fields remain authoritative event inputs; readiness, coverage, and
+  operational risk calculations are not performed or overridden by the form.

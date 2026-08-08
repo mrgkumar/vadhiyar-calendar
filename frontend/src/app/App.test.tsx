@@ -85,6 +85,10 @@ describe("cache-first role views", () => {
     fireEvent.change(screen.getByLabelText("New ceremony time"), { target: { value: "09:30" } });
     fireEvent.change(screen.getByLabelText("New ceremony end time"), { target: { value: "10:30" } });
     fireEvent.change(screen.getByLabelText("New ceremony event type"), { target: { value: "event-type-homam" } });
+    fireEvent.change(screen.getByLabelText("New ceremony maps URL"), { target: { value: "https://maps.example.test/fictional-new" } });
+    fireEvent.change(screen.getByLabelText("New ceremony requirements"), { target: { value: "Fictional requirements" } });
+    fireEvent.change(screen.getByLabelText("New ceremony assistant notes"), { target: { value: "Fictional assistant note" } });
+    fireEvent.change(screen.getByLabelText("New ceremony internal notes"), { target: { value: "Fictional internal note" } });
     fireEvent.click(screen.getByText("Queue ceremony"));
     expect(await screen.findByText("Ceremony saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
