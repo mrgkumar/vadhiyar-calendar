@@ -14,7 +14,9 @@ configuration must be supplied through Secret Manager/environment wiring, at
 minimum `ENVIRONMENT=production`, `AUTH_MODE=google`, `VADHIYAR_RUNTIME_MODE=google`, `GOOGLE_OAUTH_CLIENT_ID`,
 `OPERATIONAL_SPREADSHEET_ID`, `CALENDAR_ID`,
 `PANCHANGAM_SOURCE_SPREADSHEET_ID`, `SESSION_SECRET`, HTTPS `APP_ORIGIN` and
-`API_ORIGIN`, and `SESSION_COOKIE_SECURE=true`. The runtime must not set
+`API_ORIGIN`, `SESSION_COOKIE_SECURE=true`, and (only after the concurrency ADR
+conditions are verified) `GOOGLE_MUTATIONS_ENABLED=true`. The runtime must not set
 `VADHIYAR_RUNTIME_MODE=local`. In `google` mode the backend composes the
-Sheets adapter with ADC; missing configuration or ADC causes readiness/API
-dependencies to fail closed rather than selecting an in-memory repository.
+Sheets adapter with ADC only when the explicit mutation gate is enabled;
+missing configuration, ADC, or approval causes readiness/API dependencies to
+fail closed rather than selecting an in-memory repository.
