@@ -13,6 +13,10 @@ The source must be the repository root: the image build copies the canonical
 `contracts/` directory alongside `backend/app` so backend enum and schema
 validation cannot fail because the contract package was omitted.
 
+CI also builds this image without credentials. A successful image build proves
+packaging only; it does not prove ADC, Sheets, Calendar, or deployed-session
+behavior.
+
 The image installs the optional `backend[google]` dependencies. Production
 configuration must be supplied through Secret Manager/environment wiring, at
 minimum `ENVIRONMENT=production`, `AUTH_MODE=google`, `VADHIYAR_RUNTIME_MODE=google`, `GOOGLE_OAUTH_CLIENT_ID`,
