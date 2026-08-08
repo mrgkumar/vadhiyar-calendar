@@ -1,5 +1,5 @@
 import type { VadhiyarDatabase } from "../db/database";
-import { applyBootstrap, applyDelta, CursorResetRequired } from "./apply";
+import { applyBootstrap, applyDelta, CursorResetRequired, StaleDeltaPage } from "./apply";
 import type { SyncTransport } from "./types";
 
 export class SyncClient {
@@ -19,6 +19,10 @@ export class SyncClient {
       return { resetRequired: false, cursor: page.cursor };
     } catch (error) {
       if (error instanceof CursorResetRequired) return { resetRequired: true, cursor: state.cursor };
+      if (error instanceof StaleDeltaPage) {
+        const current = await this.db.syncState.get("current");
+        return { resetRequired: false, cursor: current?.cursor ?? state.cursor };
+      }
       throw error;
     }
   }
