@@ -7,6 +7,7 @@ from uuid import uuid4
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
 from app.api.clients import router as clients_router
@@ -36,6 +37,18 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Vadhiyar Calendar API", version="0.1.0", lifespan=lifespan)
+
+# The browser is hosted separately (GitHub Pages) from the API (Cloud Run).
+# Use one configured origin and credentials rather than a wildcard, because
+# application sessions are HttpOnly cookies and mutations use CSRF headers.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[os.getenv("APP_ORIGIN", "http://localhost:5173")],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Accept", "Content-Type", "Idempotency-Key", "If-Match-Version", "X-CSRF-Token", "X-Request-ID"],
+    expose_headers=["X-Request-ID"],
+)
 
 
 @app.exception_handler(GoogleWorkbookDriftError)

@@ -920,6 +920,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   session token in addition to checking the configured application origin.
 - Production settings fail closed unless Google authentication, HTTPS origins,
   and secure session cookies are explicitly configured.
+- The API now uses exact-origin credentialed CORS for the separately hosted
+  GitHub Pages frontend, with only the headers required by sync, idempotent
+  mutations, CSRF, and request tracing; wildcard origins are not allowed.
 - The Calendar service identity uses the narrower `calendar.events` scope for
   projection operations; browser users still receive no Google scopes.
 - Credential-free factory tests assert that Sheets and Calendar use separate

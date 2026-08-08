@@ -44,6 +44,14 @@ def test_security_headers_middleware_is_installed() -> None:
     assert "BaseHTTPMiddleware" in middleware_names
 
 
+def test_cors_is_exact_origin_credentialed_and_not_wildcard() -> None:
+    cors = next(middleware for middleware in app.user_middleware if getattr(middleware.cls, "__name__", "") == "CORSMiddleware")
+    assert cors.kwargs["allow_origins"] == ["http://localhost:5173"]
+    assert cors.kwargs["allow_credentials"] is True
+    assert "*" not in cors.kwargs["allow_origins"]
+    assert set(cors.kwargs["allow_headers"]) == {"Accept", "Content-Type", "Idempotency-Key", "If-Match-Version", "X-CSRF-Token", "X-Request-ID"}
+
+
 def test_hsts_is_not_emitted_by_local_http_server(monkeypatch) -> None:
     monkeypatch.setenv("ENVIRONMENT", "local")
     response = asyncio.run(_security_response())
