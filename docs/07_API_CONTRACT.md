@@ -11,6 +11,8 @@ The machine-readable baseline is `contracts/openapi.yaml`. Base path: `/api/v1`.
 - The OpenAPI contract declares the `vadhiyar_session` HttpOnly cookie and
   `X-CSRF-Token` header schemes. Ordinary users receive no Google API scopes;
   the browser only carries the application session.
+- Session-cookie security is the OpenAPI default; liveness/readiness and
+  credential exchange explicitly override it as public operations.
 
 ## Mutation protocol
 

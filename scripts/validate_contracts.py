@@ -67,6 +67,11 @@ def main() -> int:
         fail("OpenAPI must declare the HttpOnly application session cookie")
     if security_schemes.get("CsrfHeader", {}).get("in") != "header" or security_schemes.get("CsrfHeader", {}).get("name") != "X-CSRF-Token":
         fail("OpenAPI must declare the CSRF header scheme")
+    if openapi.get("security") != [{"SessionCookie": []}]:
+        fail("OpenAPI must require the session cookie by default")
+    for public_path, method in (("/health/live", "get"), ("/health/ready", "get"), ("/auth/exchange", "post")):
+        if openapi["paths"].get(public_path, {}).get(method, {}).get("security") != []:
+            fail(f"OpenAPI public operation must override session security: {method.upper()} {public_path}")
     for enum_name, values in enums.items():
         if not isinstance(values, list) or len(values) != len(set(values)):
             fail(f"duplicate or malformed enum values: {enum_name}")

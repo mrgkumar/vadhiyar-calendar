@@ -5,16 +5,21 @@ info:
 servers:
   - url: https://api.example.in/api/v1
 
+security:
+  - SessionCookie: []
+
 paths:
   /health/live:
     get:
       operationId: healthLive
+      security: []
       responses:
         "200": {description: Process is alive}
 
   /health/ready:
     get:
       operationId: healthReady
+      security: []
       responses:
         "200": {description: Dependencies ready}
         "503": {description: Dependency/configuration unavailable}
@@ -22,6 +27,7 @@ paths:
   /auth/exchange:
     post:
       operationId: exchangeGoogleCredential
+      security: []
       requestBody:
         required: true
         content:
