@@ -13,6 +13,19 @@ def admin() -> ApplicationUser:
     return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
 
 
+def assistant() -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="assistant", email="assistant@example.test", display_name="Fictional Assistant", role=Role.ASSISTANT)
+
+
+def test_intake_service_is_admin_only_at_service_boundary() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    service = IntakeService(repo)
+    with pytest.raises(PermissionError, match="administrators"):
+        service.list(assistant())
+    with pytest.raises(PermissionError, match="administrators"):
+        service.import_records(assistant(), "fictional-form", [], apply=False, request_id=uuid4())
+
+
 def test_intake_preview_is_zero_write_and_apply_quarantines_records() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = IntakeService(repo)

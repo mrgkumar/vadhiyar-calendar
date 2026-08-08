@@ -478,6 +478,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 ## Intake foundation
 
 - `IntakeService` and `/api/v1/intake-requests` provide ADMIN-only list/detail/import/review operations.
+- IntakeService independently enforces administrator authorization for those
+  operations, so direct callers cannot bypass the API route guard.
 - Import has an explicit `apply` flag: preview validates and normalizes rows with zero authoritative writes; apply writes only quarantined `IntakeRequests` rows.
 - Intake rows retain the raw payload and remain separate from Clients/Events until an explicit promotion.
 - `NEW_CLIENT` and `NEW_EVENT` promotions call the existing validated domain services and persist promoted references; unsupported `UPDATE_REQUEST` promotion returns a validation error.

@@ -9,6 +9,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
+from app.authorization.policy import is_admin
 from app.domain.entities import ClientCreateInput
 from app.models.enums import IntakeRequestType, IntakeStatus, RecordState, TaskRelatedEntityType, TaskStatus
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
@@ -47,14 +48,17 @@ class IntakeService:
         self.repository = repository
 
     def list(self, user: ApplicationUser) -> list[dict[str, Any]]:
+        self._require_admin(user)
         return [dict(row) for row in self.repository.list_rows("IntakeRequests") if not row.get("DeletedAt")]
 
     def get(self, user: ApplicationUser, intake_request_id: UUID) -> dict[str, Any] | None:
+        self._require_admin(user)
         row = self.repository.get_row("IntakeRequests", intake_request_id)
         return row if row and not row.get("DeletedAt") else None
 
     def import_records(self, user: ApplicationUser, source_id: str, records: list[dict[str, Any]], *, apply: bool,
                        request_id: UUID, now: datetime | None = None) -> IntakeImportResult:
+        self._require_admin(user)
         warnings: list[str] = []
         normalized: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
@@ -86,6 +90,7 @@ class IntakeService:
 
     def review(self, user: ApplicationUser, intake_request_id: UUID, action: str, mapped_fields: dict[str, Any], *, expected_version: int,
                request_id: UUID, now: datetime | None = None) -> IntakeReviewResult:
+        self._require_admin(user)
         row = self.repository.get_row("IntakeRequests", intake_request_id)
         if row is None or row.get("DeletedAt"):
             raise IntakeNotFoundError(intake_request_id)
@@ -177,6 +182,11 @@ class IntakeService:
                 raise IntakeValidationError(f"update-request promotion validation failed: {error}") from error
             return [{"entityType": "TASK", "entityId": str(result.task_id)}]
         raise IntakeValidationError("UPDATE_REQUEST promotion requires an explicit domain workflow")
+
+    @staticmethod
+    def _require_admin(user: ApplicationUser) -> None:
+        if not is_admin(user):
+            raise PermissionError("only administrators may access intake requests")
 
     @staticmethod
     def _review_intent_fingerprint(user: ApplicationUser, intake_request_id: UUID, action: str,
