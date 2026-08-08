@@ -56,11 +56,16 @@ class ColleagueReadService:
         self.repository = repository
 
     def list(self, user: ApplicationUser) -> list[dict[str, Any]]:
-        return [self._project(user, row) for row in self.repository.list_rows("Colleagues") if not row.get("DeletedAt")]
+        rows = [row for row in self.repository.list_rows("Colleagues") if not row.get("DeletedAt")]
+        if not is_admin(user):
+            rows = [row for row in rows if str(row.get("ColleagueID")) == str(user.colleague_id)]
+        return [self._project(user, row) for row in rows]
 
     def get(self, user: ApplicationUser, colleague_id: UUID) -> ColleagueDetail | None:
         row = self.repository.get_row("Colleagues", colleague_id)
         if row is None or row.get("DeletedAt"):
+            return None
+        if not is_admin(user) and str(colleague_id) != str(user.colleague_id):
             return None
         contacts = [dict(contact) for contact in self.repository.list_rows("ColleagueContacts")
                     if str(contact.get("ColleagueID")) == str(colleague_id) and not contact.get("DeletedAt")]
@@ -114,7 +119,7 @@ class ColleagueContactService:
         self.repository = repository
 
     def list(self, user: ApplicationUser, colleague_id: UUID) -> list[dict[str, Any]]:
-        self._require_colleague(colleague_id)
+        self._require_visible_colleague(user, colleague_id)
         return [dict(row) for row in self.repository.list_rows("ColleagueContacts")
                 if str(row.get("ColleagueID")) == str(colleague_id) and not row.get("DeletedAt")]
 
@@ -198,6 +203,11 @@ class ColleagueContactService:
     def _require_colleague(self, colleague_id: UUID) -> None:
         row = self.repository.get_row("Colleagues", colleague_id)
         if row is None or row.get("DeletedAt"):
+            raise ColleagueNotFoundError(colleague_id)
+
+    def _require_visible_colleague(self, user: ApplicationUser, colleague_id: UUID) -> None:
+        self._require_colleague(colleague_id)
+        if not is_admin(user) and str(colleague_id) != str(user.colleague_id):
             raise ColleagueNotFoundError(colleague_id)
 
 

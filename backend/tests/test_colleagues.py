@@ -23,7 +23,8 @@ def test_colleague_crud_projection_and_contact_management() -> None:
     created = ColleagueMutationService(repo).create(admin, ColleagueCreate(display_name="Fictional Purohit", notes="admin note", record_state="ACTIVE"), request_id=uuid4())
     reader = ColleagueReadService(repo)
     assert reader.get(admin, created.colleague_id).colleague["Notes"] == "admin note"
-    assert "Notes" not in reader.get(user(Role.ASSISTANT), created.colleague_id).colleague
+    assistant = user(Role.ASSISTANT).model_copy(update={"colleague_id": created.colleague_id})
+    assert "Notes" not in reader.get(assistant, created.colleague_id).colleague
     updated = ColleagueMutationService(repo).update(admin, created.colleague_id, {"Area": "Fictional Area"}, expected_version=1, request_id=uuid4())
     assert updated.version == 2
     contacts = ColleagueContactService(repo)
@@ -31,6 +32,25 @@ def test_colleague_crud_projection_and_contact_management() -> None:
     assert repo.get_row("ColleagueContacts", contact.contact_id)["ContactValue"] == "+9876543210"
     with pytest.raises(ValueError, match="duplicate"):
         contacts.create(admin, created.colleague_id, ContactInput.model_validate({"contactType": "PHONE", "contactValue": "9876543210", "isPrimary": False, "whatsAppEnabled": False}).to_domain(), request_id=uuid4())
+
+
+def test_assistant_colleague_reads_are_limited_to_linked_colleague() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    admin = user()
+    own = ColleagueMutationService(repo).create(
+        admin, ColleagueCreate(display_name="Own Fictional Purohit", record_state="ACTIVE"), request_id=uuid4()
+    )
+    other = ColleagueMutationService(repo).create(
+        admin, ColleagueCreate(display_name="Other Fictional Purohit", record_state="ACTIVE"), request_id=uuid4()
+    )
+    assistant = user(Role.ASSISTANT).model_copy(update={"colleague_id": own.colleague_id})
+    reader = ColleagueReadService(repo)
+    assert [row["ColleagueID"] for row in reader.list(assistant)] == [str(own.colleague_id)]
+    assert reader.get(assistant, other.colleague_id) is None
+
+    contacts = ColleagueContactService(repo)
+    with pytest.raises(KeyError):
+        contacts.list(assistant, other.colleague_id)
 
 
 def test_colleague_api_contract_routes_use_services() -> None:

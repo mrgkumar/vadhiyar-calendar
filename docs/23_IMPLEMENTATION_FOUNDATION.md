@@ -346,6 +346,9 @@ python scripts/smoke_google_sheets.py --live
   schema fields and optimistic versions;
 - ADMIN receives full colleague records, while ASSISTANT projections omit
   internal colleague notes;
+- direct colleague and colleague-contact reads match the cache/sync
+  projection: assistants can access only their linked colleague record and
+  contacts, while admins retain the full colleague catalog;
 - colleague contacts support authorized list/create operations with server-side
   phone normalization and duplicate/primary checks;
 - colleague mutations use idempotency, audit, and sync evidence and fail closed
