@@ -275,7 +275,8 @@ class EventService:
         }.get(sheet_field, sheet_field)
 
     def _state_from_row(self, row: dict[str, Any], assignments_override: list[dict[str, Any]] | None = None,
-                        tasks_override: list[dict[str, Any]] | None = None) -> CeremonyState:
+                        tasks_override: list[dict[str, Any]] | None = None,
+                        operational_risks_override: list[dict[str, Any]] | None = None) -> CeremonyState:
         assignments: list[AssignmentState] = []
         assignment_rows = assignments_override if assignments_override is not None else self.repository.list_rows("EventAssignments")
         for item in assignment_rows:
@@ -292,8 +293,9 @@ class EventService:
                                    due_at_utc=datetime.fromisoformat(item["DueAtUTC"]) if item.get("DueAtUTC") else None,
                                    task_status=TaskStatus(str(item["TaskStatus"])), is_blocking=_as_bool(item.get("IsBlocking"))))
         risks: list[OperationalRisk] = []
-        for item in self.repository.list_rows("DetectedConflicts"):
-            if str(item.get("EventID")) != str(row.get("EventID")) or item.get("DeletedAt"):
+        for item in operational_risks_override if operational_risks_override is not None else self.repository.list_rows("DetectedConflicts"):
+            if (str(item.get("EventID")) != str(row.get("EventID"))
+                    and str(item.get("RelatedEventID")) != str(row.get("EventID"))) or item.get("DeletedAt"):
                 continue
             risks.append(OperationalRisk(conflict_id=UUID(str(item["ConflictID"])), conflict_type=OperationalConflictType(str(item["ConflictType"])),
                                          severity=OperationalConflictSeverity(str(item["Severity"])), reason_code=str(item["ReasonCode"]),

@@ -10,9 +10,11 @@ from pydantic import BaseModel
 
 from app.auth.models import ApplicationUser
 from app.conflicts.engine import ConflictRule, DetectedConflict, OperationalRiskEngine, ScheduledEvent
+from app.domain.state import derive_coverage, derive_readiness
 from app.models.enums import (AssignmentStatus, OperationalConflictSeverity, OperationalConflictStatus,
                               OperationalConflictType, Role)
 from app.repositories.transactional import MutationRequest
+from app.services.events import EventService
 
 
 class ConflictRepository(Protocol):
@@ -74,6 +76,34 @@ class ConflictService:
                     expected_version=prior.version))
         if requests and requests[0].request_id == request_id:
             requests[0] = requests[0].model_copy(update={"idempotency_fingerprint_override": intent_fingerprint})
+        # Conflict severity is a readiness input. Materialize the derived event
+        # state in the same repository batch so a new critical risk cannot leave
+        # an otherwise stale READY event behind.
+        event_service = EventService(self.repository, conflict_service=object())
+        calculated_by_event: dict[str, list[dict[str, Any]]] = {}
+        for item in calculated:
+            risk = self._record(item, user, now=now)
+            calculated_by_event.setdefault(str(item.event_id), []).append(risk)
+            if item.related_event_id is not None:
+                calculated_by_event.setdefault(str(item.related_event_id), []).append(risk)
+        for event_row in self.repository.list_rows("Events"):
+            if event_row.get("DeletedAt") or str(event_row.get("EventID")) not in calculated_by_event:
+                continue
+            event_id = str(event_row["EventID"])
+            state = event_service._state_from_row(event_row, operational_risks_override=calculated_by_event[event_id])
+            coverage = derive_coverage(state)
+            readiness = derive_readiness(state, now=now)
+            reasons = [reason.model_dump() for reason in readiness.reasons]
+            if (str(event_row.get("AssistantCoverageStatus")) == coverage.status.value
+                    and str(event_row.get("ReadinessStatus")) == readiness.status.value
+                    and event_row.get("ReadinessReasonJSON") == reasons):
+                continue
+            event_request_id = request_id if not requests else uuid5(NAMESPACE_URL, f"vadhiyar/conflict/{request_id}/event/{event_id}")
+            requests.append(MutationRequest(request_id=event_request_id, user_id=user.user_id, user_email=user.email,
+                action="conflict.recalculate_event", entity_type="Events", entity_id=UUID(event_id), operation="UPDATE",
+                record={"AssistantCoverageStatus": coverage.status.value, "ReadinessStatus": readiness.status.value,
+                       "ReadinessReasonJSON": reasons, "LastOperationalCalculatedAt": (now or datetime.now(UTC)).astimezone(UTC).isoformat()},
+                expected_version=int(event_row.get("Version", 1))))
         if requests:
             self.repository.apply_batch(requests, now=now)
         return {"evaluatedEvents": len(events), "activeConflicts": sum(1 for item in calculated if item.conflict_status is OperationalConflictStatus.OPEN),
@@ -113,9 +143,17 @@ class ConflictService:
 
     @staticmethod
     def _rule(row: dict[str, Any]) -> ConflictRule:
+        config = row.get("ConfigJSON") or {}
+        if isinstance(config, str):
+            try:
+                parsed = json.loads(config)
+            except json.JSONDecodeError:
+                parsed = {}
+            config = parsed if isinstance(parsed, dict) else {}
+        severity = config.get("severity") or config.get("Severity") or row.get("Severity") or "WARNING"
         return ConflictRule(rule_id=UUID(str(row["RuleID"])), conflict_type=OperationalConflictType(str(row["ConflictType"])),
             enabled=row.get("Enabled") is not False, threshold_minutes=int(row.get("ThresholdMinutes") or 0),
-            severity=OperationalConflictSeverity(str(row.get("Severity") or "WARNING")), version=int(row.get("Version") or 1))
+            severity=OperationalConflictSeverity(str(severity)), version=int(row.get("Version") or 1))
 
     @staticmethod
     def _detected(row: dict[str, Any]) -> DetectedConflict:

@@ -73,3 +73,35 @@ def test_recalculate_uses_event_coverage_requirement_even_without_assignments() 
     summary = ConflictService(repo).recalculate(owner, request_id=uuid4())
     assert summary["activeConflicts"] == 1
     assert repo.list_rows("DetectedConflicts")[0]["ReasonCode"] == "COVERAGE_GAP"
+
+
+def test_critical_conflict_recalculation_updates_event_readiness_reasons() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    event = EventService(repo).create(owner, EventCreate(
+        client_id=client_id, title="Fictional risk event", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC),
+        end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", location="Fictional locality",
+        lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status="CONFIRMED"), request_id=uuid4())
+    repo.append_rows("ConflictRules", [{"RuleID": str(uuid4()), "Name": "Fictional critical buffer", "ConflictType": OperationalConflictType.TIME_BUFFER.value,
+        "Enabled": True, "ThresholdMinutes": 60, "ConfigJSON": {}, "SortOrder": 1, "Version": 1,
+        "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
+    # A single-event setup does not produce a buffer conflict; use a second
+    # event and shared lead assignments to create a deterministic critical risk.
+    second = EventService(repo).create(owner, EventCreate(
+        client_id=client_id, title="Fictional adjacent event", start_datetime_utc=datetime(2026, 8, 8, 10, 30, tzinfo=UTC),
+        end_datetime_utc=datetime(2026, 8, 8, 11, 30, tzinfo=UTC), timezone="Asia/Kolkata", location="Fictional locality",
+        lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status="CONFIRMED"), request_id=uuid4())
+    colleague = uuid4()
+    for item in (event, second):
+        repo.append_rows("EventAssignments", [{"AssignmentID": str(uuid4()), "EventID": str(item.event_id), "ColleagueID": str(colleague), "AssignedRole": "ASSISTANT", "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "2026-08-01T00:00:00+00:00", "RespondedAt": "2026-08-01T00:00:00+00:00", "Version": 1, "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
+    repo.append_rows("ConflictRules", [{"RuleID": str(uuid4()), "Name": "Fictional assignment overlap", "ConflictType": OperationalConflictType.ASSIGNMENT_OVERLAP.value,
+        "Enabled": True, "ThresholdMinutes": 0, "ConfigJSON": {"severity": OperationalConflictSeverity.CRITICAL.value}, "SortOrder": 2, "Version": 1,
+        "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
+    summary = ConflictService(repo).recalculate(owner, request_id=uuid4())
+    assert summary["activeConflicts"] == 1
+    updated = repo.get_row("Events", event.event_id)
+    assert updated["ReadinessStatus"] == "AT_RISK"
+    assert any(reason["code"] == "OPEN_CRITICAL_OPERATIONAL_CONFLICT" for reason in updated["ReadinessReasonJSON"])
+    related = repo.get_row("Events", second.event_id)
+    assert related["ReadinessStatus"] == "AT_RISK"
+    assert any(reason["code"] == "OPEN_CRITICAL_OPERATIONAL_CONFLICT" for reason in related["ReadinessReasonJSON"])
