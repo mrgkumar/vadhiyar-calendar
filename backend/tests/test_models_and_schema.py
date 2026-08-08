@@ -60,6 +60,19 @@ def test_workbook_gate_rejects_enum_and_foreign_key_drift() -> None:
         schema.validate_workbook(workbook)
 
 
+def test_workbook_gate_rejects_duplicate_active_composite_keys() -> None:
+    schema = SheetSchema()
+    workbook = {name: {"columns": columns, "rows": []} for name, columns in schema.worksheets.items()}
+    rows = []
+    for contact_id in (uuid4(), uuid4()):
+        row = {column: None for column in schema.worksheets["ClientContacts"]}
+        row.update({"ClientContactID": str(contact_id), "ClientID": "client-1", "NormalizedValue": "+919000000001", "ContactType": "PHONE", "RecordState": "ACTIVE"})
+        rows.append(row)
+    workbook["ClientContacts"]["rows"] = rows
+    with pytest.raises(SheetSchemaError, match=r"ClientID\+NormalizedValue"):
+        schema.validate_workbook(workbook)
+
+
 def test_row_mapper_has_explicit_models_for_core_records() -> None:
     mapped = RowMapper().parse("ClientContacts", {
         "ClientContactID": str(uuid4()), "ClientID": str(uuid4()), "ContactType": "EMAIL",

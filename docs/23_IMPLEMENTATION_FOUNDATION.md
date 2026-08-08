@@ -181,6 +181,10 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   headers: enum values, active IDs, and configured foreign-key references are
   rejected before the adapter reports the workbook usable. Export verification
   remains available through `scripts/verify_sheets.py` for the broader report.
+- The same gate rejects configured active composite duplicates, including
+  occurrence keys, assignment pairs, source-response keys, Calendar queue
+  keys, contact normalization keys, primary-contact duplicates, and
+  authorization/idempotency keys.
 
 ## Credentialed Sheets composition
 

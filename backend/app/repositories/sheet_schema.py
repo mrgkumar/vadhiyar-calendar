@@ -107,6 +107,35 @@ class SheetSchema:
             if duplicates:
                 raise SheetSchemaError(f"duplicate active ID: {sheet_name}.{id_column}={duplicates[0]}")
 
+        def check_unique(sheet_name: str, columns: tuple[str, ...], label: str) -> None:
+            rows = [row for row in workbook.get(sheet_name, {}).get("rows", []) if not row.get("DeletedAt")]
+            keys = [tuple(row.get(column) for column in columns) for row in rows if all(row.get(column) not in (None, "") for column in columns)]
+            duplicates = [key for key, count in Counter(keys).items() if count > 1]
+            if duplicates:
+                raise SheetSchemaError(f"active uniqueness violation: {sheet_name}.{label}={duplicates[0]}")
+
+        for sheet_name, columns, label in [
+            ("Events", ("EventSeriesID", "OccurrenceKey"), "EventSeriesID+OccurrenceKey"),
+            ("EventAssignments", ("EventID", "ColleagueID"), "EventID+ColleagueID"),
+            ("IntakeRequests", ("SourceID", "SourceResponseID"), "SourceID+SourceResponseID"),
+            ("PanchangamDates", ("GregorianDate", "Timezone", "SourceVersion"), "GregorianDate+Timezone+SourceVersion"),
+            ("CalendarSyncQueue", ("EventID",), "EventID"),
+        ]:
+            check_unique(sheet_name, columns, label)
+
+        for sheet_name, column in [("Users", "GoogleSubject"), ("ProcessedRequests", "RequestID"),
+                                   ("SyncChanges", "ChangeSeq"), ("SystemState", "Key"), ("OutreachLog", "RequestID")]:
+            check_unique(sheet_name, (column,), column)
+        for sheet_name, owner, value, label in [("ClientContacts", "ClientID", "NormalizedValue", "ClientID+NormalizedValue"),
+                                                ("ColleagueContacts", "ColleagueID", "NormalizedValue", "ColleagueID+NormalizedValue")]:
+            check_unique(sheet_name, (owner, value), label)
+        for sheet_name, owner in [("ClientContacts", "ClientID"), ("ColleagueContacts", "ColleagueID")]:
+            rows = [row for row in workbook.get(sheet_name, {}).get("rows", []) if not row.get("DeletedAt") and row.get("IsPrimary") in (True, "TRUE", "true", 1, "1")]
+            primary_counts = Counter(row.get(owner) for row in rows if row.get(owner) not in (None, ""))
+            duplicates = [value for value, count in primary_counts.items() if count > 1]
+            if duplicates:
+                raise SheetSchemaError(f"active uniqueness violation: {sheet_name}.{owner} has multiple primary contacts for {duplicates[0]}")
+
         foreign_keys = {
             ("ClientContacts", "ClientID"): ("Clients", "ClientID"), ("ClientImportantDates", "ClientID"): ("Clients", "ClientID"),
             ("ClientImportantDates", "LinkedEventSeriesID"): ("EventSeries", "EventSeriesID"), ("EventSeries", "ClientID"): ("Clients", "ClientID"),
