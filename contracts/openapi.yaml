@@ -186,6 +186,29 @@ paths:
         content: {application/json: {schema: {$ref: "#/components/schemas/ImportantDateInput"}}}
       responses: {"201": {description: Important date created}}
 
+  /clients/{clientId}/important-dates/{importantDateId}:
+    patch:
+      operationId: updateClientImportantDate
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/ImportantDateId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ImportantDatePatch"}}}
+      responses: {"200": {description: Important date updated}}
+    delete:
+      operationId: archiveClientImportantDate
+      parameters:
+        - $ref: "#/components/parameters/ClientId"
+        - $ref: "#/components/parameters/ImportantDateId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/ExpectedVersion"
+      responses: {"204": {description: Important date archived}}
+
   /colleagues:
     get:
       operationId: listColleagues
@@ -680,6 +703,11 @@ components:
       name: contactId
       required: true
       schema: {type: string, format: uuid}
+    ImportantDateId:
+      in: path
+      name: importantDateId
+      required: true
+      schema: {type: string, format: uuid}
     ColleagueId:
       in: path
       name: colleagueId
@@ -838,6 +866,16 @@ components:
         contactValue: {type: string}
         isPrimary: {type: boolean}
         whatsAppEnabled: {type: boolean}
+
+    ImportantDatePatch:
+      type: object
+      properties:
+        label: {type: string}
+        dateMode: {$ref: "#/components/schemas/ImportantDateMode"}
+        gregorianMonth: {type: integer, minimum: 1, maximum: 12}
+        gregorianDay: {type: integer, minimum: 1, maximum: 31}
+        linkedEventSeriesId: {type: [string, "null"], format: uuid}
+        notes: {type: [string, "null"]}
 
     ImportantDateInput:
       type: object

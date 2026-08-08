@@ -36,3 +36,13 @@ def test_colleague_contact_lifecycle_is_contractually_scoped() -> None:
     assert path["patch"]["operationId"] == "updateColleagueContact"
     assert path["delete"]["operationId"] == "archiveColleagueContact"
     assert "required" not in contract["components"]["schemas"]["ContactPatch"]
+
+
+def test_important_date_lifecycle_is_contractually_scoped() -> None:
+    import yaml
+
+    contract = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text())
+    path = contract["paths"]["/clients/{clientId}/important-dates/{importantDateId}"]
+    assert path["patch"]["operationId"] == "updateClientImportantDate"
+    assert path["delete"]["operationId"] == "archiveClientImportantDate"
+    assert "required" not in contract["components"]["schemas"]["ImportantDatePatch"]

@@ -75,6 +75,44 @@ class ImportantDateService:
             result = self.repository.apply(request, now=now)
         return ImportantDateResult(important_date_id=important_date_id, version=result.version, replayed=result.replayed)
 
+    def update(self, user: ApplicationUser, client_id: UUID, important_date_id: UUID, patch: dict[str, Any], *,
+               expected_version: int, request_id: UUID, now: datetime | None = None) -> ImportantDateResult:
+        existing = self.repository.get_row("ClientImportantDates", important_date_id)
+        if existing is None or existing.get("DeletedAt") or str(existing.get("ClientID")) != str(client_id):
+            raise ClientNotFoundError(important_date_id)
+        merged = dict(existing)
+        merged.update(patch)
+        validated = ImportantDateCreate(
+            label=str(merged["Label"]), date_mode=ImportantDateMode(str(merged["DateMode"])),
+            gregorian_month=int(merged["GregorianMonth"]), gregorian_day=int(merged["GregorianDay"]),
+            linked_event_series_id=UUID(str(merged["LinkedEventSeriesID"])) if merged.get("LinkedEventSeriesID") else None,
+            notes=merged.get("Notes"),
+        )
+        normalized = {
+            "Label": validated.label, "DateMode": validated.date_mode.value,
+            "GregorianMonth": validated.gregorian_month, "GregorianDay": validated.gregorian_day,
+            "LinkedEventSeriesID": str(validated.linked_event_series_id) if validated.linked_event_series_id else None,
+            "Notes": validated.notes,
+        }
+        result = self.repository.apply(MutationRequest(
+            request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="client-important-date.update", entity_type="ClientImportantDates", entity_id=important_date_id,
+            operation="UPDATE", record=normalized, expected_version=expected_version,
+        ), now=now)
+        return ImportantDateResult(important_date_id=important_date_id, version=result.version, replayed=result.replayed)
+
+    def archive(self, user: ApplicationUser, client_id: UUID, important_date_id: UUID, *, expected_version: int,
+                request_id: UUID, now: datetime | None = None) -> ImportantDateResult:
+        existing = self.repository.get_row("ClientImportantDates", important_date_id)
+        if existing is None or existing.get("DeletedAt") or str(existing.get("ClientID")) != str(client_id):
+            raise ClientNotFoundError(important_date_id)
+        result = self.repository.apply(MutationRequest(
+            request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="client-important-date.archive", entity_type="ClientImportantDates", entity_id=important_date_id,
+            operation="DELETE", record={}, expected_version=expected_version,
+        ), now=now)
+        return ImportantDateResult(important_date_id=important_date_id, version=result.version, replayed=result.replayed)
+
     def _require_client(self, client_id: UUID) -> None:
         client = self.repository.get_row("Clients", client_id)
         if client is None or client.get("DeletedAt"):
@@ -94,4 +132,10 @@ class UnavailableImportantDateService:
         raise ImportantDateServiceUnavailable("authoritative client repository is not configured")
 
     def create(self, *args, **kwargs):
+        raise ImportantDateServiceUnavailable("authoritative client repository is not configured")
+
+    def update(self, *args, **kwargs):
+        raise ImportantDateServiceUnavailable("authoritative client repository is not configured")
+
+    def archive(self, *args, **kwargs):
         raise ImportantDateServiceUnavailable("authoritative client repository is not configured")

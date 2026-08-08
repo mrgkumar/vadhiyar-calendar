@@ -147,6 +147,19 @@ describe("HttpMutationTransport", () => {
     expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/clients/${clientId}/important-dates`, expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 
+  it("sends important-date updates and archives to the scoped nested endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ important_date_id: eventId, version: 2 }), { status: 200 }));
+    const clientId = "00000000-0000-4000-8000-000000000003";
+    const update: MutationRequest & { idempotencyKey: string } = { requestId: "important-date-update", entityType: "clientImportantDates", entityId: eventId, operation: "UPDATE", baseVersion: 1, payload: { clientId, label: "Updated fictional date" }, idempotencyKey: "important-date-update" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("clientImportantDates"), async () => 2, fetcher).send(update);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/clients/${clientId}/important-dates/${eventId}`, expect.objectContaining({ method: "PATCH" }));
+    fetcher.mockResolvedValue(new Response(null, { status: 204 }));
+    const archive = { ...update, requestId: "important-date-archive", idempotencyKey: "important-date-archive", operation: "DELETE" as const, baseVersion: 2, payload: { clientId } };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("clientImportantDates"), async () => 2, fetcher).send(archive);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/clients/${clientId}/important-dates/${eventId}`, expect.objectContaining({ method: "DELETE" }));
+  });
+
   it("sends client contact creation to the nested contacts endpoint", async () => {
     Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ contact_id: eventId, version: 1 }), { status: 201 }));

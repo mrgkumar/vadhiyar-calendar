@@ -8,7 +8,7 @@ from app.api.clients import (
     ClientCreateBody, ClientPatchBody, ContactInput, ContactPatchBody, archive_client, archive_client_contact,
     create_client, create_client_contact, create_client_important_date, get_client, list_client_contacts,
     list_client_important_dates, list_clients,
-    ImportantDateInput,
+    ImportantDateInput, ImportantDatePatchBody, archive_client_important_date, update_client_important_date,
     update_client, update_client_contact,
 )
 from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
@@ -131,3 +131,26 @@ def test_important_date_api_supports_gregorian_list_and_create() -> None:
     )
     assert result.version == 1
     assert list_client_important_dates(client_id=created.client_id, session=owner, service=service)[0]["Label"] == "Fictional anniversary"
+
+
+def test_important_date_update_and_archive_are_scoped_and_versioned() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    owner = session(Role.ADMIN)
+    created = ClientCreationService(repo).create(valid_input_for_api(), request_id=uuid4())
+    service = ImportantDateService(repo)
+    date = create_client_important_date(
+        client_id=created.client_id,
+        payload=ImportantDateInput.model_validate({"label": "Fictional anniversary", "dateMode": "GREGORIAN_ANNUAL", "gregorianMonth": 2, "gregorianDay": 28}),
+        idempotency_key=uuid4(), session=owner, _csrf_token="csrf", service=service,
+    )
+    updated = update_client_important_date(
+        client_id=created.client_id, important_date_id=date.important_date_id,
+        payload=ImportantDatePatchBody.model_validate({"label": "Updated fictional anniversary", "gregorianMonth": 3, "gregorianDay": 15}),
+        idempotency_key=uuid4(), expected_version=1, session=owner, _csrf_token="csrf", service=service,
+    )
+    assert updated.version == 2
+    assert repo.get_row("ClientImportantDates", date.important_date_id)["Label"] == "Updated fictional anniversary"
+    archive_client_important_date(client_id=created.client_id, important_date_id=date.important_date_id,
+                                  idempotency_key=uuid4(), expected_version=2, session=owner,
+                                  _csrf_token="csrf", service=service)
+    assert repo.get_row("ClientImportantDates", date.important_date_id)["DeletedAt"] is not None

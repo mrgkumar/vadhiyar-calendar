@@ -71,6 +71,20 @@ class ContactPatchBody(BaseModel):
                 for key, value in self.model_dump(exclude_unset=True).items()}
 
 
+class ImportantDatePatchBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    label: str | None = Field(default=None, min_length=1)
+    date_mode: str | None = Field(default=None, alias="dateMode")
+    gregorian_month: int | None = Field(default=None, alias="gregorianMonth", ge=1, le=12)
+    gregorian_day: int | None = Field(default=None, alias="gregorianDay", ge=1, le=31)
+    linked_event_series_id: UUID | None = Field(default=None, alias="linkedEventSeriesId")
+    notes: str | None = None
+
+    def to_patch(self) -> dict[str, object]:
+        names = {"label": "Label", "date_mode": "DateMode", "gregorian_month": "GregorianMonth", "gregorian_day": "GregorianDay", "linked_event_series_id": "LinkedEventSeriesID", "notes": "Notes"}
+        return {names[key]: (value.value if hasattr(value, "value") else str(value) if isinstance(value, UUID) else value) for key, value in self.model_dump(exclude_unset=True).items()}
+
+
 class ClientCreateBody(BaseModel):
     client: ClientFieldsInput
     contacts: list[ContactInput] = Field(min_length=1)
@@ -330,6 +344,49 @@ def create_client_important_date(
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.patch("/{client_id}/important-dates/{important_date_id}", operation_id="updateClientImportantDate", response_model=ImportantDateResult)
+def update_client_important_date(
+    client_id: Annotated[UUID, Path(alias="clientId")],
+    important_date_id: Annotated[UUID, Path(alias="importantDateId")],
+    payload: ImportantDatePatchBody,
+    idempotency_key: UUID = Header(alias="Idempotency-Key"),
+    expected_version: int = Header(alias="If-Match-Version", ge=1),
+    session: AuthenticatedSession = Depends(require_admin_session),
+    _csrf_token: str = Depends(require_csrf),
+    service: ImportantDateService | UnavailableImportantDateService = Depends(get_important_date_service),
+) -> ImportantDateResult:
+    try:
+        return service.update(session.user, client_id, important_date_id, payload.to_patch(), expected_version=expected_version, request_id=idempotency_key)
+    except ImportantDateServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
+    except ClientNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error:
+        raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@router.delete("/{client_id}/important-dates/{important_date_id}", operation_id="archiveClientImportantDate", status_code=status.HTTP_204_NO_CONTENT)
+def archive_client_important_date(
+    client_id: Annotated[UUID, Path(alias="clientId")],
+    important_date_id: Annotated[UUID, Path(alias="importantDateId")],
+    idempotency_key: UUID = Header(alias="Idempotency-Key"),
+    expected_version: int = Header(alias="If-Match-Version", ge=1),
+    session: AuthenticatedSession = Depends(require_admin_session),
+    _csrf_token: str = Depends(require_csrf),
+    service: ImportantDateService | UnavailableImportantDateService = Depends(get_important_date_service),
+) -> None:
+    try:
+        service.archive(session.user, client_id, important_date_id, expected_version=expected_version, request_id=idempotency_key)
+    except ImportantDateServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
+    except ClientNotFoundError as error:
+        raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except (RepositoryVersionConflict, IdempotencyConflict) as error:
+        raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
 
 
 @router.post("", operation_id="createClient", response_model=ClientCreatedResponse, status_code=status.HTTP_201_CREATED)

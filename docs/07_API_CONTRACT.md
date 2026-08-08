@@ -41,6 +41,15 @@ non-empty `displayName` or `familyName`, `recordState`, and at least one usable
 `PHONE` contact. Phone normalization and primary-contact uniqueness are
 server-side rules; they are not delegated to a flat OpenAPI field requirement.
 
+## Client contacts and important dates
+
+Client contacts use nested `/clients/{clientId}/contacts` endpoints. Important
+Gregorian annual dates use nested `/clients/{clientId}/important-dates`
+endpoints. Their update and archive operations require `Idempotency-Key`,
+`If-Match-Version`, CSRF, and admin authorization; archive creates a tombstone
+rather than removing the source row. The owning client ID is carried through
+the browser outbox so nested mutations cannot be redirected to another client.
+
 ## Delta
 
 `GET /sync?cursor=<n>&limit=<n>` returns role-filtered `UPSERT`, `DELETE`, `REVOKE`, or `RESET` changes. Cursor older than `MinimumValidCursor` returns `CURSOR_RESET_REQUIRED`.

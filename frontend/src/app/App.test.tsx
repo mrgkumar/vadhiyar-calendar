@@ -166,6 +166,18 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Important date saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
+  it("lets an admin edit and archive a cached important date", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    expect(await screen.findByLabelText("Edit important date label important-date-1")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Edit important date label important-date-1"), { target: { value: "Updated fictional anniversary" } });
+    fireEvent.click(screen.getByText("Save important date"));
+    expect(await screen.findByText("Important date change queued.")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Archive important date"));
+    expect(await screen.findByText("Important date archive queued.")).toBeInTheDocument();
+  });
+
   it("queues a validated admin client contact", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "Clients" }));

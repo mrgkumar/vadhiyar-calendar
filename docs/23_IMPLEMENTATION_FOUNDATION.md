@@ -962,3 +962,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   different colleague.
 - The cached ADMIN More surface now exposes contact edit and archive controls;
   assistants receive no colleague-management surface.
+
+## Client important-date lifecycle
+
+- Gregorian annual important dates now support version-checked update and
+  tombstone archive operations through the nested client API.
+- The client detail cache view exposes admin edit/archive controls while
+  retaining the source-driven Gregorian month/day model and linked-series
+  display.
+- Mutation routing carries the owning client ID so nested requests remain
+  correctly scoped through the offline outbox.
