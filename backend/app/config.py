@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     session_secret: str = Field(..., validation_alias="SESSION_SECRET", min_length=16)
     session_cookie_name: str = "vadhiyar_session"
     session_cookie_secure: bool = False
+    google_mutations_enabled: bool = Field(default=False, validation_alias="GOOGLE_MUTATIONS_ENABLED")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
 

@@ -38,11 +38,21 @@ def test_google_runtime_does_not_fall_back_to_in_memory_repository(monkeypatch) 
 def test_google_runtime_composes_explicit_adapter_without_memory_fallback(monkeypatch) -> None:
     expected = object()
     monkeypatch.setenv("VADHIYAR_RUNTIME_MODE", "google")
-    monkeypatch.setattr("app.runtime.Settings", lambda: object())
+    monkeypatch.setenv("GOOGLE_MUTATIONS_ENABLED", "true")
+    monkeypatch.setattr("app.runtime.Settings", lambda: type("ApprovedSettings", (), {"google_mutations_enabled": True})())
     monkeypatch.setattr("app.runtime.compose_google_repository", lambda settings: expected)
     get_runtime_repository.cache_clear()
     assert get_runtime_repository() is expected
     assert not isinstance(get_runtime_repository(), TransactionalInMemorySheetsRepository)
+    get_runtime_repository.cache_clear()
+
+
+def test_google_runtime_requires_explicit_mutation_approval(monkeypatch) -> None:
+    monkeypatch.setenv("VADHIYAR_RUNTIME_MODE", "google")
+    monkeypatch.delenv("GOOGLE_MUTATIONS_ENABLED", raising=False)
+    monkeypatch.setattr("app.runtime.compose_google_repository", lambda _settings: (_ for _ in ()).throw(AssertionError("must remain gated")))
+    get_runtime_repository.cache_clear()
+    assert get_runtime_repository() is None
     get_runtime_repository.cache_clear()
 
 

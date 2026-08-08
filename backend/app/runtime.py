@@ -29,7 +29,11 @@ def get_runtime_repository() -> TransactionalInMemorySheetsRepository | GoogleSh
     if mode != "google":
         return None
     try:
-        return compose_google_repository(Settings())
+        settings = Settings()
+        if not settings.google_mutations_enabled:
+            logger.warning("google_repository_mutations_not_approved")
+            return None
+        return compose_google_repository(settings)
     except Exception as error:  # configuration, optional dependency, or ADC failure
         logger.warning("google_repository_unavailable", extra={"error_type": type(error).__name__})
         return None
