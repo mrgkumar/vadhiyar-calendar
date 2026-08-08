@@ -253,6 +253,7 @@ describe("cache-first role views", () => {
     expect(screen.getByText("Client confirmation: CONFIRMED")).toBeInTheDocument();
     expect(screen.getByText("Assistant coverage: CONFIRMED")).toBeInTheDocument();
     expect(screen.getByText("Readiness: READY")).toBeInTheDocument();
+    expect(screen.getByText(/Last operational calculation:/)).toBeInTheDocument();
     expect(screen.getByText("Edit ceremony")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Event type ID"), { target: { value: "fictional-event-type" } });
     fireEvent.change(screen.getByLabelText("Ceremony title"), { target: { value: "Updated Fictional Ceremony" } });

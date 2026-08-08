@@ -37,6 +37,7 @@ contract closure changes are added.
 - frontend route shell;
 - Dexie schema and account/dataset-partitioned database identity;
 - fictional IndexedDB fixture rendering proof.
+- cached ceremony detail exposes the authoritative last operational-calculation freshness timestamp;
 
 ## Phase 0B not yet verified
 
