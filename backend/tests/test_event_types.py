@@ -1,5 +1,7 @@
 from uuid import uuid4
 
+import pytest
+
 from app.api.event_types import EventTypeInput, EventTypePatch, create_event_type, list_event_types, update_event_type
 from datetime import UTC, datetime, timedelta
 
@@ -9,8 +11,8 @@ from app.repositories.transactional import TransactionalInMemorySheetsRepository
 from app.services.event_types import EventTypeCreate, EventTypeService
 
 
-def user() -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="fixture", email="fixture@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+def user(role: Role = Role.ADMIN) -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="fixture", email="fixture@example.test", display_name="Fictional User", role=role)
 
 
 def admin_session(owner: ApplicationUser) -> AuthenticatedSession:
@@ -38,3 +40,16 @@ def test_event_type_api_routes_use_admin_service() -> None:
     updated = update_event_type(created.event_type_id, EventTypePatch.model_validate({"name": "Updated Fictional Homam"}),
                                  uuid4(), 1, admin_session(owner), "csrf", service)
     assert updated.version == 2
+
+
+def test_event_type_mutations_are_admin_only_at_service_boundary() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    service = EventTypeService(repo)
+    assistant = user(Role.ASSISTANT)
+    with pytest.raises(PermissionError, match="administrators"):
+        service.create(assistant, EventTypeCreate(name="Blocked", record_state="ACTIVE"), request_id=uuid4())
+
+    admin = user()
+    created = service.create(admin, EventTypeCreate(name="Managed", record_state="ACTIVE"), request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        service.update(assistant, created.event_type_id, {"Name": "Blocked"}, expected_version=1, request_id=uuid4())

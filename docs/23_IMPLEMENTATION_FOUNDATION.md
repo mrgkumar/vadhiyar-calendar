@@ -803,6 +803,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 ## Admin event-type catalog slice
 
+- event-type mutation services independently enforce administrator
+  authorization in addition to the API route guard;
 - Admin bootstrap/delta projections include active `EventTypes`; assistants do
   not receive the admin catalog projection.
 - More lists cached event types and lets an admin queue a catalog creation with
