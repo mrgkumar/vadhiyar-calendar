@@ -6,11 +6,11 @@ const id = "00000000-0000-4000-8000-000000000001";
 describe("HttpSyncTransport", () => {
   it("validates and maps backend bootstrap and delta payloads", async () => {
     const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ environment: "local", dataset_generation: "fixture-1", cursor: 2, records: { Events: [{ EventID: id, Title: "Fictional ceremony", StartDateTimeUTC: "2026-08-08T10:00:00+00:00", ClientID: "fictional-client", Location: "Fictional locality", LifecycleStatus: "CONFIRMED", ReadinessStatus: "READY", Version: 1 }] } })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ environment: "local", dataset_generation: "fixture-1", cursor: 2, records: { Events: [{ EventID: id, EventTypeID: "fictional-event-type", Title: "Fictional ceremony", StartDateTimeUTC: "2026-08-08T10:00:00+00:00", EndDateTimeUTC: "2026-08-08T11:00:00+00:00", Timezone: "Asia/Kolkata", ClientID: "fictional-client", Location: "Fictional locality", LocationPending: "FALSE", MapsURL: "https://maps.example.test/fictional", Requirements: "Fictional requirements.", AssistantVisibleNotes: "Fictional visible note.", InternalNotes: "Fictional internal note.", CalendarProjectionRequired: "TRUE", LifecycleStatus: "CONFIRMED", ReadinessStatus: "READY", Version: 1 }] } })))
       .mockResolvedValueOnce(new Response(JSON.stringify({ cursor: 2, next_cursor: 3, dataset_generation: "fixture-1", has_more: false, changes: [{ entity_type: "Events", entity_id: id, operation: "UPSERT", payload: { EventID: id, Title: "Fictional ceremony", StartDateTimeUTC: "2026-08-08T10:00:00+00:00", ClientID: "fictional-client", Location: "Fictional locality", LifecycleStatus: "CONFIRMED", ReadinessStatus: "READY", Version: 2 }, record_version: 2, detail_version: 2 }] })));
     const transport = new HttpSyncTransport("https://api.example.test", fetcher);
     const bootstrap = await transport.fetchBootstrap();
-    expect(bootstrap.records.events?.[0]).toMatchObject({ id, title: "Fictional ceremony", readinessStatus: "READY" });
+    expect(bootstrap.records.events?.[0]).toMatchObject({ id, title: "Fictional ceremony", eventTypeId: "fictional-event-type", endDateTimeUtc: "2026-08-08T11:00:00+00:00", timezone: "Asia/Kolkata", locationPending: false, mapsUrl: "https://maps.example.test/fictional", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", internalNotes: "Fictional internal note.", calendarProjectionRequired: true, readinessStatus: "READY" });
     const delta = await transport.fetchDelta(2, 200);
     expect(delta.cursor).toBe(3);
     expect(delta.changes[0].entityType).toBe("events");

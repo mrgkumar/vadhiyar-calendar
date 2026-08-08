@@ -972,3 +972,16 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   display.
 - Mutation routing carries the owning client ID so nested requests remain
   correctly scoped through the offline outbox.
+
+## Event detail editable-field seam
+
+- The cached event projection now retains the authoritative editable event
+  fields needed by the detail editor: timing, timezone, location state, map,
+  requirements, role-visible/internal notes, lifecycle, client confirmation,
+  coverage requirement, and Calendar projection intent.
+- ADMIN event edits are queued through the existing versioned offline outbox;
+  the UI does not write directly to Sheets or Calendar and derived coverage
+  and readiness remain server-owned.
+- Local fixtures use fictional deterministic timestamps and notes so this seam
+  is testable without a network request. Event projection mapping is covered
+  by the sync transport tests.

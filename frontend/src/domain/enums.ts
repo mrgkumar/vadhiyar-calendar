@@ -52,6 +52,9 @@ export type Paksha = (typeof PAKSHA_VALUES)[number];
 export interface EventSummary {
   id: string; time: string; title: string; client: string; location: string;
   clientId?: string; mapsUrl?: string;
+  eventTypeId?: string; startDateTimeUtc?: string; endDateTimeUtc?: string; timezone?: string;
+  locationPending?: boolean; requirements?: string; assistantVisibleNotes?: string;
+  internalNotes?: string; calendarProjectionRequired?: boolean;
   coverageRequired?: boolean;
   lifecycleStatus: LifecycleStatus; clientConfirmationStatus?: (typeof CLIENT_CONFIRMATION_STATUSES)[number]; coverageStatus?: (typeof COVERAGE_STATUSES)[number]; readinessStatus: ReadinessStatus; reason?: string; version: number;
 }
