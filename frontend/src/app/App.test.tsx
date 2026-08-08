@@ -15,6 +15,9 @@ describe("lead command center", () => {
     expect(screen.getByText("Calendar projection · FAILED")).toBeInTheDocument();
     expect(screen.getByText("Intake review · Fictional Intake Family")).toBeInTheDocument();
     expect(screen.getByText("Fictional Amavasya observance · Series Health WARNING")).toBeInTheDocument();
+    expect(screen.getByText("Suggested next actions")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review Upanayanam" })).toHaveAttribute("href", "/events/fixture-2");
+    expect(screen.getByText("Suggestions are navigation-only; authoritative changes require explicit acceptance.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "More" }));
     expect(await screen.findByText(/Last generated/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Home" }));

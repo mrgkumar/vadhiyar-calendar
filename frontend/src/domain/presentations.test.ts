@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enrichEventClientLabels, isAttentionTask } from "./presentations";
+import { buildSuggestedActions, enrichEventClientLabels, isAttentionTask } from "./presentations";
 
 describe("event presentation joins", () => {
   it("uses the authorized cached client label instead of the event foreign key", () => {
@@ -20,5 +20,13 @@ describe("event presentation joins", () => {
     expect(isAttentionTask({ status: "WAITING" })).toBe(true);
     expect(isAttentionTask({ status: "DONE" })).toBe(false);
     expect(isAttentionTask({ status: "CANCELLED" })).toBe(false);
+  });
+
+  it("creates read-only next-action links without mutation payloads", () => {
+    const actions = buildSuggestedActions({
+      events: [{ id: "event-1", time: "06:30", title: "Fictional ceremony", client: "Fictional family", location: "Fictional venue", lifecycleStatus: "CONFIRMED", readinessStatus: "AT_RISK", reason: "Fictional confirmation is pending.", version: 1 }],
+      tasks: [], conflicts: [], series: [], intakeRequests: [], calendarQueue: [], outboxNeedsReview: 0,
+    });
+    expect(actions).toEqual([{ id: "event-readiness-event-1", label: "Review Fictional ceremony", reason: "Fictional confirmation is pending.", href: "/events/event-1" }]);
   });
 });
