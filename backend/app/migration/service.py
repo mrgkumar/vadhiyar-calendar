@@ -7,6 +7,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
+from app.authorization.policy import is_admin
 from app.domain.entities import ClientCreateInput, normalize_phone
 from app.models.enums import ClientConfirmationStatus, EventLifecycleStatus, IntakeRequestType, IntakeStatus, RecordState, RecurrenceMode
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
@@ -96,6 +97,8 @@ class LegacyMigrationService:
         return result
 
     def apply(self, user: ApplicationUser, source: dict[str, Any], *, request_id: UUID, now: datetime | None = None) -> MigrationApplyResult:
+        if not is_admin(user):
+            raise PermissionError("only administrators may apply legacy migration")
         preview = self.preview(source)
         clients_written = colleagues_written = intake_written = events_written = series_written = 0
         client_service = ClientCreationService(self.repository)

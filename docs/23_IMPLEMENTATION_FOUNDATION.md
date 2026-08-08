@@ -1024,6 +1024,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 ## Legacy migration event and series coverage
 
+- LegacyMigrationService requires an administrator for authoritative apply;
+  preview remains credential-free and non-mutating.
 - Migration preview validates and counts event and EventSeries records rather
   than only clients and colleagues.
 - Apply now writes valid one-off events and recurring series through the same

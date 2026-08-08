@@ -1,5 +1,7 @@
 from uuid import uuid4
 
+import pytest
+
 from app.auth.models import ApplicationUser
 from app.domain.entities import ClientCreateInput
 from app.migration.service import LegacyMigrationService
@@ -10,6 +12,13 @@ from app.services.clients import ClientCreationService
 
 def admin() -> ApplicationUser:
     return ApplicationUser(user_id=uuid4(), google_subject="migration", email="migration@example.test", display_name="Fictional Migration Operator", role=Role.ADMIN)
+
+
+def test_migration_apply_is_admin_only_at_service_boundary() -> None:
+    service = LegacyMigrationService(TransactionalInMemorySheetsRepository())
+    assistant = admin().model_copy(update={"role": Role.ASSISTANT})
+    with pytest.raises(PermissionError, match="administrators"):
+        service.apply(assistant, {"clients": [{"displayName": "Fictional Family"}]}, request_id=uuid4())
 
 
 def test_migration_preview_is_non_mutating_and_apply_quarantines_incomplete_rows() -> None:
