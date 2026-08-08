@@ -928,7 +928,7 @@ components:
 
     EventInput:
       type: object
-      required: [clientId, title, startDateTimeUtc, timezone, lifecycleStatus, coverageRequired]
+      required: [clientId, title, startDateTimeUtc, timezone, lifecycleStatus, coverageRequired, calendarProjectionRequired]
       properties:
         clientId: {type: string, format: uuid}
         eventTypeId: {type: [string, "null"], format: uuid}

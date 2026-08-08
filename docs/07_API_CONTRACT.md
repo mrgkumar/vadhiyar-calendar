@@ -55,7 +55,9 @@ Create/update accepts the authoritative `coverageRequired` input and returns
 the Event plus recalculated assistant coverage/readiness, visible affected
 operational warnings, and projection/sync metadata. Material change behavior
 is defined in the domain document. The derived coverage status itself is not
-client-writable.
+client-writable. Confirmation requests are rejected unless duration/end time,
+location (or `locationPending`), Calendar projection choice, and coverage
+requirement are present.
 
 ## Assignment writes
 

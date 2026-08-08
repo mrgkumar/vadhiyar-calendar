@@ -1,6 +1,8 @@
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import pytest
+
 from app.api.events import EventInput, EventPatch, create_event, get_event, list_events, update_event, archive_event
 from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
 from app.models.enums import EventLifecycleStatus, Role
@@ -21,16 +23,16 @@ def session(user: ApplicationUser) -> AuthenticatedSession:
                              role=user.role, csrf_token="csrf", issued_at=now, expires_at=now + timedelta(hours=1)), user=user)
 
 
-def test_event_create_derives_explainable_readiness_and_persists_provenance() -> None:
+def test_tentative_event_persists_explainable_state_and_provenance() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     event_type_id = EventTypeService(repo).create(owner, EventTypeCreate(name="Fictional Homam", record_state="ACTIVE"), request_id=uuid4()).event_type_id
     service = EventService(repo)
     result = service.create(owner, EventCreate(client_id=client_id, event_type_id=event_type_id, title="Fictional ceremony",
                               start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
-                              timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.CONFIRMED), request_id=uuid4())
-    assert result.readiness_status.value == "INCOMPLETE"
-    assert any(reason["code"] == "LOCATION_PENDING" for reason in result.readiness_reasons)
+                              timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    assert result.readiness_status.value == "NOT_EVALUATED"
+    assert any(reason["code"] == "LIFECYCLE_NOT_CONFIRMED" for reason in result.readiness_reasons)
     row = repo.get_row("Events", result.event_id)
     assert row["OccurrenceSource"] == "MANUAL" and row["ReadinessReasonJSON"]
     assert row["CoverageRequired"] is False
@@ -41,7 +43,7 @@ def test_event_api_create_list_and_detail_routes_use_service() -> None:
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = EventService(repo)
     payload = EventInput.model_validate({"clientId": str(client_id), "title": "Fictional ceremony", "startDateTimeUtc": "2026-08-08T10:00:00Z",
-                                         "endDateTimeUtc": "2026-08-08T11:00:00Z", "timezone": "Asia/Kolkata", "lifecycleStatus": "TENTATIVE", "coverageRequired": False})
+                                         "endDateTimeUtc": "2026-08-08T11:00:00Z", "timezone": "Asia/Kolkata", "lifecycleStatus": "TENTATIVE", "coverageRequired": False, "calendarProjectionRequired": False})
     result = create_event(payload, uuid4(), session(owner), "csrf", service)
     assert result.version == 1
     assert list_events(session(owner), service)[0]["EventID"] == str(result.event_id)
@@ -66,3 +68,21 @@ def test_material_event_patch_requests_client_follow_up_and_calendar_projection(
 
 def test_event_patch_api_does_not_accept_derived_fields() -> None:
     assert "readinessStatus" not in EventPatch.model_fields
+
+
+def test_confirmed_event_requires_duration_and_location_decision() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    with pytest.raises(ValueError, match="valid end time"):
+        EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+            start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), timezone="Asia/Kolkata",
+            lifecycle_status=EventLifecycleStatus.CONFIRMED), request_id=uuid4())
+    with pytest.raises(ValueError, match="location"):
+        EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+            start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
+            timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.CONFIRMED), request_id=uuid4())
+    tentative = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+        start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), timezone="Asia/Kolkata",
+        lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    with pytest.raises(ValueError, match="valid end time"):
+        EventService(repo).update(owner, tentative.event_id, {"LifecycleStatus": "CONFIRMED"}, expected_version=1, request_id=uuid4())

@@ -41,9 +41,11 @@ class EventCreate(BaseModel):
     def validate_interval(self) -> "EventCreate":
         if self.end_datetime_utc is not None and self.end_datetime_utc <= self.start_datetime_utc:
             raise ValueError("event end must be after event start")
-        if not self.location and not self.location_pending and self.lifecycle_status is EventLifecycleStatus.CONFIRMED:
-            # The event may be created incomplete, but the state engine must explain it.
-            return self
+        if self.lifecycle_status is EventLifecycleStatus.CONFIRMED:
+            if self.end_datetime_utc is None:
+                raise ValueError("confirmed event requires a valid end time")
+            if not self.location and not self.location_pending:
+                raise ValueError("confirmed event requires a location or explicit locationPending=true")
         return self
 
 
@@ -166,6 +168,11 @@ class EventService:
             return self._result_from_record(prior.record, prior.version, replayed=True)
         merged = dict(existing)
         merged.update(patch)
+        if merged.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value:
+            if not merged.get("EndDateTimeUTC"):
+                raise ValueError("confirmed event requires a valid end time")
+            if not merged.get("Location") and not _as_bool(merged.get("LocationPending")):
+                raise ValueError("confirmed event requires a location or explicit locationPending=true")
         state = self._state_from_row(merged)
         changed = {self._state_field(key) for key in patch}
         material = apply_material_change(state, changed)

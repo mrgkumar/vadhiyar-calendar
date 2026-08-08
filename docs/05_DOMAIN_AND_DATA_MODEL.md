@@ -189,6 +189,10 @@ field (and `EventSeries.DefaultCoverageRequired` for generated occurrences).
 `NOT_REQUIRED` is therefore an explicit input/series default, never an inference
 from an empty assignment list.
 
+A ceremony cannot enter `CONFIRMED` without a valid end time and either a
+location or explicit `LocationPending = TRUE`; Calendar projection choice and
+coverage requirement are explicit inputs at that boundary.
+
 ### 9.4 Readiness
 
 Server-derived:

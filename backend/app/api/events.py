@@ -38,7 +38,7 @@ class EventInput(BaseModel):
     assistant_visible_notes: str | None = Field(default=None, alias="assistantVisibleNotes")
     internal_notes: str | None = Field(default=None, alias="internalNotes")
     coverage_required: bool = Field(alias="coverageRequired")
-    calendar_projection_required: bool = Field(default=False, alias="calendarProjectionRequired")
+    calendar_projection_required: bool = Field(alias="calendarProjectionRequired")
 
     def to_domain(self) -> EventCreate:
         data = self.model_dump()
