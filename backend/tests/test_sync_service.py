@@ -62,6 +62,22 @@ def test_admin_bootstrap_includes_authorized_rows() -> None:
     assert payload.cursor == 0
 
 
+def test_curated_panchangam_rows_are_admin_only_in_bootstrap() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    panchangam_id = uuid4()
+    repo.append_rows("PanchangamDates", [{
+        "PanchangamDateID": str(panchangam_id), "GregorianDate": "2026-08-15", "Timezone": "Asia/Kolkata",
+        "Masa": "SHRAVANA", "Paksha": "KRISHNA", "Tithi": "ASHTAMI", "Nakshatra": "ROHINI",
+        "IsAmavasya": False, "SourceLabel": "Fictional curated source", "SourceVersion": "2026-v1",
+        "Verified": True, "ImportedAt": "2026-08-08T00:00:00+00:00", "RecordState": "ACTIVE", "Version": 1,
+        "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }])
+    admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
+    assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, uuid4()))
+    assert admin.records["PanchangamDates"][0]["PanchangamDateID"] == str(panchangam_id)
+    assert assistant.records["PanchangamDates"] == []
+
+
 def test_dataset_generation_comes_from_system_state() -> None:
     repo = TransactionalInMemorySheetsRepository()
     repo.append_rows("SystemState", [{"Key": "DATASET_GENERATION", "Value": "generation-42", "UpdatedAt": "fixture"}])

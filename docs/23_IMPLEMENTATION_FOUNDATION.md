@@ -722,6 +722,18 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   for clients attached to their assigned events.
 - The cache preserves the curated Gregorian month/day model and linked series
   reference without adding lunar calculation or recurrence behavior.
+
+## Curated Panchangam cache projection slice
+
+- ADMIN bootstrap projections now include verified `PanchangamDates` rows in a
+  versioned Dexie store; ASSISTANT bootstrap projections remain empty for this
+  source data.
+- The frontend transport maps Gregorian date, timezone, masa, paksha, tithi,
+  nakshatra, Amavasya flag, source version, verification, and record state
+  without calculating or inventing dates.
+- The projection is source data only. Recurrence generation remains a backend
+  domain operation and the browser cannot promote a Panchangam row into an
+  occurrence by itself.
 - Admin client detail can validate and queue a new Gregorian important date
   through the nested `/clients/{id}/important-dates` endpoint; assistants have
   read-only visibility and no mutation control.

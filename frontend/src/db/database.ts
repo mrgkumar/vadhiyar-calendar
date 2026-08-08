@@ -4,6 +4,7 @@ import type { AssignmentStatus, CalendarQueueOperation, CalendarSyncStatus, Even
 export interface ClientRecord { id: string; displayName: string; familyName?: string; preferredLanguage?: string; preferredContactMethod?: string; addressLine?: string; locality?: string; city?: string; postalCode?: string; mapsUrl?: string; generalNotes?: string; recordState?: string; version: number; }
 export interface ClientContactRecord { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
 export interface ClientImportantDateRecord { id: string; clientId: string; label: string; dateMode: ImportantDateMode; gregorianMonth: number; gregorianDay: number; linkedEventSeriesId?: string; notes?: string; recordState?: string; version: number; }
+export interface PanchangamDateRecord { id: string; gregorianDate: string; timezone: string; masa?: string; paksha?: string; tithi?: string; nakshatra?: string; isAmavasya: boolean; sourceLabel?: string; sourceVersion: string; verified: boolean; recordState?: string; version: number; }
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
 export interface AssignmentRecord { id: string; eventId: string; colleagueId: string; assignedRole: string; assignmentStatus: AssignmentStatus; assistantNote?: string; version: number; }
 export interface TaskRecord { id: string; title: string; status: TaskStatus; relatedEntityType: "EVENT" | "CLIENT" | "ASSIGNMENT" | "INTAKE" | "NONE"; relatedEntityId?: string; assignedUserId?: string; isBlocking: boolean; waitingOn?: string; note?: string; version: number; }
@@ -22,6 +23,7 @@ export interface OutboxLease { id: "flush"; owner: string; expiresAt: string; }
 
 export class VadhiyarDatabase extends Dexie {
   clients!: Table<ClientRecord, string>; clientDetails!: Table<ClientContactRecord, string>; clientImportantDates!: Table<ClientImportantDateRecord, string>;
+  panchangamDates!: Table<PanchangamDateRecord, string>;
   colleagues!: Table<ColleagueRecord, string>; colleagueDetails!: Table<ColleagueContactRecord, string>;
   events!: Table<EventSummary, string>; eventDetails!: Table<EventDetailRecord, string>;
   eventSeries!: Table<EventSeriesRecord, string>;
@@ -46,6 +48,7 @@ export class VadhiyarDatabase extends Dexie {
     this.version(3).stores({ clientImportantDates: "id, clientId" });
     this.version(4).stores({ users: "id" });
     this.version(5).stores({ outboxLeases: "id" });
+    this.version(6).stores({ panchangamDates: "id, gregorianDate, sourceVersion" });
   }
 }
 

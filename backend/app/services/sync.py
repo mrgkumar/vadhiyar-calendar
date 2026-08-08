@@ -73,6 +73,7 @@ class AuthorizedSyncService:
             "Events": [self._project_event(user, row, assignments) for row in allowed_events],
             "Clients": [],
             "ClientImportantDates": [],
+            "PanchangamDates": [],
             "EventAssignments": [],
             "Tasks": [],
             "IntakeRequests": [],
@@ -95,6 +96,7 @@ class AuthorizedSyncService:
                                             if self._id(row, "ClientID") in allowed_client_ids and not row.get("DeletedAt")]
         records["Tasks"] = self._project_tasks(user, allowed_event_ids)
         if user.role is Role.ADMIN:
+            records["PanchangamDates"] = [dict(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
             records["IntakeRequests"] = [project_intake(user, row) for row in self.repository.list_rows("IntakeRequests") if not row.get("DeletedAt")]
         records["DetectedConflicts"] = self._project_conflicts(user, allowed_event_ids)
         if user.role is Role.ADMIN:
@@ -135,7 +137,7 @@ class AuthorizedSyncService:
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.UPSERT, payload=authorized,
                                             record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
-            elif user.role is Role.ASSISTANT and change["EntityType"] not in {"CalendarSyncQueue", "EventSeries"}:
+            elif user.role is Role.ASSISTANT and change["EntityType"] not in {"CalendarSyncQueue", "EventSeries", "PanchangamDates"}:
                 # Access withdrawal is explicit; a previously cached record must not linger.
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.REVOKE, payload=None,

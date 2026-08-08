@@ -44,6 +44,15 @@ describe("HttpSyncTransport", () => {
     expect(payload.records.clientImportantDates?.[0]).toMatchObject({ id, clientId: "00000000-0000-4000-8000-000000000002", label: "Fictional anniversary", dateMode: "GREGORIAN_ANNUAL", gregorianMonth: 8, gregorianDay: 15, version: 2 });
   });
 
+  it("maps curated Panchangam source rows without calculating dates", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-panchangam", cursor: 12,
+      records: { PanchangamDates: [{ PanchangamDateID: id, GregorianDate: "2026-08-15", Timezone: "Asia/Kolkata", Masa: "SHRAVANA", Paksha: "KRISHNA", Tithi: "ASHTAMI", Nakshatra: "ROHINI", IsAmavasya: "FALSE", SourceLabel: "Fictional curated source", SourceVersion: "2026-v1", Verified: "TRUE", RecordState: "ACTIVE", Version: 2 }] },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.panchangamDates?.[0]).toMatchObject({ id, gregorianDate: "2026-08-15", timezone: "Asia/Kolkata", masa: "SHRAVANA", paksha: "KRISHNA", tithi: "ASHTAMI", nakshatra: "ROHINI", isAmavasya: false, sourceVersion: "2026-v1", verified: true, version: 2 });
+  });
+
   it("maps assignment projections without turning derived coverage into writable assignment state", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-8", cursor: 8,

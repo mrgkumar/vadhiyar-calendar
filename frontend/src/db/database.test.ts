@@ -8,7 +8,7 @@ describe("database identity", () => {
   });
   it("declares the foundation stores", () => {
     const db = new VadhiyarDatabase({ environment: "test", googleSubject: "sub", datasetGeneration: "one" });
-    expect(db.tables.map((table) => table.name)).toEqual(expect.arrayContaining(["clients", "events", "eventSeries", "pendingMutations", "syncState"]));
+    expect(db.tables.map((table) => table.name)).toEqual(expect.arrayContaining(["clients", "events", "eventSeries", "panchangamDates", "pendingMutations", "syncState"]));
     void db.delete();
   });
 });
