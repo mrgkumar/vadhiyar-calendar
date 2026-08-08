@@ -1,7 +1,8 @@
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +25,19 @@ class Settings(BaseSettings):
     google_mutations_enabled: bool = Field(default=False, validation_alias="GOOGLE_MUTATIONS_ENABLED")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
+
+    @field_validator("app_origin", "api_origin", mode="before")
+    @classmethod
+    def normalize_origin(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("origins must be strings")
+        origin = value.strip().rstrip("/")
+        parsed = urlsplit(origin)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc or parsed.path or parsed.query or parsed.fragment:
+            raise ValueError("origins must be absolute HTTP(S) origins without a path")
+        if parsed.username or parsed.password:
+            raise ValueError("origins must not contain credentials")
+        return origin
 
     @model_validator(mode="after")
     def production_security_requirements(self) -> "Settings":

@@ -927,6 +927,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The API now uses exact-origin credentialed CORS for the separately hosted
   GitHub Pages frontend, with only the headers required by sync, idempotent
   mutations, CSRF, and request tracing; wildcard origins are not allowed.
+- Typed settings canonicalize origins without trailing slashes and reject
+  paths, credentials, and non-HTTP(S) values so CORS and Origin validation use
+  the browser's exact origin representation.
 - API responses also send `Cache-Control: no-store`; IndexedDB remains the
   deliberate cache boundary for authorized operational data.
 - The Calendar service identity uses the narrower `calendar.events` scope for

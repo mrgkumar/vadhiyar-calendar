@@ -16,6 +16,18 @@ def test_configuration_is_explicit_and_typed() -> None:
     assert settings.session_cookie_secure is False
 
 
+def test_origins_are_canonicalized_for_browser_origin_comparisons() -> None:
+    settings = Settings(app_origin="http://localhost:5173/", api_origin="http://localhost:8000/")
+    assert settings.app_origin == "http://localhost:5173"
+    assert settings.api_origin == "http://localhost:8000"
+
+
+@pytest.mark.parametrize("origin", ["localhost:5173", "http://localhost:5173/path", "https://user:pass@example.test"])
+def test_origins_reject_non_origin_values(origin: str) -> None:
+    with pytest.raises(ValueError, match="origins"):
+        Settings(app_origin=origin)
+
+
 def test_credential_free_local_configuration_does_not_require_google_identifiers() -> None:
     settings = Settings()
     assert settings.auth_mode == "unavailable"
