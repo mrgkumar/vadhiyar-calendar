@@ -882,3 +882,15 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   external-setup work.
 - `scripts/verify_migration.py` now combines the workbook schema/data verifier
   with migration-report count checks for a reproducible local verify step.
+
+## Explicit Google runtime composition
+
+- `VADHIYAR_RUNTIME_MODE=google` now composes the backend-only
+  `GoogleSheetsTransactionalRepository` with Application Default Credentials.
+- Local/test mode remains the only mode that selects the credential-free
+  in-memory repository.
+- Missing settings, optional Google dependencies, or ADC failures return an
+  unavailable runtime and fail readiness/API dependencies closed; they never
+  silently fall back to memory.
+- This is a composition and failure-boundary proof only. Live Sheets access
+  remains `NOT YET VERIFIED` until dedicated external infrastructure exists.

@@ -2,6 +2,7 @@ from app.api.clients import get_client_creation_service, get_client_read_service
 from app.api.events import get_event_service
 from app.config import Settings
 from app.repositories.google_transactional import GoogleSheetsTransactionalRepository
+from app.repositories.transactional import TransactionalInMemorySheetsRepository
 from app.runtime import compose_google_repository, get_runtime_repository
 from app.services.clients import ClientCreationService, ClientReadService
 from app.services.events import EventService
@@ -28,6 +29,25 @@ def test_runtime_is_unavailable_without_explicit_local_mode(monkeypatch) -> None
 
 def test_google_runtime_does_not_fall_back_to_in_memory_repository(monkeypatch) -> None:
     monkeypatch.setenv("VADHIYAR_RUNTIME_MODE", "google")
+    get_runtime_repository.cache_clear()
+    assert get_runtime_repository() is None
+    get_runtime_repository.cache_clear()
+
+
+def test_google_runtime_composes_explicit_adapter_without_memory_fallback(monkeypatch) -> None:
+    expected = object()
+    monkeypatch.setenv("VADHIYAR_RUNTIME_MODE", "google")
+    monkeypatch.setattr("app.runtime.Settings", lambda: object())
+    monkeypatch.setattr("app.runtime.compose_google_repository", lambda settings: expected)
+    get_runtime_repository.cache_clear()
+    assert get_runtime_repository() is expected
+    assert not isinstance(get_runtime_repository(), TransactionalInMemorySheetsRepository)
+    get_runtime_repository.cache_clear()
+
+
+def test_google_runtime_fails_closed_when_configuration_or_adc_is_unavailable(monkeypatch) -> None:
+    monkeypatch.setenv("VADHIYAR_RUNTIME_MODE", "google")
+    monkeypatch.setattr("app.runtime.compose_google_repository", lambda settings: (_ for _ in ()).throw(RuntimeError("fictional ADC unavailable")))
     get_runtime_repository.cache_clear()
     assert get_runtime_repository() is None
     get_runtime_repository.cache_clear()
