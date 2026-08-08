@@ -343,6 +343,17 @@ describe("cache-first role views", () => {
     expect(screen.queryByLabelText("Assigned role assignment-1")).not.toBeInTheDocument();
   });
 
+  it("updates cached assignment status and note immediately after an assistant mutation", async () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
+    fireEvent.click(screen.getByText("Today"));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    fireEvent.change(await screen.findByLabelText("Assignment status assignment-1"), { target: { value: "COMPLETED" } });
+    fireEvent.change(screen.getByLabelText("Assistant note assignment-1"), { target: { value: "Fictional completion note" } });
+    fireEvent.click(screen.getByText("Save assignment"));
+    expect(await screen.findByText("COMPLETED · Fictional completion note")).toBeInTheDocument();
+  });
+
   it("lets an admin edit the assigned role while preserving the assignment status editor", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "Today" }));
