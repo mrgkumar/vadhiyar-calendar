@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 
 from app.auth.models import ApplicationUser
-from app.models.enums import EventLifecycleStatus, Role, TaskRelatedEntityType, TaskStatus
+from app.models.enums import EventLifecycleStatus, EventReadinessStatus, Role, TaskRelatedEntityType, TaskStatus
 from app.services.users import UserAccessCreate, UserAccessService
 from app.repositories.transactional import MutationRequest, RepositoryVersionConflict, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
@@ -31,6 +31,27 @@ def test_tasks_support_all_targets_and_explain_waiting_state_without_workflow_en
     standalone = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE, title="Review queue",
         task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4())
     assert standalone.version == 1
+
+
+def test_event_task_mutations_recalculate_readiness_atomically() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+        start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
+        timezone="Asia/Kolkata", location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED,
+        client_confirmation_status="CONFIRMED"), request_id=uuid4())
+    service = TaskService(repo)
+    created = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.EVENT, related_entity_id=event.event_id,
+        title="Fictional blocking review", task_status=TaskStatus.WAITING, is_blocking=True,
+        waiting_on="client confirmation", due_at_utc=datetime(2026, 8, 7, 10, tzinfo=UTC)), request_id=uuid4(),
+        now=datetime(2026, 8, 8, 10, tzinfo=UTC))
+    row = repo.get_row("Events", event.event_id)
+    assert row["ReadinessStatus"] == EventReadinessStatus.AT_RISK.value
+    assert any(reason["code"] == "OVERDUE_BLOCKING_TASK" for reason in row["ReadinessReasonJSON"])
+    service.update(owner, created.task_id, {"TaskStatus": "DONE"}, expected_version=1, request_id=uuid4(),
+                   now=datetime(2026, 8, 8, 10, tzinfo=UTC))
+    row = repo.get_row("Events", event.event_id)
+    assert row["ReadinessStatus"] == "READY"
 
 
 def test_task_rejects_missing_target_and_enforces_versioned_archive() -> None:
@@ -66,6 +87,24 @@ def test_task_create_replays_before_target_validation() -> None:
     first = service.create(owner, data, request_id=request_id)
     replay = service.create(owner, data, request_id=request_id)
     assert replay.task_id == first.task_id and replay.replayed is True
+
+
+def test_event_task_update_replays_without_incrementing_event_version_twice() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+        start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
+        timezone="Asia/Kolkata", location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED,
+        client_confirmation_status="CONFIRMED"), request_id=uuid4())
+    service = TaskService(repo)
+    task = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.EVENT, related_entity_id=event.event_id,
+        title="Fictional task", task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4())
+    request_id = uuid4()
+    first = service.update(owner, task.task_id, {"TaskStatus": "DONE"}, expected_version=1, request_id=request_id)
+    event_version = repo.get_row("Events", event.event_id)["Version"]
+    replay = service.update(owner, task.task_id, {"TaskStatus": "DONE"}, expected_version=1, request_id=request_id)
+    assert first.replayed is False and replay.replayed is True
+    assert repo.get_row("Events", event.event_id)["Version"] == event_version
 
 
 def test_task_rejects_string_false_inactive_assignee() -> None:

@@ -274,7 +274,8 @@ class EventService:
             "Location": "location", "EventTypeID": "event_type_id", "CoverageRequired": "coverage_required",
         }.get(sheet_field, sheet_field)
 
-    def _state_from_row(self, row: dict[str, Any], assignments_override: list[dict[str, Any]] | None = None) -> CeremonyState:
+    def _state_from_row(self, row: dict[str, Any], assignments_override: list[dict[str, Any]] | None = None,
+                        tasks_override: list[dict[str, Any]] | None = None) -> CeremonyState:
         assignments: list[AssignmentState] = []
         assignment_rows = assignments_override if assignments_override is not None else self.repository.list_rows("EventAssignments")
         for item in assignment_rows:
@@ -283,7 +284,7 @@ class EventService:
             assignments.append(AssignmentState(assignment_id=UUID(str(item["AssignmentID"])), colleague_id=UUID(str(item["ColleagueID"])),
                                               status=AssignmentStatus(str(item["AssignmentStatus"])), assigned_role=str(item.get("AssignedRole") or "")))
         tasks: list[TaskState] = []
-        for item in self.repository.list_rows("Tasks"):
+        for item in tasks_override if tasks_override is not None else self.repository.list_rows("Tasks"):
             if str(item.get("RelatedEntityID")) != str(row.get("EventID")) or item.get("DeletedAt"):
                 continue
             tasks.append(TaskState(task_id=UUID(str(item["TaskID"])), related_entity_type=TaskRelatedEntityType(str(item["RelatedEntityType"])),
