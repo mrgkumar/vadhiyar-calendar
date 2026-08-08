@@ -610,15 +610,14 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - More exposes the admin intake review queue and a cached request detail view.
   The detail explicitly remains quarantined: viewing it does not create a
   client or event.
-- Review, reject, and promote remain protected mutation operations for the
-  next slice; no frontend control currently bypasses the explicit review
-  boundary.
+- Review, reject, and promote are protected mutation operations; frontend
+  controls require ADMIN authorization and explicit mapped-field promotion.
 - Admin “Mark in review” and “Reject request” now enqueue the protected
   review endpoint as idempotent `intakeRequests` mutations with cached
   versions. The browser does not optimistically invent an intake status; it
   waits for the authoritative delta.
-- Promotion remains unavailable until mapped-field validation is presented
-  in the UI, so a review action cannot silently create a client or event.
+- Promotion is available only after mapped-field validation is presented in
+  the UI, so a review action cannot silently create a client or event.
 - The intake detail now provides explicit mapping forms for `NEW_CLIENT` and
   `NEW_EVENT`. Client promotion requires a display/family name plus a usable
   phone; event promotion requires an existing cached client, title, date, and
