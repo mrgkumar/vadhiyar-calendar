@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSuggestedActions, enrichEventClientLabels, isAttentionTask } from "./presentations";
+import { buildSuggestedActions, enrichEventClientLabels, isActionableConflict, isAttentionTask } from "./presentations";
 
 describe("event presentation joins", () => {
   it("uses the authorized cached client label instead of the event foreign key", () => {
@@ -20,6 +20,20 @@ describe("event presentation joins", () => {
     expect(isAttentionTask({ status: "WAITING" })).toBe(true);
     expect(isAttentionTask({ status: "DONE" })).toBe(false);
     expect(isAttentionTask({ status: "CANCELLED" })).toBe(false);
+  });
+
+  it("keeps resolved and dismissed risks out of active attention", () => {
+    expect(isActionableConflict({ status: "OPEN" })).toBe(true);
+    expect(isActionableConflict({ status: "ACKNOWLEDGED" })).toBe(true);
+    expect(isActionableConflict({ status: "RESOLVED" })).toBe(false);
+    expect(isActionableConflict({ status: "DISMISSED" })).toBe(false);
+    const actions = buildSuggestedActions({
+      events: [], tasks: [], conflicts: [
+        { id: "resolved", eventId: "event-1", conflictType: "TIME_BUFFER", severity: "WARNING", reasonCode: "TIME_BUFFER", reason: "Resolved fictional risk", suggestedAction: "No action", status: "RESOLVED", version: 1 },
+        { id: "open", eventId: "event-1", conflictType: "TIME_BUFFER", severity: "WARNING", reasonCode: "TIME_BUFFER", reason: "Open fictional risk", suggestedAction: "Review schedule", status: "OPEN", version: 1 },
+      ], series: [], intakeRequests: [], calendarQueue: [], outboxNeedsReview: 0,
+    });
+    expect(actions.map((action) => action.id)).toEqual(["conflict-open"]);
   });
 
   it("creates read-only next-action links without mutation payloads", () => {

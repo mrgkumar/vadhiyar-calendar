@@ -22,6 +22,11 @@ export function isAttentionTask(task: Pick<TaskRecord, "status">): boolean {
   return task.status !== "DONE" && task.status !== "CANCELLED";
 }
 
+/** Resolved or dismissed operational risks remain history, not active attention. */
+export function isActionableConflict(conflict: Pick<ConflictRecord, "status">): boolean {
+  return conflict.status !== "RESOLVED" && conflict.status !== "DISMISSED";
+}
+
 /**
  * Build read-only recommendations from the authorized cache. A suggestion is
  * only a navigation target; accepting it is a separate user action handled by
@@ -53,7 +58,7 @@ export function buildSuggestedActions(input: {
       href: `/tasks/${task.id}`,
     });
   }
-  for (const conflict of input.conflicts) {
+  for (const conflict of input.conflicts.filter(isActionableConflict)) {
     suggestions.push({ id: `conflict-${conflict.id}`, label: `Review ${conflict.conflictType}`, reason: conflict.suggestedAction, href: `/events/${conflict.eventId}` });
   }
   for (const request of input.intakeRequests.filter((item) => item.intakeStatus === "NEW" || item.intakeStatus === "IN_REVIEW")) {
