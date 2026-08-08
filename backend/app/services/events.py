@@ -126,7 +126,10 @@ class EventService:
                    if str(item.get("RelatedEntityID")) == str(event_id)
                    and item.get("RelatedEntityType") == TaskRelatedEntityType.EVENT.value
                    and not item.get("DeletedAt")],
-            conflicts=[dict(item) for item in self.repository.list_rows("DetectedConflicts") if str(item.get("EventID")) == str(event_id) and not item.get("DeletedAt")],
+            conflicts=[dict(item) for item in self.repository.list_rows("DetectedConflicts")
+                       if (str(item.get("EventID")) == str(event_id)
+                           or str(item.get("RelatedEventID")) == str(event_id))
+                       and not item.get("DeletedAt")],
         )
 
     def create(self, user: ApplicationUser, data: EventCreate, *, request_id: UUID,

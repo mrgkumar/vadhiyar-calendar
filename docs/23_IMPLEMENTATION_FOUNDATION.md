@@ -77,6 +77,8 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   exclude internal notes, unrelated clients/events, and intake payloads.
 - Assistant event detail limits nested assignments to the assistant’s own
   colleague assignment while retaining event-level derived coverage/readiness.
+- Event detail operational-risk reads include both primary and related-event
+  conflict links, matching the cache projection and operational-risk model.
 
 ## Phase 4 core domain foundation
 
