@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
-from app.authorization.policy import project_client, project_event, project_intake
+from app.authorization.policy import project_assignment, project_client, project_conflict, project_event, project_intake, project_task
 from app.models.enums import Role, SyncOperation
 
 
@@ -93,9 +93,10 @@ class AuthorizedSyncService:
             projected = project_client(user, row, authorized_client_ids=allowed_client_ids)
             if projected is not None and not row.get("DeletedAt"):
                 records["Clients"].append(projected)
-        records["EventAssignments"] = [dict(row) for row in assignments
+        records["EventAssignments"] = [projected for row in assignments
+                                        for projected in [project_assignment(user, row)]
                                         if self._id(row, "EventID") in allowed_event_ids
-                                        and (user.role is Role.ADMIN or self._id(row, "ColleagueID") == str(user.colleague_id))]
+                                        and projected is not None]
         records["ClientImportantDates"] = [dict(row) for row in self.repository.list_rows("ClientImportantDates")
                                             if self._id(row, "ClientID") in allowed_client_ids and not row.get("DeletedAt")]
         records["Tasks"] = self._project_tasks(user, allowed_event_ids)
@@ -174,16 +175,17 @@ class AuthorizedSyncService:
         rows = self.repository.list_rows("Tasks")
         if user.role is Role.ADMIN:
             return [dict(row) for row in rows if not row.get("DeletedAt")]
-        return [dict(row) for row in rows
-                if (self._id(row, "RelatedEntityID") in event_ids
-                    or self._id(row, "AssignedUserID") == str(user.user_id))
-                and not row.get("DeletedAt")]
+        return [projected for row in rows
+                for projected in [project_task(user, row, authorized_event_ids=event_ids)]
+                if projected is not None and not row.get("DeletedAt")]
 
     def _project_conflicts(self, user: ApplicationUser, event_ids: set[str]) -> list[dict[str, Any]]:
         rows = [row for row in self.repository.list_rows("DetectedConflicts") if not row.get("DeletedAt")]
         if user.role is Role.ADMIN:
             return [dict(row) for row in rows]
-        return [dict(row) for row in rows if self._id(row, "EventID") in event_ids or self._id(row, "RelatedEventID") in event_ids]
+        return [projected for row in rows
+                for projected in [project_conflict(user, row, authorized_event_ids=event_ids)]
+                if projected is not None]
 
     def _payload_allowed(self, user: ApplicationUser, entity_type: str, payload: dict[str, Any] | None,
                          *, events: list[dict[str, Any]] | None = None,
@@ -213,21 +215,19 @@ class AuthorizedSyncService:
                           if self._id(row, "EventID") in assigned_event_ids}
             return payload if self._id(payload, "ClientID") in client_ids else None
         if entity_type == "EventAssignments":
-            return payload if self._id(payload, "ColleagueID") == str(user.colleague_id) else None
+            return project_assignment(user, payload)
         if entity_type == "Tasks":
             assigned_event_ids = {
                 self._id(row, "EventID")
                 for row in current_assignments
                 if self._id(row, "ColleagueID") == str(user.colleague_id) and not row.get("DeletedAt")
             }
-            related_entity_id = self._id(payload, "RelatedEntityID")
-            assigned_user_id = self._id(payload, "AssignedUserID")
-            return payload if related_entity_id in assigned_event_ids or assigned_user_id == str(user.user_id) else None
+            return project_task(user, payload, authorized_event_ids=assigned_event_ids)
         if entity_type == "IntakeRequests":
             return project_intake(user, payload)
         if entity_type == "DetectedConflicts":
             event_ids = {self._id(row, "EventID") for row in current_assignments if self._id(row, "ColleagueID") == str(user.colleague_id)}
-            return payload if self._id(payload, "EventID") in event_ids or self._id(payload, "RelatedEventID") in event_ids else None
+            return project_conflict(user, payload, authorized_event_ids=event_ids)
         if entity_type == "CalendarSyncQueue":
             return None
         if entity_type == "EventSeries":

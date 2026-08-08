@@ -7,7 +7,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field, model_validator
 
 from app.auth.models import ApplicationUser
-from app.authorization.policy import is_admin, project_event
+from app.authorization.policy import is_admin, project_assignment, project_conflict, project_event, project_task
 from app.domain.entities import AssignmentState, CeremonyState, OperationalRisk, TaskState
 from app.domain.state import apply_material_change, derive_coverage, derive_readiness
 from app.models.enums import (
@@ -115,18 +115,18 @@ class EventService:
         event = project_event(user, row, assigned_colleague_ids=self._assigned_colleagues(event_id))
         if event is None:
             return None
-        assignments = [dict(item) for item in self.repository.list_rows("EventAssignments")
+        assignments = [project_assignment(user, item) for item in self.repository.list_rows("EventAssignments")
                        if str(item.get("EventID")) == str(event_id) and not item.get("DeletedAt")]
-        if user.role.value != "ADMIN":
-            assignments = [item for item in assignments if str(item.get("ColleagueID")) == str(user.colleague_id)]
+        assignments = [item for item in assignments if item is not None]
+        authorized_event_ids = {str(event_id)}
         return EventDetail(
             event=event,
             assignments=assignments,
-            tasks=[dict(item) for item in self.repository.list_rows("Tasks")
+            tasks=[project_task(user, item, authorized_event_ids=authorized_event_ids) for item in self.repository.list_rows("Tasks")
                    if str(item.get("RelatedEntityID")) == str(event_id)
                    and item.get("RelatedEntityType") == TaskRelatedEntityType.EVENT.value
                    and not item.get("DeletedAt")],
-            conflicts=[dict(item) for item in self.repository.list_rows("DetectedConflicts")
+            conflicts=[project_conflict(user, item, authorized_event_ids=authorized_event_ids) for item in self.repository.list_rows("DetectedConflicts")
                        if (str(item.get("EventID")) == str(event_id)
                            or str(item.get("RelatedEventID")) == str(event_id))
                        and not item.get("DeletedAt")],

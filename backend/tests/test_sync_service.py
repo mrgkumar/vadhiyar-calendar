@@ -261,8 +261,7 @@ def test_assistant_bootstrap_includes_tasks_assigned_directly_to_user() -> None:
         "TaskID": str(task_id), "RelatedEntityType": "NONE", "RelatedEntityID": None,
         "Title": "Fictional directly assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
         "AssignedUserID": str(assistant.user_id), "TaskStatus": "OPEN", "IsBlocking": False,
-        "WaitingOn": None, "Note": None, "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
-        "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+        "WaitingOn": None, "Note": None, "Version": 1,
     }]
 
 
@@ -310,7 +309,10 @@ def test_operational_conflicts_are_projected_for_admin_and_assigned_assistant() 
         "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }))
     assert len(AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN)).records["DetectedConflicts"]) == 1
-    assert len(AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id)).records["DetectedConflicts"]) == 1
+    assistant_payload = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id))
+    assert len(assistant_payload.records["DetectedConflicts"]) == 1
+    assert "RuleID" not in assistant_payload.records["DetectedConflicts"][0]
+    assert "CreatedBy" not in assistant_payload.records["DetectedConflicts"][0]
     assert AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, uuid4())).records["DetectedConflicts"] == []
 
 

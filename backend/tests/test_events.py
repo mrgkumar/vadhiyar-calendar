@@ -74,6 +74,8 @@ def test_assistant_event_detail_contains_only_own_assignment_projection() -> Non
     detail = EventService(repo).get(assistant, event.event_id)
     assert detail is not None
     assert [item["AssignmentID"] for item in detail.assignments] == [str(own.assignment_id)]
+    assert "CreatedBy" not in detail.assignments[0]
+    assert "UpdatedBy" not in detail.assignments[0]
 
 
 def test_assistant_cannot_mutate_events_at_service_boundary() -> None:

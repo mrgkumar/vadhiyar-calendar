@@ -88,6 +88,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   domain-service layer as well as the HTTP schema: assistants may update only
   status and assistant note, while administrators may also update assigned
   role; ownership and event-link fields are never writable;
+- assistant event-detail and sync projections now minimize nested assignment,
+  task, and operational-conflict records by removing audit and conflict-rule
+  metadata while retaining the operational fields needed in Compact Field Mode;
 - lifecycle, client confirmation, coverage, readiness, tasks, and operational
   risks remain independent domain inputs;
 - coverage and readiness are derived with machine-readable reasons and human
