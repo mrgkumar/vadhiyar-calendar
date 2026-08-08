@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -57,7 +58,10 @@ async def security_headers(request, call_next):
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
-    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    # HSTS is deliberately production-only. Emitting it from the local HTTP
+    # server can cause a browser to rewrite future localhost requests to HTTPS.
+    if os.getenv("ENVIRONMENT", "local").lower() == "production":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     response.headers["X-Request-ID"] = request_id
     logging.getLogger("vadhiyar.http").info("http_request", extra={
         "request_id": request_id, "method": request.method, "path": request.url.path,

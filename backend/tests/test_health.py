@@ -3,6 +3,8 @@ import json
 
 import pytest
 from fastapi import HTTPException
+from fastapi import Response
+from starlette.requests import Request
 
 from app.api.health import live, ready
 from app.main import app
@@ -40,6 +42,32 @@ def test_production_ready_fails_without_authoritative_repository(monkeypatch) ->
 def test_security_headers_middleware_is_installed() -> None:
     middleware_names = {getattr(middleware.cls, "__name__", "") for middleware in app.user_middleware}
     assert "BaseHTTPMiddleware" in middleware_names
+
+
+def test_hsts_is_not_emitted_by_local_http_server(monkeypatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "local")
+    response = asyncio.run(_security_response())
+    assert response.status_code == 200
+    assert "strict-transport-security" not in response.headers
+
+
+def test_hsts_is_emitted_in_production(monkeypatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    response = asyncio.run(_security_response())
+    assert response.status_code == 200
+    assert response.headers["strict-transport-security"] == "max-age=31536000; includeSubDomains"
+
+
+async def _security_response() -> Response:
+    scope = {"type": "http", "method": "GET", "path": "/api/v1/health/live", "headers": [], "query_string": b"", "scheme": "http", "server": ("testserver", 80), "client": ("testclient", 1234), "root_path": ""}
+    request = Request(scope)
+
+    async def call_next(_request: Request) -> Response:
+        return Response(content="ok", media_type="text/plain")
+
+    from app.main import security_headers
+
+    return await security_headers(request, call_next)
 
 
 def test_workbook_drift_is_a_structured_retryable_error_not_a_version_conflict() -> None:
