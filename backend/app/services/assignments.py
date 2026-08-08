@@ -103,10 +103,6 @@ class AssignmentService:
             raise AssignmentNotFoundError(assignment_id)
         if not can_update_assignment(user, {"colleague_id": existing.get("ColleagueID")}):
             raise PermissionError("assignment is not owned by the current assistant")
-        prior = self.repository.get_processed(request_id)
-        if prior is not None:
-            event = self.repository.get_row("Events", UUID(str(existing["EventID"])))
-            return self._result(existing, event, replayed=True)
         merged = dict(existing)
         merged.update(patch)
         if "AssignmentStatus" in patch and patch["AssignmentStatus"] != existing["AssignmentStatus"]:
@@ -117,11 +113,15 @@ class AssignmentService:
         assignment_rows = [merged if str(row.get("AssignmentID")) == str(assignment_id) else row
                            for row in self._event_assignments(UUID(str(existing["EventID"]))) ]
         event_patch, coverage, readiness = self._derived_event_patch(event, assignment_rows, now=now)
-        results = self.repository.apply_batch([
-            MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
+        assignment_request = MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
                             action="assignment.update", entity_type="EventAssignments", entity_id=assignment_id,
                             operation="UPDATE", record=patch | ({"RespondedAt": merged["RespondedAt"]} if "RespondedAt" in merged and merged.get("RespondedAt") != existing.get("RespondedAt") else {}),
-                            expected_version=expected_version),
+                            expected_version=expected_version)
+        if self.repository.get_processed(request_id) is not None:
+            result = self.repository.apply_batch([assignment_request], now=now)[0]
+            return self._result(result.record, event, replayed=result.replayed)
+        results = self.repository.apply_batch([
+            assignment_request,
             self._event_recalculation_request(user, UUID(str(existing["EventID"])), event_patch, int(event["Version"]), request_id),
         ], now=now)
         result = results[0]

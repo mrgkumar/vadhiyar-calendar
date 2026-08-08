@@ -92,10 +92,6 @@ class TaskService:
             raise PermissionError("task is not assigned to the current assistant")
         if user.role is not Role.ADMIN and set(patch) - {"TaskStatus", "WaitingOn", "Note"}:
             raise PermissionError("assistants may update only task progress fields")
-        prior = self.repository.get_processed(request_id)
-        if prior is not None:
-            return TaskMutationResult(task_id=task_id, version=prior.version,
-                                      task_status=TaskStatus(str(existing["TaskStatus"])), replayed=True)
         merged = dict(existing)
         merged.update(patch)
         if "RelatedEntityType" in patch or "RelatedEntityID" in patch:
@@ -103,9 +99,10 @@ class TaskService:
                                   UUID(str(merged["RelatedEntityID"])) if merged.get("RelatedEntityID") else None)
         if "AssignedUserID" in patch and merged.get("AssignedUserID"):
             self._require_user(UUID(str(merged["AssignedUserID"])))
-        result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
+        request = MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="task.update", entity_type="Tasks", entity_id=task_id, operation="UPDATE", record=patch,
-            expected_version=expected_version), now=now)
+            expected_version=expected_version)
+        result = self.repository.apply(request, now=now)
         return TaskMutationResult(task_id=task_id, version=result.version,
                                   task_status=TaskStatus(str(merged["TaskStatus"])), replayed=result.replayed)
 

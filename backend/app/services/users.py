@@ -80,10 +80,6 @@ class UserAccessService:
         existing = self.repository.get_row("Users", user_id)
         if existing is None or existing.get("DeletedAt"):
             raise UserAccessNotFoundError(user_id)
-        prior = getattr(self.repository, "get_processed", lambda _request_id: None)(request_id)
-        if prior is not None:
-            return UserAccessMutationResult(user_id=user_id, version=prior.version,
-                                            authorization_version=int(prior.record["AuthorizationVersion"]), replayed=True)
         if "GoogleSubject" in patch:
             for row in self.repository.list_rows("Users"):
                 if row.get("GoogleSubject") == patch["GoogleSubject"] and str(row.get("UserID")) != str(user_id) and not row.get("DeletedAt"):
@@ -91,11 +87,12 @@ class UserAccessService:
         authorization_fields = {"GoogleSubject", "Role", "ColleagueID", "Active"}
         if authorization_fields.intersection(patch):
             patch = {**patch, "AuthorizationVersion": int(existing.get("AuthorizationVersion", 1)) + 1}
-        result = self.repository.apply(MutationRequest(
+        request = MutationRequest(
             request_id=request_id, user_id=actor.user_id, user_email=actor.email,
             action="user-access.update", entity_type="Users", entity_id=user_id,
             operation="UPDATE", record=patch, expected_version=expected_version,
-        ), now=now)
+        )
+        result = self.repository.apply(request, now=now)
         return UserAccessMutationResult(user_id=user_id, version=result.version,
                                         authorization_version=int(result.record["AuthorizationVersion"]), replayed=result.replayed)
 

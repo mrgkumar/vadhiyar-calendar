@@ -166,9 +166,6 @@ class EventService:
         existing = self.repository.get_row("Events", event_id)
         if existing is None or existing.get("DeletedAt"):
             raise EventNotFoundError(event_id)
-        prior = getattr(self.repository, "get_processed", lambda _request_id: None)(request_id)
-        if prior is not None:
-            return self._result_from_record(prior.record, prior.version, replayed=True)
         merged = dict(existing)
         merged.update(patch)
         if merged.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value:
@@ -198,6 +195,9 @@ class EventService:
             action="event.update", entity_type="Events", entity_id=event_id,
             operation="UPDATE", record=server_patch, expected_version=expected_version,
         )
+        if getattr(self.repository, "get_processed", lambda _request_id: None)(request_id) is not None:
+            result = self.repository.apply(event_request, now=now)
+            return self._result_from_record(result.record, result.version, replayed=result.replayed)
         requests = [event_request]
         merged_after = dict(merged)
         merged_after.update(server_patch)

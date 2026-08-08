@@ -235,6 +235,9 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
         record = payload.get("record")
         if isinstance(record, dict):
             for key in ("CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "AssignedAt", "RespondedAt",
-                        "LastCalculatedAt", "LastGeneratedAt", "LastOperationalCalculatedAt", "Version", "DeletedAt"):
+                        "AuthorizationVersion", "AssistantCoverageStatus", "ReadinessStatus", "ReadinessReasonJSON",
+                        "ClientConfirmationStatus", "CalendarProjectionRequired", "CalendarSyncStatus",
+                        "SeriesHealthStatus", "SeriesHealthReasonJSON", "LastCalculatedAt", "LastGeneratedAt",
+                        "LastOperationalCalculatedAt", "Version", "DeletedAt"):
                 record.pop(key, None)
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
