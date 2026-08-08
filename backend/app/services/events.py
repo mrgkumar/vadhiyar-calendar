@@ -244,7 +244,7 @@ class EventService:
     @staticmethod
     def _state_field(sheet_field: str) -> str:
         return {
-            "StartDateTimeUTC": "start_datetime_utc", "EndDateTimeUTC": "end_datetime_utc",
+            "StartDateTimeUTC": "start_datetime_utc", "EndDateTimeUTC": "end_datetime_utc", "Timezone": "timezone",
             "Location": "location", "EventTypeID": "event_type_id", "CoverageRequired": "coverage_required",
         }.get(sheet_field, sheet_field)
 

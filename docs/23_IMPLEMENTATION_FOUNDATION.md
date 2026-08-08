@@ -1036,3 +1036,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   `EventTypeID`.
 - Unknown or archived event types fail closed; the editor cannot silently
   report a successful local change that the backend would discard.
+
+## Event timezone patch closure
+
+- Event PATCH now accepts and persists a non-empty `timezone` alongside the
+  UTC start/end values.
+- Timezone changes are treated as material changes for confirmed ceremonies,
+  preserving client follow-up and Calendar-projection reconciliation rules.

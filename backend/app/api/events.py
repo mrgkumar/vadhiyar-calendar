@@ -53,6 +53,7 @@ class EventPatch(BaseModel):
     title: str | None = Field(default=None, min_length=1)
     start_datetime_utc: datetime | None = Field(default=None, alias="startDateTimeUtc")
     end_datetime_utc: datetime | None = Field(default=None, alias="endDateTimeUtc")
+    timezone: str | None = Field(default=None, min_length=1)
     location: str | None = None
     location_pending: bool | None = Field(default=None, alias="locationPending")
     maps_url: AnyUrl | None = Field(default=None, alias="mapsUrl")
@@ -65,7 +66,7 @@ class EventPatch(BaseModel):
     calendar_projection_required: bool | None = Field(default=None, alias="calendarProjectionRequired")
 
     def to_patch(self) -> dict[str, object]:
-        names = {"event_type_id": "EventTypeID", "title": "Title", "start_datetime_utc": "StartDateTimeUTC", "end_datetime_utc": "EndDateTimeUTC",
+        names = {"event_type_id": "EventTypeID", "title": "Title", "start_datetime_utc": "StartDateTimeUTC", "end_datetime_utc": "EndDateTimeUTC", "timezone": "Timezone",
                  "location": "Location", "location_pending": "LocationPending", "maps_url": "MapsURL",
                  "lifecycle_status": "LifecycleStatus", "client_confirmation_status": "ClientConfirmationStatus",
                  "requirements": "Requirements", "assistant_visible_notes": "AssistantVisibleNotes",

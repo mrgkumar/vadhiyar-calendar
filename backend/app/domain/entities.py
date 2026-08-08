@@ -152,5 +152,4 @@ class MaterialChangeResult(BaseModel):
     changed_fields: set[str]
 
 
-MATERIAL_EVENT_FIELDS = {"start_datetime_utc", "end_datetime_utc", "location", "event_type_id", "coverage_required"}
-
+MATERIAL_EVENT_FIELDS = {"start_datetime_utc", "end_datetime_utc", "timezone", "location", "event_type_id", "coverage_required"}
