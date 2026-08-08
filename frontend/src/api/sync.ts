@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BootstrapPayload, DeltaChange, DeltaPage, SyncEntity, SyncTransport } from "../sync/types";
+import type { ReadinessReason } from "../domain/enums";
 
 const operationSchema = z.enum(["UPSERT", "DELETE", "REVOKE", "RESET"]);
 const backendChangeSchema = z.object({
@@ -78,8 +79,9 @@ function mapRecord(entity: SyncEntity, input: unknown): Record<string, unknown> 
   if (typeof id !== "string") throw new Error(`sync ${entity} record has no ID`);
   if (entity === "events") {
     const reasons = typeof row.ReadinessReasonJSON === "string" ? safeJson(row.ReadinessReasonJSON) : row.ReadinessReasonJSON;
-    const firstReason = Array.isArray(reasons) && reasons[0] && typeof reasons[0] === "object" ? (reasons[0] as Record<string, unknown>).explanation : undefined;
-return { id, time: String(row.StartDateTimeUTC ?? "").slice(11, 16), title: String(row.Title ?? ""), client: String(row.ClientID ?? ""), ...(typeof row.ClientID === "string" ? { clientId: row.ClientID } : {}), ...(typeof row.EventTypeID === "string" ? { eventTypeId: row.EventTypeID } : {}), ...(typeof row.StartDateTimeUTC === "string" ? { startDateTimeUtc: row.StartDateTimeUTC } : {}), ...(typeof row.EndDateTimeUTC === "string" ? { endDateTimeUtc: row.EndDateTimeUTC } : {}), ...(typeof row.Timezone === "string" ? { timezone: row.Timezone } : {}), location: String(row.Location ?? ""), locationPending: asBool(row.LocationPending), ...(typeof row.MapsURL === "string" ? { mapsUrl: row.MapsURL } : {}), ...(typeof row.Requirements === "string" ? { requirements: row.Requirements } : {}), ...(typeof row.AssistantVisibleNotes === "string" ? { assistantVisibleNotes: row.AssistantVisibleNotes } : {}), ...(typeof row.InternalNotes === "string" ? { internalNotes: row.InternalNotes } : {}), calendarProjectionRequired: asBool(row.CalendarProjectionRequired), coverageRequired: asBool(row.CoverageRequired), lifecycleStatus: row.LifecycleStatus, clientConfirmationStatus: row.ClientConfirmationStatus, coverageStatus: row.AssistantCoverageStatus, readinessStatus: row.ReadinessStatus, ...(firstReason ? { reason: String(firstReason) } : {}), ...(typeof row.LastOperationalCalculatedAt === "string" ? { lastOperationalCalculatedAt: row.LastOperationalCalculatedAt } : {}), version: Number(row.Version ?? 1) };
+    const readinessReasons = normalizeReadinessReasons(reasons);
+    const firstReason = readinessReasons[0]?.explanation;
+    return { id, time: String(row.StartDateTimeUTC ?? "").slice(11, 16), title: String(row.Title ?? ""), client: String(row.ClientID ?? ""), ...(typeof row.ClientID === "string" ? { clientId: row.ClientID } : {}), ...(typeof row.EventTypeID === "string" ? { eventTypeId: row.EventTypeID } : {}), ...(typeof row.StartDateTimeUTC === "string" ? { startDateTimeUtc: row.StartDateTimeUTC } : {}), ...(typeof row.EndDateTimeUTC === "string" ? { endDateTimeUtc: row.EndDateTimeUTC } : {}), ...(typeof row.Timezone === "string" ? { timezone: row.Timezone } : {}), location: String(row.Location ?? ""), locationPending: asBool(row.LocationPending), ...(typeof row.MapsURL === "string" ? { mapsUrl: row.MapsURL } : {}), ...(typeof row.Requirements === "string" ? { requirements: row.Requirements } : {}), ...(typeof row.AssistantVisibleNotes === "string" ? { assistantVisibleNotes: row.AssistantVisibleNotes } : {}), ...(typeof row.InternalNotes === "string" ? { internalNotes: row.InternalNotes } : {}), calendarProjectionRequired: asBool(row.CalendarProjectionRequired), coverageRequired: asBool(row.CoverageRequired), lifecycleStatus: row.LifecycleStatus, clientConfirmationStatus: row.ClientConfirmationStatus, coverageStatus: row.AssistantCoverageStatus, readinessStatus: row.ReadinessStatus, readinessReasons, ...(firstReason ? { reason: firstReason } : {}), ...(typeof row.LastOperationalCalculatedAt === "string" ? { lastOperationalCalculatedAt: row.LastOperationalCalculatedAt } : {}), version: Number(row.Version ?? 1) };
   }
   if (entity === "clients") {
     return { id, displayName: String(row.DisplayName ?? ""), familyName: typeof row.FamilyName === "string" ? row.FamilyName : undefined, preferredLanguage: typeof row.PreferredLanguage === "string" ? row.PreferredLanguage : undefined, preferredContactMethod: typeof row.PreferredContactMethod === "string" ? row.PreferredContactMethod : undefined, addressLine: typeof row.AddressLine === "string" ? row.AddressLine : undefined, locality: typeof row.Locality === "string" ? row.Locality : undefined, city: typeof row.City === "string" ? row.City : undefined, postalCode: typeof row.PostalCode === "string" ? row.PostalCode : undefined, mapsUrl: typeof row.MapsURL === "string" ? row.MapsURL : undefined, generalNotes: typeof row.GeneralNotes === "string" ? row.GeneralNotes : undefined, recordState: typeof row.RecordState === "string" ? row.RecordState : undefined, version: Number(row.Version ?? 1) };
@@ -131,6 +133,16 @@ return { id, time: String(row.StartDateTimeUTC ?? "").slice(11, 16), title: Stri
 
 function safeJson(value: string): unknown {
   try { return JSON.parse(value); } catch { return []; }
+}
+
+function normalizeReadinessReasons(value: unknown): ReadinessReason[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item): ReadinessReason[] => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as Record<string, unknown>;
+    if (typeof record.code !== "string" || typeof record.explanation !== "string") return [];
+    return [{ code: record.code, explanation: record.explanation }];
+  });
 }
 
 function asBool(value: unknown): boolean { return value === true || ["TRUE", "1", "YES"].includes(String(value).toUpperCase()); }

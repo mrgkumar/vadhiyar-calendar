@@ -42,6 +42,9 @@ contract closure changes are added.
 - Dexie schema and account/dataset-partitioned database identity;
 - fictional IndexedDB fixture rendering proof.
 - cached ceremony detail exposes the authoritative last operational-calculation freshness timestamp;
+- the frontend sync mapper preserves the complete machine-readable readiness
+  reason list (`code` plus `explanation`) in the event cache while retaining a
+  first-reason display fallback;
 
 ## Phase 0B not yet verified
 

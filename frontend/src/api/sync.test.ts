@@ -10,7 +10,7 @@ describe("HttpSyncTransport", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify({ cursor: 2, next_cursor: 3, dataset_generation: "fixture-1", has_more: false, changes: [{ entity_type: "Events", entity_id: id, operation: "UPSERT", payload: { EventID: id, Title: "Fictional ceremony", StartDateTimeUTC: "2026-08-08T10:00:00+00:00", ClientID: "fictional-client", Location: "Fictional locality", LifecycleStatus: "CONFIRMED", ReadinessStatus: "READY", Version: 2 }, record_version: 2, detail_version: 2 }] })));
     const transport = new HttpSyncTransport("https://api.example.test", fetcher);
     const bootstrap = await transport.fetchBootstrap();
-    expect(bootstrap.records.events?.[0]).toMatchObject({ id, title: "Fictional ceremony", eventTypeId: "fictional-event-type", endDateTimeUtc: "2026-08-08T11:00:00+00:00", timezone: "Asia/Kolkata", locationPending: false, mapsUrl: "https://maps.example.test/fictional", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", internalNotes: "Fictional internal note.", calendarProjectionRequired: true, readinessStatus: "READY" });
+    expect(bootstrap.records.events?.[0]).toMatchObject({ id, title: "Fictional ceremony", eventTypeId: "fictional-event-type", endDateTimeUtc: "2026-08-08T11:00:00+00:00", timezone: "Asia/Kolkata", locationPending: false, mapsUrl: "https://maps.example.test/fictional", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", internalNotes: "Fictional internal note.", calendarProjectionRequired: true, readinessStatus: "READY", readinessReasons: [] });
     const delta = await transport.fetchDelta(2, 200);
     expect(delta.cursor).toBe(3);
     expect(delta.changes[0].entityType).toBe("events");

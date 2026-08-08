@@ -49,6 +49,11 @@ export type IntakeRequestType = (typeof INTAKE_REQUEST_TYPES)[number];
 export const PAKSHA_VALUES = contractEnums.pakshaValues;
 export type Paksha = (typeof PAKSHA_VALUES)[number];
 
+export interface ReadinessReason {
+  code: string;
+  explanation: string;
+}
+
 export interface EventSummary {
   id: string; time: string; title: string; client: string; location: string;
   clientId?: string; mapsUrl?: string;
@@ -56,5 +61,5 @@ export interface EventSummary {
   locationPending?: boolean; requirements?: string; assistantVisibleNotes?: string;
   internalNotes?: string; calendarProjectionRequired?: boolean;
   coverageRequired?: boolean;
-  lifecycleStatus: LifecycleStatus; clientConfirmationStatus?: (typeof CLIENT_CONFIRMATION_STATUSES)[number]; coverageStatus?: (typeof COVERAGE_STATUSES)[number]; readinessStatus: ReadinessStatus; reason?: string; lastOperationalCalculatedAt?: string; version: number;
+  lifecycleStatus: LifecycleStatus; clientConfirmationStatus?: (typeof CLIENT_CONFIRMATION_STATUSES)[number]; coverageStatus?: (typeof COVERAGE_STATUSES)[number]; readinessStatus: ReadinessStatus; readinessReasons?: ReadinessReason[]; reason?: string; lastOperationalCalculatedAt?: string; version: number;
 }
