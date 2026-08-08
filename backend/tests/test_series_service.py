@@ -16,9 +16,26 @@ def admin() -> ApplicationUser:
     return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
 
 
+def assistant() -> ApplicationUser:
+    return ApplicationUser(user_id=uuid4(), google_subject="assistant", email="assistant@example.test", display_name="Fictional Assistant", role=Role.ASSISTANT)
+
+
 def test_series_management_reads_are_admin_only() -> None:
     assert inspect.signature(series_api.list_series).parameters["session"].default.dependency is series_api.require_admin_session
     assert inspect.signature(series_api.series_health).parameters["session"].default.dependency is series_api.require_admin_session
+
+
+def test_series_mutations_are_admin_only_at_service_boundary() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    service = SeriesService(repo)
+    with pytest.raises(PermissionError, match="administrators"):
+        service.import_panchangam(assistant(), [], apply=False, request_id=uuid4())
+
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    data = EventSeriesCreate(client_id=client_id, title="Fictional protected series",
+        recurrence_mode=RecurrenceMode.GREGORIAN_ANNUAL_DATE, start_date=date(2026, 8, 1), default_start_time=time(10))
+    with pytest.raises(PermissionError, match="administrators"):
+        service.create_series(assistant(), data, request_id=uuid4())
 
 
 def test_unavailable_series_reads_fail_closed() -> None:

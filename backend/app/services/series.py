@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
+from app.authorization.policy import is_admin
 from app.models.enums import CalendarSyncStatus, ClientConfirmationStatus, EventLifecycleStatus, OccurrenceSource, RecordState, RecurrenceMode, SeriesHealthStatus
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.recurrence.service import EventSeriesDefinition, GeneratedOccurrence, PanchangamDate, RecurrenceGenerator
@@ -130,6 +131,7 @@ class SeriesService:
 
     def import_panchangam(self, user: ApplicationUser, records: list[dict[str, Any]], *, apply: bool, request_id: UUID,
                           now: datetime | None = None) -> PanchangamImportResult:
+        self._require_admin(user)
         warnings: list[str] = []
         normalized: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
@@ -155,6 +157,7 @@ class SeriesService:
         return PanchangamImportResult(preview=False, received=len(records), accepted=len(normalized), written=len(requests), warnings=warnings)
 
     def create_series(self, user: ApplicationUser, data: EventSeriesCreate, *, request_id: UUID, now: datetime | None = None) -> SeriesMutationResult:
+        self._require_admin(user)
         definition = EventSeriesDefinition(series_id=uuid5(NAMESPACE_URL, f"vadhiyar/series/{request_id}"), recurrence_mode=data.recurrence_mode,
             recurrence_config=data.recurrence_config, start_date=data.start_date, end_date=data.end_date, default_start_time=data.default_start_time)
         series_id = definition.series_id
@@ -182,6 +185,7 @@ class SeriesService:
         return SeriesMutationResult(series_id=series_id, version=result.version, replayed=result.replayed)
 
     def generate(self, user: ApplicationUser, series_id: UUID, *, request_id: UUID, now: datetime | None = None) -> SeriesGenerationResult:
+        self._require_admin(user)
         series = self.repository.get_row("EventSeries", series_id)
         if series is None or series.get("DeletedAt"): raise SeriesNotFoundError(series_id)
         prior = self.repository.get_processed(uuid5(NAMESPACE_URL, f"{request_id}/series"))
@@ -258,6 +262,7 @@ class SeriesService:
 
     def reconcile(self, user: ApplicationUser, series_id: UUID, patch: dict[str, Any], *, expected_version: int,
                   preview_fingerprint: str, approved: bool, request_id: UUID, now: datetime | None = None) -> SeriesReconciliationResult:
+        self._require_admin(user)
         if not approved:
             raise ReconciliationRequiredError("explicit approval is required before applying recurrence reconciliation")
         root_request_id = uuid5(NAMESPACE_URL, f"{request_id}/series")
@@ -312,6 +317,11 @@ class SeriesService:
         return SeriesReconciliationResult(series_id=series_id, version=results[-1].version, added=len(preview.additions), archived=len(preview.removals),
             preserved_overrides=len(preview.preserved_overrides), health_status=generated.health_status, health_reason=generated.health_reason,
             replayed=bool(results and all(item.replayed for item in results)))
+
+    @staticmethod
+    def _require_admin(user: ApplicationUser) -> None:
+        if not is_admin(user):
+            raise PermissionError("only administrators may mutate recurrence data")
 
     def _candidate_occurrences(self, series: dict[str, Any], series_id: UUID) -> tuple[Any, list[dict[str, Any]]]:
         definition = EventSeriesDefinition(series_id=series_id, recurrence_mode=RecurrenceMode(str(series["RecurrenceMode"])), recurrence_config=series.get("RecurrenceConfigJSON") or {},

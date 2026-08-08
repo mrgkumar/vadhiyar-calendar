@@ -491,6 +491,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 ## Source-driven recurrence foundation
 
 - `SeriesService` exposes curated Panchangam preview/import, EventSeries creation, occurrence generation, and Series Health reads.
+- recurrence mutation methods independently enforce administrator
+  authorization in addition to the API route guard;
 - Panchangam dates are accepted only as supplied Gregorian source rows with source label/version; no astronomical calculation or invented date is performed.
 - Generation supports the existing Gregorian and source-driven recurrence modes, writes independent Events with `SERIES_GENERATED` provenance, avoids duplicate occurrence keys, and preserves occurrence overrides.
 - Generation retries use deterministic child request IDs. A source-coverage warning is retained when the curated source ends before the requested rolling horizon.
