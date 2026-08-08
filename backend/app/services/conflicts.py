@@ -100,7 +100,16 @@ class ConflictService:
                  and not item.get("DeletedAt") for person in [UUID(str(item["ColleagueID"]))]]
         return ScheduledEvent(event_id=UUID(str(row["EventID"])), title=str(row.get("Title") or ""),
             start_at=datetime.fromisoformat(str(row["StartDateTimeUTC"])), end_at=datetime.fromisoformat(str(row["EndDateTimeUTC"])),
-            lead_colleague_id=leads[0] if leads else None, assignments=assignments, coverage_required=bool(assignments))
+            lead_colleague_id=leads[0] if leads else None, assignments=assignments,
+            coverage_required=self._as_bool(row.get("CoverageRequired")))
+
+    @staticmethod
+    def _as_bool(value: Any) -> bool:
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            return value.strip().lower() in {"true", "1", "yes"}
+        return bool(value)
 
     @staticmethod
     def _rule(row: dict[str, Any]) -> ConflictRule:

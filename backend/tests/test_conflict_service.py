@@ -55,3 +55,21 @@ def test_recalculate_retry_conflicts_when_rule_input_changes() -> None:
     repo.apply(MutationRequest(request_id=uuid4(), user_id=owner.user_id, action="fixture.rule-update", entity_type="ConflictRules", entity_id=rule_id, operation="UPDATE", record={"ThresholdMinutes": 10}, expected_version=1))
     with pytest.raises(IdempotencyConflict):
         service.recalculate(owner, request_id=request_id)
+
+
+def test_recalculate_uses_event_coverage_requirement_even_without_assignments() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    event = EventService(repo).create(owner, EventCreate(
+        client_id=client_id, title="Fictional coverage-required event",
+        start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC),
+        end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata",
+        lifecycle_status=EventLifecycleStatus.TENTATIVE, coverage_required=True,
+    ), request_id=uuid4())
+    repo.append_rows("ConflictRules", [{"RuleID": str(uuid4()), "Name": "Coverage gap", "ConflictType": OperationalConflictType.COVERAGE_GAP.value,
+        "Enabled": True, "ThresholdMinutes": 0, "ConfigJSON": {}, "SortOrder": 1, "Version": 1,
+        "CreatedAt": "2026-08-01T00:00:00+00:00", "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-08-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
+
+    summary = ConflictService(repo).recalculate(owner, request_id=uuid4())
+    assert summary["activeConflicts"] == 1
+    assert repo.list_rows("DetectedConflicts")[0]["ReasonCode"] == "COVERAGE_GAP"
