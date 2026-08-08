@@ -25,9 +25,11 @@ contract closure changes are added.
 - workbook verification also reports active uniqueness violations for Google
   subjects, contact phone keys, primary contacts, assignment/queue keys,
   intake/idempotency keys, sync sequence keys, and system-state keys;
+- credential-free, checksum-bound workbook backup and zero-write restore
+  preview tooling is available for migration rehearsal;
 - FastAPI liveness/readiness surface;
-- mounted local FastAPI health-route smoke coverage through an in-process ASGI
-  client, including required security headers;
+- mounted local FastAPI health-route smoke coverage through a local Uvicorn
+  process, including required security headers;
 - frontend route shell;
 - Dexie schema and account/dataset-partitioned database identity;
 - fictional IndexedDB fixture rendering proof.

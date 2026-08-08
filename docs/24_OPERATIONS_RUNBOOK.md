@@ -36,6 +36,22 @@ cd frontend && npm run test:e2e
 The frontend commands must be run from `frontend/`; there is intentionally no
 root JavaScript package.
 
+### Credential-free workbook backup/restore rehearsal
+
+The JSON export format can be backed up and restored locally before a future
+credentialed workbook operation. Backup validates the exact 21-sheet schema;
+restore is preview-only unless `--apply` is explicitly supplied:
+
+```bash
+.venv/bin/python scripts/backup_workbook.py --input workbook.json --output workbook.backup.json
+.venv/bin/python scripts/restore_workbook.py --input workbook.backup.json --output restored.json
+.venv/bin/python scripts/restore_workbook.py --input workbook.backup.json --output restored.json --apply
+```
+
+These commands never access Google Sheets. A production workbook backup and
+rollback still require external service-identity setup and an explicit
+operational change procedure.
+
 ## Phase 0B external verification
 
 These commands report `NOT YET VERIFIED` unless `--live` and the dedicated
