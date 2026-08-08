@@ -20,6 +20,31 @@ def test_every_canonical_enum_is_unique() -> None:
     assert all(isinstance(values, list) and len(values) == len(set(values)) for values in enums.values())
 
 
+def test_inline_openapi_enum_values_match_canonical_bundle() -> None:
+    import json
+    import yaml
+
+    enums = json.loads((ROOT / "contracts/enums.json").read_text())
+    schemas = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text())["components"]["schemas"]
+    expected = {tuple(enums[name]) for name in {
+        "roles", "contactTypes", "taskRelatedEntityTypes", "outreachChannels",
+    }}
+
+    def collect(value: object) -> set[tuple[object, ...]]:
+        found: set[tuple[object, ...]] = set()
+        if isinstance(value, dict):
+            if isinstance(value.get("enum"), list):
+                found.add(tuple(value["enum"]))
+            for child in value.values():
+                found |= collect(child)
+        elif isinstance(value, list):
+            for child in value:
+                found |= collect(child)
+        return found
+
+    assert expected <= collect(schemas)
+
+
 def test_bootstrap_and_schema_verifier(tmp_path: Path) -> None:
     plan = tmp_path / "workbook.json"
     subprocess.run([sys.executable, str(ROOT / "scripts/bootstrap_sheets.py"), "--output", str(plan)], cwd=ROOT, check=True)

@@ -38,6 +38,27 @@ def main() -> int:
     for enum_name, values in enums.items():
         if not isinstance(values, list) or len(values) != len(set(values)):
             fail(f"duplicate or malformed enum values: {enum_name}")
+
+    def collect_enums(value: object) -> list[list[object]]:
+        found: list[list[object]] = []
+        if isinstance(value, dict):
+            candidate = value.get("enum")
+            if isinstance(candidate, list):
+                found.append(candidate)
+            for child in value.values():
+                found.extend(collect_enums(child))
+        elif isinstance(value, list):
+            for child in value:
+                found.extend(collect_enums(child))
+        return found
+
+    openapi_enum_lists = {tuple(values) for values in collect_enums(schemas)}
+    inline_openapi_enums = {
+        "roles", "contactTypes", "taskRelatedEntityTypes", "outreachChannels",
+    }
+    for enum_name in inline_openapi_enums:
+        if tuple(enums[enum_name]) not in openapi_enum_lists:
+            fail(f"inline OpenAPI enum drift: {enum_name}")
     enum_pairs = {
         "recordStates": "RecordState", "eventLifecycleStatuses": "EventLifecycleStatus",
         "clientConfirmationStatuses": "ClientConfirmationStatus", "assignmentStatuses": "AssignmentStatus",
