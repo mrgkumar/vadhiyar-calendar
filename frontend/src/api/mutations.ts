@@ -58,6 +58,9 @@ export class HttpMutationTransport implements MutationTransport {
     const calendarRetry = request.entityType === "calendarQueue" && request.operation === "UPDATE";
     const seriesReconcile = request.entityType === "eventSeries" && request.operation === "UPDATE" && request.payload && typeof request.payload === "object" && "previewFingerprint" in request.payload;
     const seriesGenerate = request.entityType === "eventSeries" && request.operation === "UPDATE" && request.payload && typeof request.payload === "object" && (request.payload as Record<string, unknown>).generate === true;
+    if (request.entityType === "eventSeries" && request.operation === "UPDATE" && !seriesReconcile && !seriesGenerate) {
+      throw new MutationError("SERIES_RECONCILIATION_REQUIRED");
+    }
     const colleagueContactCreate = request.entityType === "colleagueDetails" && request.operation === "CREATE";
     const colleagueContactMutation = request.entityType === "colleagueDetails";
     const importantDateCreate = request.entityType === "clientImportantDates" && request.operation === "CREATE";

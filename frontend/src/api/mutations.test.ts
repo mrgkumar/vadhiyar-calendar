@@ -155,6 +155,17 @@ describe("HttpMutationTransport", () => {
     expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/event-series/${eventId}/generate`, expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 
+  it("rejects generic recurring-series updates before network access", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const request: MutationRequest & { idempotencyKey: string } = {
+      requestId: "series-generic-update", entityType: "eventSeries", entityId: eventId,
+      operation: "UPDATE", baseVersion: 1, payload: { endDate: "2027-08-08" }, idempotencyKey: "series-generic-update",
+    };
+    await expect(new HttpMutationTransport("https://api.example.test", syncTransport("eventSeries"), async () => 1, fetcher).send(request))
+      .rejects.toMatchObject({ code: "SERIES_RECONCILIATION_REQUIRED" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("sends event-type creation to the admin catalog endpoint", async () => {
     Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ event_type_id: eventId, version: 1 }), { status: 201 }));

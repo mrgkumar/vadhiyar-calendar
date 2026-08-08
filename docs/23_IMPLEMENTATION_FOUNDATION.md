@@ -1086,6 +1086,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   API handlers no longer inspect worksheet-backed repository rows directly.
 - The unavailable recurrence service implements the same read seam and fails
   closed with the API’s controlled `503` response when no repository is configured.
+- The browser mutation transport rejects generic `EventSeries` updates before
+  network access; series changes must use the preview/fingerprint approval seam
+  or the explicit occurrence-generation endpoint.
 - New series creation now rejects archived/deleted clients and event types,
   matching one-time ceremony reference validation; existing historical series
   are not rewritten by this check.
