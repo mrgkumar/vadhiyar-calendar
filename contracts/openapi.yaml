@@ -1016,6 +1016,7 @@ components:
     EventPatch:
       type: object
       properties:
+        eventTypeId: {type: [string, "null"], format: uuid}
         title: {type: string}
         startDateTimeUtc: {type: string, format: date-time}
         endDateTimeUtc: {type: string, format: date-time}

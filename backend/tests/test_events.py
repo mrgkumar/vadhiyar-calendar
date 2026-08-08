@@ -70,6 +70,23 @@ def test_event_patch_api_does_not_accept_derived_fields() -> None:
     assert "readinessStatus" not in EventPatch.model_fields
 
 
+def test_event_type_id_patch_is_authoritative_and_validated() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    event_types = EventTypeService(repo)
+    first_type = event_types.create(owner, EventTypeCreate(name="Fictional Homam", record_state="ACTIVE"), request_id=uuid4()).event_type_id
+    second_type = event_types.create(owner, EventTypeCreate(name="Fictional Puja", record_state="ACTIVE"), request_id=uuid4()).event_type_id
+    service = EventService(repo)
+    created = service.create(owner, EventCreate(client_id=client_id, event_type_id=first_type, title="Fictional ceremony",
+                              start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
+                              timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    patch = EventPatch.model_validate({"eventTypeId": str(second_type)})
+    service.update(owner, created.event_id, patch.to_patch(), expected_version=1, request_id=uuid4())
+    assert repo.get_row("Events", created.event_id)["EventTypeID"] == str(second_type)
+    with pytest.raises(KeyError):
+        service.update(owner, created.event_id, {"EventTypeID": str(uuid4())}, expected_version=2, request_id=uuid4())
+
+
 def test_confirmed_event_requires_duration_and_location_decision() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id

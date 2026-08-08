@@ -166,6 +166,10 @@ class EventService:
         existing = self.repository.get_row("Events", event_id)
         if existing is None or existing.get("DeletedAt"):
             raise EventNotFoundError(event_id)
+        if "EventTypeID" in patch and patch["EventTypeID"] is not None:
+            event_type = self.repository.get_row("EventTypes", UUID(str(patch["EventTypeID"])))
+            if event_type is None or event_type.get("DeletedAt") or event_type.get("RecordState") == "ARCHIVED":
+                raise EventNotFoundError(patch["EventTypeID"])
         merged = dict(existing)
         merged.update(patch)
         if merged.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value:

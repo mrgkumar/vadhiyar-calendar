@@ -1028,3 +1028,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   payload as the timing and location fields.
 - These fields remain authoritative event inputs; readiness, coverage, and
   operational risk calculations are not performed or overridden by the form.
+
+## Event type patch closure
+
+- `eventTypeId` is now accepted by the authoritative event PATCH model and
+  OpenAPI contract, validated against active `EventTypes`, and persisted as
+  `EventTypeID`.
+- Unknown or archived event types fail closed; the editor cannot silently
+  report a successful local change that the backend would discard.
