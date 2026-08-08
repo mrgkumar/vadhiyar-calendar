@@ -121,6 +121,15 @@ describe("HttpSyncTransport", () => {
     expect(payload.records.colleagueDetails?.[0]).toMatchObject({ id: contactId, colleagueId: id, contactType: "PHONE", isPrimary: true, whatsAppEnabled: true });
   });
 
+  it("preserves event operational calculation freshness", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      environment: "production", dataset_generation: "generation-15", cursor: 15,
+      records: { Events: [{ EventID: id, ClientID: "00000000-0000-0000-0000-000000000009", Title: "Fictional ceremony", StartDateTimeUTC: "2026-08-08T04:30:00Z", Timezone: "Asia/Kolkata", Location: "Fictional venue", LifecycleStatus: "CONFIRMED", ClientConfirmationStatus: "CONFIRMED", AssistantCoverageStatus: "CONFIRMED", CoverageRequired: false, ReadinessStatus: "READY", ReadinessReasonJSON: [], LastOperationalCalculatedAt: "2026-08-08T00:00:00Z", Version: 2 }] },
+    })));
+    const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
+    expect(payload.records.events?.[0]).toMatchObject({ id, lastOperationalCalculatedAt: "2026-08-08T00:00:00Z" });
+  });
+
   it("maps admin-only user authorization projections", async () => {
     const id = "00000000-0000-0000-0000-000000000099";
     const transport = new HttpSyncTransport("https://api.example.test", async () => new Response(JSON.stringify({

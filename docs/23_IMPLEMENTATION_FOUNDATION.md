@@ -98,6 +98,8 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - delta UPSERT/DELETE/REVOKE changes apply in one IndexedDB transaction;
 - cursor advancement rolls back with failed writes;
 - dataset-generation changes and RESET pages require bootstrap;
+- API bootstrap/delta mapping preserves event operational-calculation freshness
+  through the authorized cache and ceremony detail surface;
 - pending mutations are preserved during bootstrap;
 - assistant delta authorization loads the current event/assignment graph once
   per page rather than issuing a worksheet read for every changed record;
