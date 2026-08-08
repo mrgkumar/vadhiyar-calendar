@@ -69,6 +69,44 @@ def test_google_repository_reads_exact_headers_and_maps_rows() -> None:
     assert rows[0]["DisplayName"] == "Fictional Client"
 
 
+def test_google_repository_exposes_canonical_typed_client_rows() -> None:
+    from app.repositories.sheet_schema import SheetSchema
+    client_id = str(uuid4())
+    columns = client_header()
+    schema = SheetSchema({"Clients": columns})
+    typed = GoogleSheetsRepository(
+        "fixture-sheet", FakeService({"Clients": [columns, client_row(client_id)]}, ["Clients"]), schema,
+    ).list_typed_rows("Clients")
+    assert str(typed[0].client_id) == client_id
+
+
+def test_google_repository_exposes_typed_event_rows_with_decoded_state() -> None:
+    from app.repositories.sheet_schema import SheetSchema
+    event_id, client_id = str(uuid4()), str(uuid4())
+    columns = [
+        "EventID", "EventSeriesID", "OccurrenceKey", "OccurrenceSource", "OccurrenceOverride", "GeneratedFromSeriesVersion",
+        "ClientID", "EventTypeID", "Title", "StartDateTimeUTC", "EndDateTimeUTC", "Timezone", "Location", "LocationPending",
+        "MapsURL", "LifecycleStatus", "ClientConfirmationStatus", "AssistantCoverageStatus", "CoverageRequired", "ReadinessStatus",
+        "ReadinessReasonJSON", "LastOperationalCalculatedAt", "Requirements", "AssistantVisibleNotes", "InternalNotes",
+        "CalendarProjectionRequired", "CalendarEventID", "CalendarSyncStatus", "Version", "CreatedAt", "CreatedBy", "UpdatedAt",
+        "UpdatedBy", "DeletedAt",
+    ]
+    row = {column: None for column in columns}
+    row.update({
+        "EventID": event_id, "OccurrenceSource": "MANUAL", "OccurrenceOverride": "FALSE", "ClientID": client_id,
+        "Title": "Fictional ceremony", "StartDateTimeUTC": "2026-08-08T04:30:00+00:00", "Timezone": "Asia/Kolkata",
+        "LocationPending": "TRUE", "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED",
+        "AssistantCoverageStatus": "NOT_REQUIRED", "CoverageRequired": "FALSE", "ReadinessStatus": "READY",
+        "ReadinessReasonJSON": "[]", "CalendarProjectionRequired": "FALSE", "CalendarSyncStatus": "NOT_REQUIRED", "Version": "1",
+    })
+    typed = GoogleSheetsRepository(
+        "fixture-sheet", FakeService({"Events": [columns, [row[column] for column in columns]]}, ["Events"]), SheetSchema({"Events": columns}),
+    ).list_typed_rows("Events")
+    assert str(typed[0].event_id) == event_id
+    assert typed[0].location_pending is True
+    assert typed[0].readiness_reason_json == []
+
+
 def test_google_repository_verifies_worksheet_set_and_appends_schema_ordered_values() -> None:
     columns = client_header()
     from app.repositories.sheet_schema import SheetSchema

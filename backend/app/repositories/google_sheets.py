@@ -4,6 +4,9 @@ import json
 from collections.abc import Callable
 from typing import Any, Protocol
 
+from pydantic import BaseModel
+
+from app.repositories.row_mapper import RowMapper
 from app.repositories.sheet_schema import SheetSchema, SheetSchemaError
 
 
@@ -26,6 +29,7 @@ class GoogleSheetsRepository:
         self.spreadsheet_id = spreadsheet_id
         self.service = service
         self.schema = schema or SheetSchema()
+        self.row_mapper = RowMapper()
 
     def verify_workbook(self) -> None:
         response = self.service.spreadsheets().get(
@@ -46,6 +50,10 @@ class GoogleSheetsRepository:
 
     def list_rows(self, sheet_name: str) -> list[dict[str, Any]]:
         return self._read_rows(sheet_name)[1]
+
+    def list_typed_rows(self, sheet_name: str) -> list[BaseModel]:
+        """Return canonical Pydantic row models for typed operational sheets."""
+        return self.row_mapper.parse_many(sheet_name, self.list_rows(sheet_name))
 
     def workbook_snapshot(self) -> dict[str, dict[str, Any]]:
         """Read the exact workbook shape used by the transactional preflight."""

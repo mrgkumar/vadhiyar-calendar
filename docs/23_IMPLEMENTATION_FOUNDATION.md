@@ -181,6 +181,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - Values API cells are normalized at the repository boundary: `*JSON` columns
   become decoded objects and canonical boolean columns become Python booleans,
   keeping credentialed reads consistent with the in-memory repository;
+- `list_typed_rows()` exposes the canonical Pydantic row-mapper seam for typed
+  operational reads; worksheet/dict reads remain available for domain services
+  that intentionally operate on the repository transaction model;
 - workbook verification checks the complete expected worksheet set;
 - append writes preserve schema column order and serialize JSON/boolean cells
   explicitly;

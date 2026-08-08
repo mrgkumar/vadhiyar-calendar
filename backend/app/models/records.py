@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models.enums import (
     AssistantCoverageStatus, CalendarSyncStatus, ClientConfirmationStatus,
@@ -14,6 +14,13 @@ from app.models.enums import (
 
 class RowModel(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="forbid", str_strip_whitespace=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_blank_cells(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            return {key: (None if cell == "" else cell) for key, cell in value.items()}
+        return value
 
 
 class ClientRow(RowModel):
@@ -31,7 +38,10 @@ class ClientRow(RowModel):
     record_state: str = Field(alias="RecordState")
     version: int = Field(alias="Version")
     created_at: datetime | None = Field(default=None, alias="CreatedAt")
+    created_by: str | None = Field(default=None, alias="CreatedBy")
     updated_at: datetime | None = Field(default=None, alias="UpdatedAt")
+    updated_by: str | None = Field(default=None, alias="UpdatedBy")
+    deleted_at: datetime | None = Field(default=None, alias="DeletedAt")
 
 
 class ClientContactRow(RowModel):
@@ -45,6 +55,11 @@ class ClientContactRow(RowModel):
     whatsapp_enabled: bool = Field(alias="WhatsAppEnabled")
     record_state: str = Field(alias="RecordState")
     version: int = Field(alias="Version")
+    created_at: datetime | None = Field(default=None, alias="CreatedAt")
+    created_by: str | None = Field(default=None, alias="CreatedBy")
+    updated_at: datetime | None = Field(default=None, alias="UpdatedAt")
+    updated_by: str | None = Field(default=None, alias="UpdatedBy")
+    deleted_at: datetime | None = Field(default=None, alias="DeletedAt")
 
 
 class EventRow(RowModel):
@@ -77,6 +92,11 @@ class EventRow(RowModel):
     calendar_event_id: str | None = Field(default=None, alias="CalendarEventID")
     calendar_sync_status: CalendarSyncStatus = Field(alias="CalendarSyncStatus")
     version: int = Field(alias="Version")
+    created_at: datetime | None = Field(default=None, alias="CreatedAt")
+    created_by: str | None = Field(default=None, alias="CreatedBy")
+    updated_at: datetime | None = Field(default=None, alias="UpdatedAt")
+    updated_by: str | None = Field(default=None, alias="UpdatedBy")
+    deleted_at: datetime | None = Field(default=None, alias="DeletedAt")
 
     @field_validator("readiness_reason_json", mode="before")
     @classmethod
@@ -100,3 +120,8 @@ class TaskRow(RowModel):
     waiting_on: str | None = Field(default=None, alias="WaitingOn")
     note: str | None = Field(default=None, alias="Note")
     version: int = Field(alias="Version")
+    created_at: datetime | None = Field(default=None, alias="CreatedAt")
+    created_by: str | None = Field(default=None, alias="CreatedBy")
+    updated_at: datetime | None = Field(default=None, alias="UpdatedAt")
+    updated_by: str | None = Field(default=None, alias="UpdatedBy")
+    deleted_at: datetime | None = Field(default=None, alias="DeletedAt")
