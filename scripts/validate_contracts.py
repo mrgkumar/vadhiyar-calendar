@@ -35,6 +35,9 @@ def main() -> int:
             fail(f"worksheet {name} has missing or duplicate columns")
 
     schemas = openapi["components"]["schemas"]
+    for enum_name, values in enums.items():
+        if not isinstance(values, list) or len(values) != len(set(values)):
+            fail(f"duplicate or malformed enum values: {enum_name}")
     enum_pairs = {
         "recordStates": "RecordState", "eventLifecycleStatuses": "EventLifecycleStatus",
         "clientConfirmationStatuses": "ClientConfirmationStatus", "assignmentStatuses": "AssignmentStatus",
@@ -45,8 +48,6 @@ def main() -> int:
     for enum_name, schema_name in enum_pairs.items():
         if enums[enum_name] != schemas[schema_name]["enum"]:
             fail(f"enum drift: {enum_name} vs {schema_name}")
-        if len(enums[enum_name]) != len(set(enums[enum_name])):
-            fail(f"duplicate enum values: {enum_name}")
 
     required_paths = {
         "/auth/logout", "/clients/{clientId}/contacts", "/clients/{clientId}/important-dates",

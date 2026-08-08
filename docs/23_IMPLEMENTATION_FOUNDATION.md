@@ -19,6 +19,8 @@ contract closure changes are added.
 - active-ID, foreign-key, JSON, enum, boolean, and uniqueness verification;
 - enum verification is worksheet/column-specific, so values from a different
   contract enum cannot silently pass validation;
+- contract validation checks uniqueness and list shape for every canonical enum
+  vocabulary, including values used only by Sheets or frontend projections;
 - duplicate checks target each worksheet's primary ID rather than foreign-key
   columns, and validation covers configured foreign keys plus polymorphic task
   targets;

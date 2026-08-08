@@ -12,6 +12,14 @@ def test_contract_validator() -> None:
     assert "contracts: OK" in result.stdout
 
 
+def test_every_canonical_enum_is_unique() -> None:
+    import json
+
+    enums = json.loads((ROOT / "contracts/enums.json").read_text())
+    assert enums
+    assert all(isinstance(values, list) and len(values) == len(set(values)) for values in enums.values())
+
+
 def test_bootstrap_and_schema_verifier(tmp_path: Path) -> None:
     plan = tmp_path / "workbook.json"
     subprocess.run([sys.executable, str(ROOT / "scripts/bootstrap_sheets.py"), "--output", str(plan)], cwd=ROOT, check=True)
