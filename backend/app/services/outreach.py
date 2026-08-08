@@ -53,7 +53,8 @@ class OutreachService:
 
     def _authorize_target(self, user: ApplicationUser, entity_type: str, entity_id: UUID) -> None:
         if user.role is Role.ADMIN:
-            if self.repository.get_row({"EVENT": "Events", "CLIENT": "Clients", "ASSIGNMENT": "EventAssignments"}[entity_type], entity_id) is None:
+            row = self.repository.get_row({"EVENT": "Events", "CLIENT": "Clients", "ASSIGNMENT": "EventAssignments"}[entity_type], entity_id)
+            if row is None or row.get("DeletedAt"):
                 raise OutreachNotFoundError(entity_id)
             return
         if entity_type == "ASSIGNMENT":

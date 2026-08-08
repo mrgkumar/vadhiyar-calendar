@@ -473,6 +473,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 - `OutreachService` and `/api/v1/outreach` support WhatsApp, phone, and email launch logging for authorized event/client/assignment targets.
 - `OutreachLog` records the launch actor, channel, target, context, and timestamp only; it does not claim delivery, answered calls, or successful contact.
+- Outreach launch authorization rejects archived event, client, and assignment targets before writing an `OutreachLog` row.
 - Launch retries replay the original record idempotently. The repository now correctly supports the contract's non-versioned append-only `OutreachLog` worksheet.
 
 ## Source-driven recurrence foundation
