@@ -894,3 +894,14 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   silently fall back to memory.
 - This is a composition and failure-boundary proof only. Live Sheets access
   remains `NOT YET VERIFIED` until dedicated external infrastructure exists.
+
+## Calendar projection worker seam
+
+- `compose_google_calendar_processor` wires the authoritative Sheets runtime
+  to the backend-only `GoogleCalendarProvider` and durable queue processor.
+- `scripts/process_calendar_queue.py` provides an inert-by-default local
+  command and an explicit `--live` path for Cloud Run/worker verification.
+- The worker uses a deterministic system actor for audit evidence and never
+  treats Calendar as operational source of truth.
+- Live queue processing remains `NOT YET VERIFIED` until ADC, Sheets, and a
+  dedicated Calendar are configured.

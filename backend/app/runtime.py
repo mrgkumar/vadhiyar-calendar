@@ -6,6 +6,8 @@ from functools import lru_cache
 from typing import Any
 
 from app.config import Settings
+from app.calendar.google_provider import GoogleCalendarProvider
+from app.calendar.processor import CalendarQueueProcessor
 from app.repositories.google_transactional import GoogleSheetsTransactionalRepository
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
 
@@ -50,3 +52,24 @@ def compose_google_repository(
 
         sheets_service = build_sheets_service()
     return GoogleSheetsTransactionalRepository(settings.operational_spreadsheet_id, sheets_service)
+
+
+def compose_google_calendar_processor(
+    settings: Settings,
+    *,
+    repository: GoogleSheetsTransactionalRepository | TransactionalInMemorySheetsRepository | None = None,
+    calendar_service: Any | None = None,
+) -> CalendarQueueProcessor:
+    """Compose the backend Calendar worker with injectable provider seams.
+
+    The processor only mutates authoritative queue/event state through the
+    supplied repository after an outward Calendar result. No browser-facing
+    Google client is involved.
+    """
+    if repository is None:
+        repository = compose_google_repository(settings)
+    if calendar_service is None:
+        from app.google_clients import build_calendar_service
+
+        calendar_service = build_calendar_service()
+    return CalendarQueueProcessor(repository, GoogleCalendarProvider(calendar_service, settings.calendar_id))

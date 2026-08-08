@@ -3,7 +3,8 @@ from app.api.events import get_event_service
 from app.config import Settings
 from app.repositories.google_transactional import GoogleSheetsTransactionalRepository
 from app.repositories.transactional import TransactionalInMemorySheetsRepository
-from app.runtime import compose_google_repository, get_runtime_repository
+from app.runtime import compose_google_calendar_processor, compose_google_repository, get_runtime_repository
+from app.calendar.processor import CalendarQueueProcessor
 from app.services.clients import ClientCreationService, ClientReadService
 from app.services.events import EventService
 
@@ -68,3 +69,23 @@ def test_google_repository_composition_is_explicit_and_injectable() -> None:
     repository = compose_google_repository(settings, sheets_service=Service())
     assert isinstance(repository, GoogleSheetsTransactionalRepository)
     assert repository.spreadsheet_id == "fictional-sheet"
+
+
+def test_calendar_processor_composition_is_backend_only_and_injectable() -> None:
+    class CalendarService:
+        pass
+
+    settings = Settings(
+        google_oauth_client_id="fictional-client",
+        operational_spreadsheet_id="fictional-sheet",
+        calendar_id="fictional-calendar",
+        panchangam_source_spreadsheet_id="fictional-panchangam",
+        session_secret="a-development-secret-long-enough",
+    )
+    processor = compose_google_calendar_processor(
+        settings,
+        repository=TransactionalInMemorySheetsRepository(),
+        calendar_service=CalendarService(),
+    )
+    assert isinstance(processor, CalendarQueueProcessor)
+    assert processor.provider.calendar_id == "fictional-calendar"

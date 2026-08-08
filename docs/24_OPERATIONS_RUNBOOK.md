@@ -96,6 +96,22 @@ Run:
 The created test event must be deleted or otherwise isolated by the smoke
 harness. Calendar remains an outward projection, never operational truth.
 
+### Calendar projection worker
+
+The backend worker processes due `CalendarSyncQueue` rows using the Google
+service identity and writes queue/event state only after each provider result.
+It is intentionally inert without `--live`:
+
+```bash
+VADHIYAR_RUNTIME_MODE=google .venv/bin/python scripts/process_calendar_queue.py
+VADHIYAR_RUNTIME_MODE=google .venv/bin/python scripts/process_calendar_queue.py --live
+```
+
+The first command reports `NOT YET VERIFIED`; the second requires production
+settings, ADC, access to the operational workbook, and the configured
+Calendar. The worker uses a deterministic system audit actor and never
+exposes Google credentials to the browser.
+
 ### Deployment
 
 GitHub Pages requires the repository Pages source to be GitHub Actions plus the
