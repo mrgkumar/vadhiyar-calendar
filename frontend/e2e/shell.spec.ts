@@ -64,6 +64,12 @@ test("Today renders cached data without a routine API request", async ({ page })
   expect(apiRequests).toEqual([]);
 });
 
+test("This Week renders all current-week cached ceremonies", async ({ page }) => {
+  await page.goto("/week");
+  await expect(page.getByRole("heading", { name: "This Week" })).toBeVisible();
+  await expect(page.getByTestId("compact-event-row")).toHaveCount(2);
+});
+
 test("primary controls expose a visible keyboard focus indicator", async ({ page }) => {
   await page.goto("/");
   const today = page.getByRole("link", { name: "Today" });
