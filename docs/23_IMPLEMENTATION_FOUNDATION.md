@@ -133,6 +133,7 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - assignment overlap, lead overlap, time-buffer, and coverage-gap warnings
   are materialized with deterministic fingerprints, reason codes, explanations,
   suggested actions, and rule/version provenance;
+- assignment create/update mutations invoke the same conflict recalculation seam after their atomic assignment/event coverage transaction;
 - repeated recalculation updates one logical warning instead of duplicating it;
 - acknowledged, resolved, and dismissed warning state is retained, while an
   open warning that disappears from the input is resolved;

@@ -48,9 +48,9 @@ class AssignmentDuplicateError(ValueError):
 
 
 class AssignmentService:
-    def __init__(self, repository: AssignmentRepository) -> None:
+    def __init__(self, repository: AssignmentRepository, conflict_service=None) -> None:
         self.repository = repository
-        self.events = EventService(repository)
+        self.events = EventService(repository, conflict_service=conflict_service)
 
     def list(self, user: ApplicationUser) -> list[dict[str, Any]]:
         rows = [row for row in self.repository.list_rows("EventAssignments") if not row.get("DeletedAt")]
@@ -76,6 +76,7 @@ class AssignmentService:
         if self.repository.get_processed(request_id) is not None:
             result = self.repository.apply_batch([assignment_request], now=now)[0]
             current_event = self.repository.get_row("Events", data.event_id)
+            self.events.recalculate_conflicts(user, request_id=request_id, now=now)
             return self._result(result.record, current_event, replayed=result.replayed)
         event = self.repository.get_row("Events", data.event_id)
         colleague = self.repository.get_row("Colleagues", data.colleague_id)
@@ -90,6 +91,7 @@ class AssignmentService:
             self._event_recalculation_request(user, data.event_id, event_patch, int(event["Version"]), request_id),
         ], now=now)
         result = results[0]
+        self.events.recalculate_conflicts(user, request_id=request_id, now=now)
         return AssignmentMutationResult(assignment_id=assignment_id, version=result.version,
                                         assignment_status=data.assignment_status, coverage_status=coverage.status,
                                         readiness_status=readiness.status,
@@ -121,12 +123,14 @@ class AssignmentService:
                             expected_version=expected_version)
         if self.repository.get_processed(request_id) is not None:
             result = self.repository.apply_batch([assignment_request], now=now)[0]
+            self.events.recalculate_conflicts(user, request_id=request_id, now=now)
             return self._result(result.record, event, replayed=result.replayed)
         results = self.repository.apply_batch([
             assignment_request,
             self._event_recalculation_request(user, UUID(str(existing["EventID"])), event_patch, int(event["Version"]), request_id),
         ], now=now)
         result = results[0]
+        self.events.recalculate_conflicts(user, request_id=request_id, now=now)
         return AssignmentMutationResult(assignment_id=assignment_id, version=result.version,
                                         assignment_status=AssignmentStatus(str(merged["AssignmentStatus"])),
                                         coverage_status=coverage.status, readiness_status=readiness.status,

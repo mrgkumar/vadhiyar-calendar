@@ -45,6 +45,27 @@ def test_assignment_recalculates_event_coverage_and_readiness_atomically() -> No
     assert repo.get_row("Events", event.event_id)["Version"] == 3
 
 
+def test_assignment_mutations_trigger_operational_conflict_recalculation() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    event = setup_event(repo, owner)
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Fictional Purohit", record_state=RecordState.ACTIVE), request_id=uuid4())
+
+    class SpyConflictService:
+        def __init__(self) -> None:
+            self.requests: list = []
+
+        def recalculate(self, user, *, request_id, now=None):
+            self.requests.append(request_id)
+            return {"evaluatedEvents": 0, "activeConflicts": 0, "materializedChanges": 0}
+
+    spy = SpyConflictService()
+    service = AssignmentService(repo, conflict_service=spy)
+    created = service.create(owner, AssignmentCreate(event_id=event.event_id, colleague_id=colleague.colleague_id,
+        assigned_role="ASSISTANT", assignment_status=AssignmentStatus.PENDING), request_id=uuid4())
+    service.update(owner, created.assignment_id, {"AssignmentStatus": "CONFIRMED"}, expected_version=1, request_id=uuid4())
+    assert len(spy.requests) == 2
+
+
 def test_assignment_uniqueness_and_optimistic_version_are_enforced() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     event = setup_event(repo, owner)

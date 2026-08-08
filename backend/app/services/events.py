@@ -161,7 +161,7 @@ class EventService:
         if getattr(self.repository, "get_processed", lambda _request_id: None)(request_id) is not None:
             result = self.repository.apply(event_request, now=now)
             if data.lifecycle_status is EventLifecycleStatus.CONFIRMED:
-                self._recalculate_conflicts(user, request_id=request_id, now=now)
+                self.recalculate_conflicts(user, request_id=request_id, now=now)
             return self._result_from_record(result.record, result.version, replayed=result.replayed)
         requests = [event_request]
         queue_request = self._calendar_queue_request(user, event_id, record, request_id=request_id, now=now)
@@ -170,7 +170,7 @@ class EventService:
         results = self._apply_requests(requests, now=now)
         result = results[0]
         if data.lifecycle_status is EventLifecycleStatus.CONFIRMED:
-            self._recalculate_conflicts(user, request_id=request_id, now=now)
+            self.recalculate_conflicts(user, request_id=request_id, now=now)
         return EventMutationResult(event_id=event_id, version=result.version, coverage_status=coverage.status,
                                    readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
                                    replayed=result.replayed)
@@ -221,7 +221,7 @@ class EventService:
                 merged.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value
                 and existing.get("LifecycleStatus") != EventLifecycleStatus.CONFIRMED.value
             ):
-                self._recalculate_conflicts(user, request_id=request_id, now=now)
+                self.recalculate_conflicts(user, request_id=request_id, now=now)
             return self._result_from_record(result.record, result.version, replayed=result.replayed)
         requests = [event_request]
         merged_after = dict(merged)
@@ -235,7 +235,7 @@ class EventService:
             merged.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value
             and existing.get("LifecycleStatus") != EventLifecycleStatus.CONFIRMED.value
         ):
-            self._recalculate_conflicts(user, request_id=request_id, now=now)
+            self.recalculate_conflicts(user, request_id=request_id, now=now)
         return EventMutationResult(event_id=event_id, version=result.version, coverage_status=coverage.status,
                                    readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
                                    replayed=result.replayed)
@@ -354,7 +354,7 @@ class EventService:
         apply_batch = getattr(self.repository, "apply_batch", None)
         return apply_batch(requests, now=now) if apply_batch else [self.repository.apply(requests[0], now=now)]
 
-    def _recalculate_conflicts(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None) -> None:
+    def recalculate_conflicts(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None) -> None:
         if self.conflict_service is None:
             return
         self.conflict_service.recalculate(user, request_id=uuid5(NAMESPACE_URL, f"{request_id}/conflicts"), now=now)
