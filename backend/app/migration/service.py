@@ -16,6 +16,14 @@ from app.services.events import EventCreate, EventService
 from app.services.series import EventSeriesCreate, SeriesService
 
 
+def _as_bool(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"true", "1", "yes"}
+    return bool(value)
+
+
 class MigrationIssue(BaseModel):
     entity_type: str
     source_index: int
@@ -169,7 +177,7 @@ class LegacyMigrationService:
         missing = [key for key in required if not item.get(key)]
         if missing:
             raise ValueError(f"Missing: {', '.join(missing)}.")
-        return EventCreate(client_id=item["clientId"], event_type_id=item.get("eventTypeId"), title=str(item["title"]), start_datetime_utc=item["startDateTimeUtc"], end_datetime_utc=item.get("endDateTimeUtc"), timezone=str(item["timezone"]), location=item.get("location"), location_pending=bool(item.get("locationPending", not item.get("location"))), maps_url=item.get("mapsUrl"), lifecycle_status=EventLifecycleStatus(str(item.get("lifecycleStatus", "TENTATIVE"))), client_confirmation_status=ClientConfirmationStatus(str(item.get("clientConfirmationStatus", "UNKNOWN"))), requirements=item.get("requirements"), assistant_visible_notes=item.get("assistantVisibleNotes"), internal_notes=item.get("internalNotes"), calendar_projection_required=bool(item.get("calendarProjectionRequired", False)))
+        return EventCreate(client_id=item["clientId"], event_type_id=item.get("eventTypeId"), title=str(item["title"]), start_datetime_utc=item["startDateTimeUtc"], end_datetime_utc=item.get("endDateTimeUtc"), timezone=str(item["timezone"]), location=item.get("location"), location_pending=_as_bool(item.get("locationPending", not item.get("location"))), maps_url=item.get("mapsUrl"), lifecycle_status=EventLifecycleStatus(str(item.get("lifecycleStatus", "TENTATIVE"))), client_confirmation_status=ClientConfirmationStatus(str(item.get("clientConfirmationStatus", "UNKNOWN"))), requirements=item.get("requirements"), assistant_visible_notes=item.get("assistantVisibleNotes"), internal_notes=item.get("internalNotes"), calendar_projection_required=_as_bool(item.get("calendarProjectionRequired", False)))
 
     @staticmethod
     def _series(item: dict[str, Any]) -> EventSeriesCreate:

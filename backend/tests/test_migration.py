@@ -52,3 +52,11 @@ def test_migration_duplicate_phone_is_visible_and_quarantined() -> None:
     applied = service.apply(owner, source, request_id=uuid4())
     assert applied.clients_written == 1 and applied.intake_rows_written == 1
     assert len(repo.list_rows("Clients")) == 1 and len(repo.list_rows("IntakeRequests")) == 1
+
+
+def test_migration_preserves_string_false_event_flags() -> None:
+    service = LegacyMigrationService(TransactionalInMemorySheetsRepository())
+    event = service._event({"clientId": str(uuid4()), "title": "Fictional imported event", "startDateTimeUtc": "2026-08-15T04:30:00Z",
+        "timezone": "Asia/Kolkata", "locationPending": "FALSE", "calendarProjectionRequired": "FALSE"})
+    assert event.location_pending is False
+    assert event.calendar_projection_required is False
