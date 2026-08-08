@@ -1,12 +1,12 @@
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
 from app.api.events import EventInput, EventPatch, create_event, get_event, list_events, update_event, archive_event
 from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
 from app.models.enums import EventLifecycleStatus, Role
-from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
 from app.services.event_types import EventTypeCreate, EventTypeService
 from app.services.events import EventCreate, EventService
@@ -102,3 +102,17 @@ def test_event_create_retry_replays_without_reapplying_calendar_queue() -> None:
     replay = service.create(owner, data, request_id=request_id)
     assert first.event_id == replay.event_id and replay.replayed is True
     assert len(repo.list_rows("CalendarSyncQueue")) == 1
+
+
+def test_material_event_change_reuses_existing_synced_calendar_queue_row() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = EventService(repo)
+    created = service.create(owner, EventCreate(client_id=client_id, title="Fictional projected event", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status="CONFIRMED", calendar_projection_required=True), request_id=uuid4())
+    queued = repo.list_rows("CalendarSyncQueue")[0]
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.calendar.synced", entity_type="CalendarSyncQueue", entity_id=UUID(queued["QueueID"]), operation="UPDATE", record={"Status": "SYNCED"}, expected_version=queued["Version"]))
+
+    service.update(owner, created.event_id, {"StartDateTimeUTC": "2026-08-08T11:00:00+00:00"}, expected_version=1, request_id=uuid4())
+    rows = repo.list_rows("CalendarSyncQueue")
+    assert len(rows) == 1
+    assert rows[0]["QueueID"] == queued["QueueID"] and rows[0]["Status"] == "PENDING"

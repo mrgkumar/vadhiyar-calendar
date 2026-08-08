@@ -38,10 +38,13 @@ class CalendarQueueService:
             operation = CalendarQueueOperation.DELETE.value
         else:
             return None
-        existing = next((row for row in self.repository.list_rows("CalendarSyncQueue") if str(row.get("EventID")) == str(event_id) and not row.get("DeletedAt") and row.get("Status") in {CalendarSyncStatus.PENDING.value, CalendarSyncStatus.RETRY.value}), None)
+        # Reuse the durable per-event queue row even after SYNCED/FAILED. A
+        # deterministic QueueID must not be recreated after a prior projection.
+        existing = next((row for row in self.repository.list_rows("CalendarSyncQueue")
+                         if str(row.get("EventID")) == str(event_id) and not row.get("DeletedAt")), None)
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         if existing:
-            result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email, action="calendar.enqueue", entity_type="CalendarSyncQueue", entity_id=UUID(str(existing["QueueID"])), operation="UPDATE", record={"Operation": operation, "Status": CalendarSyncStatus.PENDING.value, "NextAttemptAt": timestamp, "LastErrorCode": None, "LastErrorMessage": None}, expected_version=int(existing["Version"])), now=now)
+            result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email, action="calendar.enqueue", entity_type="CalendarSyncQueue", entity_id=UUID(str(existing["QueueID"])), operation="UPDATE", record={"Operation": operation, "Status": CalendarSyncStatus.PENDING.value, "AttemptCount": 0, "NextAttemptAt": timestamp, "LastAttemptAt": None, "LastErrorCode": None, "LastErrorMessage": None}, expected_version=int(existing["Version"])), now=now)
         else:
             queue_id = uuid5(NAMESPACE_URL, f"vadhiyar/calendar-queue/{request_id}")
             record = {"QueueID": str(queue_id), "EventID": str(event_id), "Operation": operation, "Status": CalendarSyncStatus.PENDING.value, "AttemptCount": 0, "NextAttemptAt": timestamp, "LastAttemptAt": None, "LastErrorCode": None, "LastErrorMessage": None, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}

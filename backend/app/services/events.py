@@ -304,12 +304,14 @@ class EventService:
         else:
             return None
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
+        # Queue identity is one durable row per event. Reuse it after SYNCED or
+        # FAILED rather than issuing a duplicate CREATE for the deterministic ID.
         existing = next((row for row in self.repository.list_rows("CalendarSyncQueue") if str(row.get("EventID")) == str(event_id)
-                         and not row.get("DeletedAt") and row.get("Status") in {"PENDING", "RETRY"}), None)
+                         and not row.get("DeletedAt")), None)
         if existing:
             return MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/calendar"), user_id=user.user_id, user_email=user.email,
                 action="calendar.enqueue", entity_type="CalendarSyncQueue", entity_id=UUID(str(existing["QueueID"])), operation="UPDATE",
-                record={"Operation": operation, "Status": "PENDING", "NextAttemptAt": timestamp, "LastErrorCode": None, "LastErrorMessage": None}, expected_version=int(existing["Version"]))
+                record={"Operation": operation, "Status": "PENDING", "AttemptCount": 0, "NextAttemptAt": timestamp, "LastAttemptAt": None, "LastErrorCode": None, "LastErrorMessage": None}, expected_version=int(existing["Version"]))
         queue_id = uuid5(NAMESPACE_URL, f"vadhiyar/calendar-queue/{event_id}")
         return MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/calendar"), user_id=user.user_id, user_email=user.email,
             action="calendar.enqueue", entity_type="CalendarSyncQueue", entity_id=queue_id, operation="CREATE", record={
