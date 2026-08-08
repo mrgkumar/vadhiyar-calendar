@@ -928,7 +928,7 @@ components:
 
     EventInput:
       type: object
-      required: [clientId, title, startDateTimeUtc, timezone, lifecycleStatus]
+      required: [clientId, title, startDateTimeUtc, timezone, lifecycleStatus, coverageRequired]
       properties:
         clientId: {type: string, format: uuid}
         eventTypeId: {type: [string, "null"], format: uuid}
@@ -944,6 +944,7 @@ components:
         requirements: {type: string}
         assistantVisibleNotes: {type: string}
         internalNotes: {type: string}
+        coverageRequired: {type: boolean}
         calendarProjectionRequired: {type: boolean}
 
     EventPatch:
@@ -960,6 +961,7 @@ components:
         requirements: {type: string}
         assistantVisibleNotes: {type: string}
         internalNotes: {type: string}
+        coverageRequired: {type: boolean}
         calendarProjectionRequired: {type: boolean}
 
     TaskInput:
@@ -990,7 +992,7 @@ components:
 
     EventSeriesInput:
       type: object
-      required: [clientId, title, recurrenceMode, startDate, defaultStartTime]
+      required: [clientId, title, recurrenceMode, startDate, defaultStartTime, defaultCoverageRequired]
       properties:
         clientId: {type: string, format: uuid}
         eventTypeId: {type: [string, "null"], format: uuid}
@@ -1002,6 +1004,7 @@ components:
         startDate: {type: string, format: date}
         endDate: {type: [string, "null"], format: date}
         defaultStartTime: {type: string}
+        defaultCoverageRequired: {type: boolean}
 
     SeriesReconciliationInput:
       type: object

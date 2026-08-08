@@ -51,7 +51,11 @@ Summary records carry Version and, when useful, DetailVersion. Detail endpoints 
 
 ## Event writes
 
-Create/update returns authoritative Event plus recalculated assistant coverage/readiness, visible affected operational warnings, and projection/sync metadata. Material change behavior is defined in the domain document.
+Create/update accepts the authoritative `coverageRequired` input and returns
+the Event plus recalculated assistant coverage/readiness, visible affected
+operational warnings, and projection/sync metadata. Material change behavior
+is defined in the domain document. The derived coverage status itself is not
+client-writable.
 
 ## Assignment writes
 

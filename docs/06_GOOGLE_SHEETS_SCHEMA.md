@@ -131,7 +131,7 @@ EventSeriesID | ClientID | EventTypeID | Title |
 RecurrenceMode | RecurrenceConfigJSON |
 StartDate | EndDate | GenerationHorizonDate |
 DefaultStartTime | DefaultDurationMinutes | DefaultLocation |
-DefaultMapsURL | DefaultRequirements |
+DefaultMapsURL | DefaultRequirements | DefaultCoverageRequired |
 SeriesHealthStatus | SeriesHealthReasonJSON |
 LastGeneratedAt | LastCalculatedAt | RecordState |
 Version | CreatedAt | CreatedBy | UpdatedAt | UpdatedBy | DeletedAt
@@ -177,7 +177,7 @@ StartDateTimeUTC | EndDateTimeUTC | Timezone |
 Location | LocationPending | MapsURL |
 LifecycleStatus |
 ClientConfirmationStatus |
-AssistantCoverageStatus |
+AssistantCoverageStatus | CoverageRequired |
 ReadinessStatus | ReadinessReasonJSON | LastOperationalCalculatedAt |
 Requirements | AssistantVisibleNotes | InternalNotes |
 CalendarProjectionRequired | CalendarEventID | CalendarSyncStatus |
@@ -186,6 +186,9 @@ Version | CreatedAt | CreatedBy | UpdatedAt | UpdatedBy | DeletedAt
 
 Rules:
 - `OccurrenceKey` unique within a series.
+- `CoverageRequired` is authoritative input to the server-derived coverage
+  state; it must be explicitly set for new ceremonies. `NOT_REQUIRED` is not
+  inferred from the absence of assignments.
 - derived columns `AssistantCoverageStatus`, `ReadinessStatus`, `ReadinessReasonJSON`, `LastOperationalCalculatedAt` are server-managed.
 - generated occurrence edits that must survive regeneration set `OccurrenceOverride = TRUE`.
 

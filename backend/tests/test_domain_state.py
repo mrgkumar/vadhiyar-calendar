@@ -43,6 +43,13 @@ def test_coverage_is_independent_from_lifecycle_and_confirmation() -> None:
     assert result.status is AssistantCoverageStatus.PENDING
 
 
+def test_explicit_not_required_is_distinct_from_required_without_assignment() -> None:
+    assert derive_coverage(event(coverage_required=False)).status is AssistantCoverageStatus.NOT_REQUIRED
+    required = derive_coverage(event(coverage_required=True))
+    assert required.status is AssistantCoverageStatus.UNASSIGNED
+    assert required.reasons[0].code == "ASSIGNMENT_UNASSIGNED"
+
+
 def test_confirmed_event_with_pending_client_and_assistant_is_at_risk_with_reasons() -> None:
     assignment = AssignmentState(assignment_id=uuid4(), colleague_id=uuid4(), status=AssignmentStatus.PENDING, assigned_role="Assistant")
     result = derive_readiness(event(client_confirmation_status=ClientConfirmationStatus.PENDING, coverage_required=True, assignments=[assignment]), now=NOW)

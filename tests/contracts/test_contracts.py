@@ -18,3 +18,11 @@ def test_bootstrap_and_schema_verifier(tmp_path: Path) -> None:
     result = subprocess.run([sys.executable, str(ROOT / "scripts/verify_sheets.py"), "--input", str(plan)], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert "schema verification: OK" in result.stdout
+
+
+def test_events_and_series_carry_explicit_coverage_requirement() -> None:
+    import yaml
+
+    schema = yaml.safe_load((ROOT / "contracts/sheet_schema.yaml").read_text())["worksheets"]
+    assert "CoverageRequired" in schema["Events"]
+    assert "DefaultCoverageRequired" in schema["EventSeries"]

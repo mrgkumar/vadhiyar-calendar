@@ -66,6 +66,7 @@ class EventRow(RowModel):
     lifecycle_status: EventLifecycleStatus = Field(alias="LifecycleStatus")
     client_confirmation_status: ClientConfirmationStatus = Field(alias="ClientConfirmationStatus")
     assistant_coverage_status: AssistantCoverageStatus = Field(alias="AssistantCoverageStatus")
+    coverage_required: bool = Field(alias="CoverageRequired")
     readiness_status: EventReadinessStatus = Field(alias="ReadinessStatus")
     readiness_reason_json: list[dict[str, Any]] = Field(alias="ReadinessReasonJSON")
     last_operational_calculated_at: datetime | None = Field(default=None, alias="LastOperationalCalculatedAt")

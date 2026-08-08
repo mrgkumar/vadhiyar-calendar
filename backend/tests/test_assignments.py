@@ -26,7 +26,7 @@ def setup_event(repo, owner):
     return EventService(repo).create(owner, EventCreate(
         client_id=client_id, title="Fictional ceremony", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC),
         end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", location="Fictional locality",
-        lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status="CONFIRMED"), request_id=uuid4())
+        lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status="CONFIRMED", coverage_required=True), request_id=uuid4())
 
 
 def test_assignment_recalculates_event_coverage_and_readiness_atomically() -> None:

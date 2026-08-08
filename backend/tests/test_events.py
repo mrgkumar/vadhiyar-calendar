@@ -33,6 +33,7 @@ def test_event_create_derives_explainable_readiness_and_persists_provenance() ->
     assert any(reason["code"] == "LOCATION_PENDING" for reason in result.readiness_reasons)
     row = repo.get_row("Events", result.event_id)
     assert row["OccurrenceSource"] == "MANUAL" and row["ReadinessReasonJSON"]
+    assert row["CoverageRequired"] is False
 
 
 def test_event_api_create_list_and_detail_routes_use_service() -> None:
@@ -40,7 +41,7 @@ def test_event_api_create_list_and_detail_routes_use_service() -> None:
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = EventService(repo)
     payload = EventInput.model_validate({"clientId": str(client_id), "title": "Fictional ceremony", "startDateTimeUtc": "2026-08-08T10:00:00Z",
-                                         "endDateTimeUtc": "2026-08-08T11:00:00Z", "timezone": "Asia/Kolkata", "lifecycleStatus": "TENTATIVE"})
+                                         "endDateTimeUtc": "2026-08-08T11:00:00Z", "timezone": "Asia/Kolkata", "lifecycleStatus": "TENTATIVE", "coverageRequired": False})
     result = create_event(payload, uuid4(), session(owner), "csrf", service)
     assert result.version == 1
     assert list_events(session(owner), service)[0]["EventID"] == str(result.event_id)

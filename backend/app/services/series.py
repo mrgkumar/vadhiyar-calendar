@@ -37,6 +37,7 @@ class EventSeriesCreate(BaseModel):
     default_location: str | None = None
     default_maps_url: str | None = None
     default_requirements: str | None = None
+    default_coverage_required: bool = False
 
 
 class SeriesMutationResult(BaseModel):
@@ -139,7 +140,8 @@ class SeriesService:
             "Title": data.title, "RecurrenceMode": data.recurrence_mode.value, "RecurrenceConfigJSON": data.recurrence_config,
             "StartDate": data.start_date.isoformat(), "EndDate": data.end_date.isoformat() if data.end_date else None, "GenerationHorizonDate": None,
             "DefaultStartTime": data.default_start_time.isoformat(), "DefaultDurationMinutes": data.default_duration_minutes, "DefaultLocation": data.default_location,
-            "DefaultMapsURL": data.default_maps_url, "DefaultRequirements": data.default_requirements, "SeriesHealthStatus": SeriesHealthStatus.NOT_EVALUATED.value,
+            "DefaultMapsURL": data.default_maps_url, "DefaultRequirements": data.default_requirements, "DefaultCoverageRequired": data.default_coverage_required,
+            "SeriesHealthStatus": SeriesHealthStatus.NOT_EVALUATED.value,
             "SeriesHealthReasonJSON": [], "LastGeneratedAt": None, "LastCalculatedAt": timestamp, "RecordState": RecordState.ACTIVE.value,
             "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
         result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email, action="series.create", entity_type="EventSeries", entity_id=series_id, operation="CREATE", record=row), now=now)
@@ -235,7 +237,7 @@ class SeriesService:
             if key in preview.removals:
                 mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/archive/{key}"), user_id=user.user_id, user_email=user.email,
                     action="series.reconcile_archive_event", entity_type="Events", entity_id=UUID(str(row["EventID"])), operation="DELETE", record={}, expected_version=int(row.get("Version", 1))))
-        series_patch = {key: candidate[key] for key in ("RecurrenceMode", "RecurrenceConfigJSON", "StartDate", "EndDate", "DefaultStartTime", "DefaultDurationMinutes", "DefaultLocation", "DefaultMapsURL", "DefaultRequirements") if candidate.get(key) != current.get(key)}
+        series_patch = {key: candidate[key] for key in ("RecurrenceMode", "RecurrenceConfigJSON", "StartDate", "EndDate", "DefaultStartTime", "DefaultDurationMinutes", "DefaultLocation", "DefaultMapsURL", "DefaultRequirements", "DefaultCoverageRequired") if candidate.get(key) != current.get(key)}
         series_patch.update({"SeriesHealthStatus": generated.health_status.value, "SeriesHealthReasonJSON": [{"code": generated.health_status.value, "explanation": generated.health_reason}], "LastCalculatedAt": timestamp})
         mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/series"), user_id=user.user_id, user_email=user.email,
             action="series.reconcile", entity_type="EventSeries", entity_id=series_id, operation="UPDATE", record=series_patch, expected_version=expected_version))
@@ -256,7 +258,7 @@ class SeriesService:
 
     @staticmethod
     def _patched_series(series: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
-        aliases = {"recurrenceMode": "RecurrenceMode", "recurrenceConfig": "RecurrenceConfigJSON", "startDate": "StartDate", "endDate": "EndDate", "defaultStartTime": "DefaultStartTime", "defaultDurationMinutes": "DefaultDurationMinutes", "defaultLocation": "DefaultLocation", "defaultMapsUrl": "DefaultMapsURL", "defaultRequirements": "DefaultRequirements"}
+        aliases = {"recurrenceMode": "RecurrenceMode", "recurrenceConfig": "RecurrenceConfigJSON", "startDate": "StartDate", "endDate": "EndDate", "defaultStartTime": "DefaultStartTime", "defaultDurationMinutes": "DefaultDurationMinutes", "defaultLocation": "DefaultLocation", "defaultMapsUrl": "DefaultMapsURL", "defaultRequirements": "DefaultRequirements", "defaultCoverageRequired": "DefaultCoverageRequired"}
         candidate = dict(series)
         for key, value in patch.items():
             column = aliases.get(key, key)
@@ -293,7 +295,8 @@ class SeriesService:
     @staticmethod
     def _event_record(event_id: UUID, series: dict[str, Any], occurrence: GeneratedOccurrence, start: datetime, end: datetime, user: ApplicationUser, *, timezone: str, now: datetime | None) -> dict[str, Any]:
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
-        return {"EventID": str(event_id), "EventSeriesID": str(series["EventSeriesID"]), "OccurrenceKey": occurrence.occurrence_key, "OccurrenceSource": OccurrenceSource.SERIES_GENERATED.value, "OccurrenceOverride": occurrence.occurrence_override, "GeneratedFromSeriesVersion": occurrence.generated_from_series_version, "ClientID": str(series["ClientID"]), "EventTypeID": series.get("EventTypeID"), "Title": series["Title"], "StartDateTimeUTC": start.isoformat(), "EndDateTimeUTC": end.isoformat(), "Timezone": timezone, "Location": series.get("DefaultLocation"), "LocationPending": not bool(series.get("DefaultLocation")), "MapsURL": series.get("DefaultMapsURL"), "LifecycleStatus": EventLifecycleStatus.TENTATIVE.value, "ClientConfirmationStatus": ClientConfirmationStatus.UNKNOWN.value, "AssistantCoverageStatus": "NOT_REQUIRED", "ReadinessStatus": "NOT_EVALUATED", "ReadinessReasonJSON": [{"code": "LIFECYCLE_NOT_CONFIRMED", "explanation": "The generated occurrence requires confirmation before operation."}], "LastOperationalCalculatedAt": timestamp, "Requirements": series.get("DefaultRequirements"), "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": CalendarSyncStatus.NOT_REQUIRED.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
+        coverage_required = bool(series.get("DefaultCoverageRequired", False))
+        return {"EventID": str(event_id), "EventSeriesID": str(series["EventSeriesID"]), "OccurrenceKey": occurrence.occurrence_key, "OccurrenceSource": OccurrenceSource.SERIES_GENERATED.value, "OccurrenceOverride": occurrence.occurrence_override, "GeneratedFromSeriesVersion": occurrence.generated_from_series_version, "ClientID": str(series["ClientID"]), "EventTypeID": series.get("EventTypeID"), "Title": series["Title"], "StartDateTimeUTC": start.isoformat(), "EndDateTimeUTC": end.isoformat(), "Timezone": timezone, "Location": series.get("DefaultLocation"), "LocationPending": not bool(series.get("DefaultLocation")), "MapsURL": series.get("DefaultMapsURL"), "LifecycleStatus": EventLifecycleStatus.TENTATIVE.value, "ClientConfirmationStatus": ClientConfirmationStatus.UNKNOWN.value, "AssistantCoverageStatus": "UNASSIGNED" if coverage_required else "NOT_REQUIRED", "CoverageRequired": coverage_required, "ReadinessStatus": "NOT_EVALUATED", "ReadinessReasonJSON": [{"code": "LIFECYCLE_NOT_CONFIRMED", "explanation": "The generated occurrence requires confirmation before operation."}], "LastOperationalCalculatedAt": timestamp, "Requirements": series.get("DefaultRequirements"), "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": CalendarSyncStatus.NOT_REQUIRED.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
 
 
 class SeriesServiceUnavailable(RuntimeError):

@@ -130,6 +130,7 @@ worksheets:
     - DefaultLocation
     - DefaultMapsURL
     - DefaultRequirements
+    - DefaultCoverageRequired
     - SeriesHealthStatus
     - SeriesHealthReasonJSON
     - LastGeneratedAt
@@ -180,6 +181,7 @@ worksheets:
     - LifecycleStatus
     - ClientConfirmationStatus
     - AssistantCoverageStatus
+    - CoverageRequired
     - ReadinessStatus
     - ReadinessReasonJSON
     - LastOperationalCalculatedAt

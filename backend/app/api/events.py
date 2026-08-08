@@ -37,6 +37,7 @@ class EventInput(BaseModel):
     requirements: str | None = None
     assistant_visible_notes: str | None = Field(default=None, alias="assistantVisibleNotes")
     internal_notes: str | None = Field(default=None, alias="internalNotes")
+    coverage_required: bool = Field(alias="coverageRequired")
     calendar_projection_required: bool = Field(default=False, alias="calendarProjectionRequired")
 
     def to_domain(self) -> EventCreate:
@@ -59,6 +60,7 @@ class EventPatch(BaseModel):
     requirements: str | None = None
     assistant_visible_notes: str | None = Field(default=None, alias="assistantVisibleNotes")
     internal_notes: str | None = Field(default=None, alias="internalNotes")
+    coverage_required: bool | None = Field(default=None, alias="coverageRequired")
     calendar_projection_required: bool | None = Field(default=None, alias="calendarProjectionRequired")
 
     def to_patch(self) -> dict[str, object]:
@@ -66,7 +68,8 @@ class EventPatch(BaseModel):
                  "location": "Location", "location_pending": "LocationPending", "maps_url": "MapsURL",
                  "lifecycle_status": "LifecycleStatus", "client_confirmation_status": "ClientConfirmationStatus",
                  "requirements": "Requirements", "assistant_visible_notes": "AssistantVisibleNotes",
-                 "internal_notes": "InternalNotes", "calendar_projection_required": "CalendarProjectionRequired"}
+                 "internal_notes": "InternalNotes", "coverage_required": "CoverageRequired",
+                 "calendar_projection_required": "CalendarProjectionRequired"}
         return {names[key]: (str(value) if isinstance(value, AnyUrl) else value.value if hasattr(value, "value") else value)
                 for key, value in self.model_dump(exclude_unset=True).items()}
 

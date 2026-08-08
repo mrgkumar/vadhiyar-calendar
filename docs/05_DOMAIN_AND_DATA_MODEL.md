@@ -184,6 +184,11 @@ It is derived from:
 - assignment response states;
 - operational assignment conflicts.
 
+The expected requirement is persisted as the authoritative `Events.CoverageRequired`
+field (and `EventSeries.DefaultCoverageRequired` for generated occurrences).
+`NOT_REQUIRED` is therefore an explicit input/series default, never an inference
+from an empty assignment list.
+
 ### 9.4 Readiness
 
 Server-derived:

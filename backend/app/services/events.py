@@ -34,6 +34,7 @@ class EventCreate(BaseModel):
     requirements: str | None = None
     assistant_visible_notes: str | None = None
     internal_notes: str | None = None
+    coverage_required: bool = False
     calendar_projection_required: bool = False
 
     @model_validator(mode="after")
@@ -122,7 +123,8 @@ class EventService:
         timestamp = (self.repository.get_row("Events", event_id) or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         state = CeremonyState(lifecycle_status=data.lifecycle_status, client_confirmation_status=data.client_confirmation_status,
                               start_datetime_utc=data.start_datetime_utc, end_datetime_utc=data.end_datetime_utc,
-                              location=data.location, location_pending=data.location_pending)
+                              location=data.location, location_pending=data.location_pending,
+                              coverage_required=data.coverage_required)
         coverage = derive_coverage(state)
         readiness = derive_readiness(state, now=now)
         record = {
@@ -133,7 +135,7 @@ class EventService:
             "Timezone": data.timezone, "Location": data.location, "LocationPending": data.location_pending,
             "MapsURL": data.maps_url, "LifecycleStatus": data.lifecycle_status.value,
             "ClientConfirmationStatus": data.client_confirmation_status.value, "AssistantCoverageStatus": coverage.status.value,
-            "ReadinessStatus": readiness.status.value, "ReadinessReasonJSON": [reason.model_dump() for reason in readiness.reasons],
+            "CoverageRequired": data.coverage_required, "ReadinessStatus": readiness.status.value, "ReadinessReasonJSON": [reason.model_dump() for reason in readiness.reasons],
             "LastOperationalCalculatedAt": timestamp, "Requirements": data.requirements,
             "AssistantVisibleNotes": data.assistant_visible_notes, "InternalNotes": data.internal_notes,
             "CalendarProjectionRequired": data.calendar_projection_required, "CalendarEventID": None,
@@ -254,7 +256,7 @@ class EventService:
                              client_confirmation_status=ClientConfirmationStatus(str(row["ClientConfirmationStatus"])),
                              start_datetime_utc=_as_datetime(row["StartDateTimeUTC"]), end_datetime_utc=_as_datetime(row["EndDateTimeUTC"]) if row.get("EndDateTimeUTC") else None,
                              location=row.get("Location"), location_pending=_as_bool(row.get("LocationPending")),
-                             coverage_required=bool(assignments), assignments=assignments, tasks=tasks, operational_risks=risks,
+                             coverage_required=_as_bool(row.get("CoverageRequired")), assignments=assignments, tasks=tasks, operational_risks=risks,
                              calendar_projection_required=_as_bool(row.get("CalendarProjectionRequired")), version=int(row.get("Version", 1)))
 
     @staticmethod

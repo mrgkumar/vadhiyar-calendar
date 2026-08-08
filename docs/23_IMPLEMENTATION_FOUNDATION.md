@@ -71,6 +71,8 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   explanations;
 - material confirmed-event changes increment version, request client follow-up,
   and retain Calendar projection intent without sending communication;
+- explicit `CoverageRequired` is persisted on Events and recurring-series
+  defaults; coverage is no longer inferred from assignment-row presence;
 - a credential-free core service enforces client existence, assignment
   uniqueness, and optimistic version checks.
 

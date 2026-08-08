@@ -82,7 +82,7 @@ def verify(payload: dict[str, Any]) -> list[str]:
                 enum_name = enum_columns.get((name, key))
                 if enum_name and value not in (None, "") and value not in enum_values[enum_name]:
                     errors.append(f"{name} row {index}: unknown {enum_name} value {key}={value}")
-                if key in {"Active", "Verified", "IsPrimary", "WhatsAppEnabled", "OccurrenceOverride", "LocationPending", "CalendarProjectionRequired", "Enabled", "IsBlocking"} and value not in (None, "", True, False, "TRUE", "FALSE"):
+                if key in {"Active", "Verified", "IsPrimary", "WhatsAppEnabled", "OccurrenceOverride", "LocationPending", "CalendarProjectionRequired", "CoverageRequired", "DefaultCoverageRequired", "Enabled", "IsBlocking"} and value not in (None, "", True, False, "TRUE", "FALSE"):
                     errors.append(f"{name} row {index}: invalid boolean {key}={value}")
             for id_column in [column for column in columns if column.endswith("ID") and column not in {"RelatedEntityID", "SourceID", "SourceResponseID"}]:
                 value = row.get(id_column)

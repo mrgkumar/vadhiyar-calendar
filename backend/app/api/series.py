@@ -40,6 +40,7 @@ class EventSeriesInput(BaseModel):
     default_location: str | None = Field(default=None, alias="defaultLocation")
     default_maps_url: str | None = Field(default=None, alias="defaultMapsUrl")
     default_requirements: str | None = Field(default=None, alias="defaultRequirements")
+    default_coverage_required: bool = Field(alias="defaultCoverageRequired")
 
     def to_domain(self) -> EventSeriesCreate:
         return EventSeriesCreate.model_validate(self.model_dump())
