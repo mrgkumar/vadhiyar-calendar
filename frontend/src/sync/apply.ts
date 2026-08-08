@@ -27,13 +27,30 @@ function recordPayload(change: DeltaChange): Record<string, unknown> {
   return payload;
 }
 
+function recordVersion(value: unknown): number | undefined {
+  const version = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : undefined;
+  return version !== undefined && Number.isFinite(version) ? version : undefined;
+}
+
+function incomingVersion(change: DeltaChange, payload?: Record<string, unknown>): number | undefined {
+  return recordVersion(change.recordVersion) ?? recordVersion(payload?.version);
+}
+
 async function writeChange(db: VadhiyarDatabase, change: DeltaChange): Promise<void> {
   const table = entityTable(db, change.entityType);
+  const current = await table.get(change.entityId) as Record<string, unknown> | undefined;
   if (change.operation === "UPSERT") {
-    await table.put(recordPayload(change));
+    const payload = recordPayload(change);
+    const currentVersion = recordVersion(current?.version);
+    const nextVersion = incomingVersion(change, payload);
+    if (currentVersion !== undefined && nextVersion !== undefined && nextVersion < currentVersion) return;
+    await table.put(payload);
     return;
   }
   if (change.operation === "DELETE" || change.operation === "REVOKE") {
+    const currentVersion = recordVersion(current?.version);
+    const nextVersion = incomingVersion(change);
+    if (currentVersion !== undefined && nextVersion !== undefined && nextVersion < currentVersion) return;
     await table.delete(change.entityId);
     return;
   }

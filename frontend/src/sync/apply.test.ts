@@ -54,6 +54,18 @@ describe("atomic cache synchronization", () => {
     expect((await db.syncState.get("current"))?.cursor).toBe(5);
   });
 
+  it("ignores stale per-record changes while advancing the page cursor", async () => {
+    db = database();
+    await applyBootstrap(db, { cursor: 5, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Current", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 4 }] } }, { environment: "test", subject: "sync-user" });
+    await applyDelta(db, { cursor: 9, datasetGeneration: "one", changes: [
+      { operation: "UPSERT", entityType: "events", entityId: "event-1", recordVersion: 3, payload: { id: "event-1", title: "Stale", version: 3 } },
+      { operation: "DELETE", entityType: "events", entityId: "event-1", recordVersion: 3 },
+    ] });
+    expect((await db.events.get("event-1"))?.title).toBe("Current");
+    expect((await db.events.get("event-1"))?.version).toBe(4);
+    expect((await db.syncState.get("current"))?.cursor).toBe(9);
+  });
+
   it("does not mutate cache for a reset-required page", async () => {
     db = database();
     await applyBootstrap(db, { cursor: 5, datasetGeneration: "one", records: {} }, { environment: "test", subject: "sync-user" });

@@ -114,6 +114,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - bootstrap writes authorized projections and cursor atomically;
 - delta UPSERT/DELETE/REVOKE changes apply in one IndexedDB transaction;
 - cursor advancement rolls back with failed writes;
+- UPSERT, DELETE, and REVOKE changes with an older record version cannot
+  overwrite or remove a newer cached record, while their page cursor still
+  advances;
 - dataset-generation changes and RESET pages require bootstrap;
 - API bootstrap/delta mapping preserves event operational-calculation freshness
   through the authorized cache and ceremony detail surface;
