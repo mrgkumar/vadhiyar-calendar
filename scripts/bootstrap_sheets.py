@@ -22,6 +22,14 @@ def _column_name(number: int) -> str:
     return result
 
 
+def existing_header(name: str, values: list[list[Any]]) -> list[str]:
+    """Read a header safely; reject data hidden below an empty first row."""
+    header = list(values[0]) if values else []
+    if not header and any(any(str(cell).strip() for cell in row) for row in values[1:]):
+        raise ValueError(f"existing worksheet has data but no header: {name}")
+    return header
+
+
 def build_bootstrap_plan(schema: dict[str, list[str]], existing_titles: set[str], existing_headers: dict[str, list[str]]) -> dict[str, Any]:
     """Return writes needed to reach the exact schema without overwriting data."""
     add_sheets = [
@@ -55,8 +63,8 @@ def apply_bootstrap(spreadsheet_id: str) -> tuple[int, int]:
     existing_titles = {str(item["properties"]["title"]) for item in metadata.get("sheets", [])}
     existing_headers: dict[str, list[str]] = {}
     for name in existing_titles & set(schema):
-        values = service.spreadsheets().values().get(spreadsheetId=spreadsheet_id, range=f"'{name}'!1:1").execute().get("values", [])
-        existing_headers[name] = list(values[0]) if values else []
+        values = service.spreadsheets().values().get(spreadsheetId=spreadsheet_id, range=f"'{name}'!A:ZZ").execute().get("values", [])
+        existing_headers[name] = existing_header(name, values)
     plan = build_bootstrap_plan(schema, existing_titles, existing_headers)
     if plan["addSheets"]:
         service.spreadsheets().batchUpdate(spreadsheetId=spreadsheet_id, body={"requests": plan["addSheets"]}).execute()

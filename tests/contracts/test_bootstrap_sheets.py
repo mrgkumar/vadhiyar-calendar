@@ -2,7 +2,7 @@ from pathlib import Path
 
 import yaml
 
-from scripts.bootstrap_sheets import ROOT, build_bootstrap_plan
+from scripts.bootstrap_sheets import ROOT, build_bootstrap_plan, existing_header
 
 
 def test_bootstrap_plan_creates_missing_sheets_and_blank_headers_only() -> None:
@@ -23,3 +23,12 @@ def test_bootstrap_plan_rejects_existing_header_drift() -> None:
         assert str(error) == f"existing worksheet has header drift: {first}"
     else:
         raise AssertionError("header drift must fail before any apply request")
+
+
+def test_bootstrap_rejects_data_below_a_blank_header() -> None:
+    try:
+        existing_header("Clients", [[], ["unexpected-data"]])
+    except ValueError as error:
+        assert str(error) == "existing worksheet has data but no header: Clients"
+    else:
+        raise AssertionError("headerless data must not be overwritten")
