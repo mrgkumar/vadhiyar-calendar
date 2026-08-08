@@ -597,6 +597,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   emits explicit revocations for the event and its dependent client, contacts,
   important dates, related tasks, and operational risks. Shared-client access
   and directly assigned tasks are preserved when still independently authorized.
+- Event and client archival deltas also withdraw dependent assistant-visible
+  client details when the prior assignment graph proves that the records were
+  authorized, without disclosing unrelated contact IDs.
 
 ## Background delta reconciliation
 

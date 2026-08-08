@@ -297,6 +297,23 @@ def test_assignment_withdrawal_preserves_client_projection_shared_by_another_eve
     assert ("ClientContacts", str(contact_id)) not in revoked
 
 
+def test_event_archive_revokes_dependent_client_details_for_assigned_assistant() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    colleague_id = uuid4(); client_id = uuid4(); event_id = uuid4(); assignment_id = uuid4(); contact_id = uuid4()
+    def full(sheet: str, values: dict[str, object]) -> dict[str, object]:
+        row = {column: None for column in repo.schema.worksheets[sheet]}; row.update(values); return row
+    repo.append_rows("Clients", [full("Clients", {"ClientID": str(client_id), "DisplayName": "Fictional Family", "RecordState": "ACTIVE", "Version": 1})])
+    repo.append_rows("Events", [full("Events", {"EventID": str(event_id), "ClientID": str(client_id), "Version": 1})])
+    repo.append_rows("ClientContacts", [full("ClientContacts", {"ClientContactID": str(contact_id), "ClientID": str(client_id), "ContactType": "PHONE", "ContactValue": "+91 90000 00001", "NormalizedValue": "+9190000000001", "IsPrimary": True, "WhatsAppEnabled": True, "RecordState": "ACTIVE", "Version": 1})])
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.assignment", entity_type="EventAssignments", entity_id=assignment_id, operation="CREATE", record=full("EventAssignments", {"AssignmentID": str(assignment_id), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "ASSISTANT", "AssignmentStatus": "CONFIRMED", "Version": 1})))
+    cursor = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id)).cursor
+    repo.apply(MutationRequest(request_id=uuid4(), action="event.archive", entity_type="Events", entity_id=event_id, operation="DELETE", record={}, expected_version=1))
+    changes = AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, colleague_id), cursor).changes
+    assert any(change.entity_type == "Events" and change.operation is SyncOperation.DELETE for change in changes)
+    assert any(change.entity_type == "Clients" and change.operation is SyncOperation.REVOKE for change in changes)
+    assert any(change.entity_type == "ClientContacts" and change.entity_id == contact_id and change.operation is SyncOperation.REVOKE for change in changes)
+
+
 def test_assistant_delta_includes_tasks_for_assigned_events() -> None:
     repo = TransactionalInMemorySheetsRepository()
     colleague_id = uuid4(); event_id = uuid4(); assignment_id = uuid4(); task_id = uuid4()
