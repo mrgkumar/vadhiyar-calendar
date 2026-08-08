@@ -210,6 +210,17 @@ describe("cache-first role views", () => {
     expect(screen.getByText("Readiness: READY")).toBeInTheDocument();
   });
 
+  it("shows linked tasks and operational risks on ceremony detail", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("This Week"));
+    const views = await screen.findAllByText("View");
+    fireEvent.click(views[1]);
+    expect(await screen.findByText("Tasks")).toBeInTheDocument();
+    expect(screen.getByText("Confirm fictional client details")).toBeInTheDocument();
+    expect(screen.getByText("Operational risks")).toBeInTheDocument();
+    expect(screen.getByText("Fictional travel buffer requires review. Suggested action: Review the assignment schedule.")).toBeInTheDocument();
+  });
+
   it("lets an admin queue an event archive while retaining the cached row", async () => {
     render(<App />);
     fireEvent.click(screen.getByText("Today"));

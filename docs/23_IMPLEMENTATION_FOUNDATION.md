@@ -929,3 +929,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - WhatsApp remains conditional on the selected phone contact's
   `WhatsAppEnabled` flag, and every launch continues to use `OutreachLog`
   launch semantics rather than claiming delivery.
+
+## Ceremony detail operational context
+
+- Cached ceremony detail now shows linked tasks and event-related operational
+  risks alongside the independent lifecycle, client-confirmation, coverage,
+  and readiness state breakdown.
+- Risk rows retain their reason and suggested action; the detail view does not
+  mutate authoritative risk state by merely displaying it.
