@@ -77,8 +77,8 @@ def import_panchangam(payload: PanchangamImportInput, idempotency_key: UUID = He
 
 @router.get("/event-series", operation_id="listEventSeries", response_model=list[dict[str, object]])
 def list_series(session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
-    if isinstance(service, UnavailableSeriesService): raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE")
-    return [row for row in service.repository.list_rows("EventSeries") if not row.get("DeletedAt")]
+    try: return service.list_series(session.user)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
 
 
 @router.post("/event-series", operation_id="createEventSeries", response_model=SeriesMutationResult, status_code=status.HTTP_201_CREATED)
@@ -123,7 +123,6 @@ def reconcile_series(series_id: Annotated[UUID, Path(alias="seriesId")], payload
 
 @router.get("/event-series/{series_id}/health", operation_id="getSeriesHealth")
 def series_health(series_id: Annotated[UUID, Path(alias="seriesId")], session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
-    if isinstance(service, UnavailableSeriesService): raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE")
-    row = service.repository.get_row("EventSeries", series_id)
-    if row is None or row.get("DeletedAt"): raise HTTPException(status_code=404, detail="NOT_FOUND")
-    return {"seriesId": str(series_id), "healthStatus": row["SeriesHealthStatus"], "healthReason": row["SeriesHealthReasonJSON"]}
+    try: return service.health(series_id)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+    except SeriesNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error

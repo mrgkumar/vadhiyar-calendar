@@ -107,6 +107,19 @@ class SeriesService:
     def list_panchangam(self, user: ApplicationUser) -> list[dict[str, Any]]:
         return [dict(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
 
+    def list_series(self, user: ApplicationUser) -> list[dict[str, Any]]:
+        return [dict(row) for row in self.repository.list_rows("EventSeries") if not row.get("DeletedAt")]
+
+    def health(self, series_id: UUID) -> dict[str, Any]:
+        row = self.repository.get_row("EventSeries", series_id)
+        if row is None or row.get("DeletedAt"):
+            raise SeriesNotFoundError(series_id)
+        return {
+            "seriesId": str(series_id),
+            "healthStatus": row["SeriesHealthStatus"],
+            "healthReason": row["SeriesHealthReasonJSON"],
+        }
+
     def import_panchangam(self, user: ApplicationUser, records: list[dict[str, Any]], *, apply: bool, request_id: UUID,
                           now: datetime | None = None) -> PanchangamImportResult:
         warnings: list[str] = []

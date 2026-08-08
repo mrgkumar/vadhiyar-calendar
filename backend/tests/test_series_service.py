@@ -21,6 +21,26 @@ def test_series_management_reads_are_admin_only() -> None:
     assert inspect.signature(series_api.series_health).parameters["session"].default.dependency is series_api.require_admin_session
 
 
+def test_series_reads_are_service_owned_and_hide_archived_rows() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = SeriesService(repo)
+    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional listed series",
+        recurrence_mode=RecurrenceMode.GREGORIAN_ANNUAL_DATE, start_date=date(2026, 8, 1), default_start_time=time(10)), request_id=uuid4())
+
+    listed = service.list_series(owner)
+    assert [row["EventSeriesID"] for row in listed] == [str(created.series_id)]
+    health = service.health(created.series_id)
+    assert health["seriesId"] == str(created.series_id)
+    assert health["healthStatus"] == SeriesHealthStatus.NOT_EVALUATED.value
+
+    repo.apply(MutationRequest(request_id=uuid4(), action="fixture.archive-series", entity_type="EventSeries",
+        entity_id=created.series_id, operation="DELETE", record={}, expected_version=1))
+    assert service.list_series(owner) == []
+    with pytest.raises(KeyError):
+        service.health(created.series_id)
+
+
 def test_series_create_retry_replays_after_parent_validation_has_become_stale() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id

@@ -1082,6 +1082,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The cached series-create form exposes the authoritative default location,
   maps URL, requirements, duration, and coverage fields without requiring
   Google credentials.
+- Series listing and health reads now stay inside `SeriesService`; recurrence
+  API handlers no longer inspect worksheet-backed repository rows directly.
 
 The OpenAPI `EventSeriesInput` now explicitly includes duration, location, map,
 and default-requirements fields already supported by the backend and sheet
