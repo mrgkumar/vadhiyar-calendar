@@ -1011,3 +1011,12 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   phone-only WhatsApp control.
 - The browser queues the requested primary state, but duplicate-primary and
   contact-normalization enforcement remains authoritative in the backend.
+
+## One-time ceremony creation timing
+
+- ADMIN ceremony creation now accepts an optional local end time and converts
+  it to the authoritative UTC payload using the configured `Asia/Kolkata`
+  fixture timezone.
+- If supplied, the end time must be after the start; confirmed-event
+  completeness remains enforced by the backend, and Calendar projection stays
+  disabled for newly queued tentative ceremonies.
