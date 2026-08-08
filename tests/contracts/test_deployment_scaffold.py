@@ -36,6 +36,16 @@ def test_cloud_run_workflow_is_manual_and_secret_safe() -> None:
     assert "/api/v1/health/live" in workflow
 
 
+def test_ci_validates_credential_free_external_harnesses_without_live_flags() -> None:
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+    assert "python -m py_compile scripts/smoke_google_identity.py scripts/smoke_google_sheets.py scripts/smoke_google_calendar.py scripts/process_calendar_queue.py" in workflow
+    assert "python scripts/smoke_google_identity.py" in workflow
+    assert "python scripts/smoke_google_sheets.py" in workflow
+    assert "python scripts/smoke_google_calendar.py" in workflow
+    assert "python scripts/process_calendar_queue.py" in workflow
+    assert "--live" not in workflow.split("Validate credential-free smoke harnesses", 1)[1].split("- run: python scripts/smoke_local_api.py", 1)[0]
+
+
 def test_pages_workflow_runs_frontend_quality_gates_before_upload() -> None:
     workflow = (ROOT / "infra/github/pages.yml").read_text()
     assert "npm run lint" in workflow
