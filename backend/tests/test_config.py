@@ -42,3 +42,8 @@ def test_production_configuration_requires_explicit_google_mutation_approval() -
 def test_production_configuration_rejects_placeholder_external_identifiers() -> None:
     with pytest.raises(ValueError, match="configured values"):
         Settings(environment="production", auth_mode="google", google_oauth_client_id="replace-with-public-client-id", operational_spreadsheet_id="ops-sheet", calendar_id="calendar", panchangam_source_spreadsheet_id="panchangam-sheet", session_secret="a-development-secret-long-enough", app_origin="https://app.example.test", api_origin="https://api.example.test", session_cookie_secure=True, google_mutations_enabled=True)
+
+
+def test_production_configuration_rejects_placeholder_session_secret() -> None:
+    with pytest.raises(ValueError, match="SESSION_SECRET"):
+        Settings(environment="production", auth_mode="google", google_oauth_client_id="public-client", operational_spreadsheet_id="ops-sheet", calendar_id="calendar", panchangam_source_spreadsheet_id="panchangam-sheet", session_secret="replace-with-secret", app_origin="https://app.example.test", api_origin="https://api.example.test", session_cookie_secure=True, google_mutations_enabled=True)

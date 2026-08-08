@@ -43,6 +43,8 @@ class Settings(BaseSettings):
             missing = [name for name, value in required.items() if not value.strip() or value.startswith("replace-with-")]
             if missing:
                 raise ValueError(f"production requires configured values: {', '.join(missing)}")
+            if self.session_secret.startswith("replace-with-") or self.session_secret == "local-development-session-secret":
+                raise ValueError("production requires configured SESSION_SECRET")
             if not self.google_mutations_enabled:
                 raise ValueError("production requires GOOGLE_MUTATIONS_ENABLED=true after concurrency approval")
         return self

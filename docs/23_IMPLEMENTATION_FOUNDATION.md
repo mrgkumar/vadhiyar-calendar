@@ -886,7 +886,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   projection operations; browser users still receive no Google scopes.
 - Credential-free local/test settings now start without Google identifiers and
   use a backend-only development session secret; production rejects empty or
-  `.env.example` placeholder identifiers before startup.
+  `.env.example` placeholder identifiers and session secrets before startup.
 
 ## Phase 0B identity smoke harness
 
