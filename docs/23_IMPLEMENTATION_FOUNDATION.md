@@ -921,3 +921,11 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Authenticated users now have a Sign out action that calls backend
   `/auth/logout`, clears in-memory authorized projections, and lets the cache
   effect stop synchronization and close the account database.
+
+## Communication channel coverage
+
+- Event detail communication actions now resolve phone and email contacts
+  independently, so a primary phone does not hide an authorized email action.
+- WhatsApp remains conditional on the selected phone contact's
+  `WhatsAppEnabled` flag, and every launch continues to use `OutreachLog`
+  launch semantics rather than claiming delivery.

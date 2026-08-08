@@ -68,6 +68,7 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   ]);
   await db.clientDetails.bulkPut(role === "ASSISTANT" ? [{ id: "contact-1", clientId: "client-1", contactType: "PHONE", contactValue: "+91 90000 00001", label: "Primary", isPrimary: true, whatsAppEnabled: true, version: 1 }] : [
     { id: "contact-1", clientId: "client-1", contactType: "PHONE", contactValue: "+91 90000 00001", label: "Primary", isPrimary: true, whatsAppEnabled: true, version: 1 },
+    { id: "contact-1-email", clientId: "client-1", contactType: "EMAIL", contactValue: "fictional.srinivasan@example.test", label: "Email", isPrimary: false, whatsAppEnabled: false, version: 1 },
     { id: "contact-2", clientId: "client-2", contactType: "PHONE", contactValue: "+91 90000 00002", label: "Primary", isPrimary: true, whatsAppEnabled: false, version: 1 },
   ]);
   await db.clientImportantDates.clear();
