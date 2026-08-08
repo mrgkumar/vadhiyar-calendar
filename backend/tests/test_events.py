@@ -76,6 +76,24 @@ def test_assistant_event_detail_contains_only_own_assignment_projection() -> Non
     assert [item["AssignmentID"] for item in detail.assignments] == [str(own.assignment_id)]
 
 
+def test_assistant_cannot_mutate_events_at_service_boundary() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    assistant = ApplicationUser(user_id=uuid4(), google_subject="event-assistant", email="event-assistant@example.test",
+                                display_name="Fictional Assistant", role=Role.ASSISTANT)
+    service = EventService(repo)
+    data = EventCreate(client_id=client_id, title="Fictional protected event",
+        start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), timezone="Asia/Kolkata",
+        lifecycle_status=EventLifecycleStatus.TENTATIVE)
+    with pytest.raises(PermissionError, match="administrators"):
+        service.create(assistant, data, request_id=uuid4())
+    created = service.create(owner, data, request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        service.update(assistant, created.event_id, {"Title": "Fictional changed"}, expected_version=1, request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        service.archive(assistant, created.event_id, expected_version=1, request_id=uuid4())
+
+
 def test_event_detail_includes_conflicts_linked_as_related_event() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id

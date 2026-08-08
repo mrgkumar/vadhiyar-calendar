@@ -392,6 +392,8 @@ python scripts/smoke_google_sheets.py --live
 - material changes on confirmed events increment the version, set client
   confirmation to `NEEDS_FOLLOW_UP`, recalculate readiness, and preserve
   Calendar projection intent;
+- event create/update/archive is ADMIN-only at both API and service boundaries;
+  assistant event access remains read-only apart from own-assignment responses;
 - stale writes produce `VERSION_CONFLICT`, while archive emits a tombstone and
   the contract’s `204` response;
 - assignments, operational-conflict materialization, and actual Calendar API

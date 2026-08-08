@@ -7,7 +7,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field, model_validator
 
 from app.auth.models import ApplicationUser
-from app.authorization.policy import project_event
+from app.authorization.policy import is_admin, project_event
 from app.domain.entities import AssignmentState, CeremonyState, OperationalRisk, TaskState
 from app.domain.state import apply_material_change, derive_coverage, derive_readiness
 from app.models.enums import (
@@ -134,6 +134,8 @@ class EventService:
 
     def create(self, user: ApplicationUser, data: EventCreate, *, request_id: UUID,
                now: datetime | None = None) -> EventMutationResult:
+        if not is_admin(user):
+            raise PermissionError("only administrators may create events")
         client = self.repository.get_row("Clients", data.client_id)
         if client is None or client.get("DeletedAt"):
             raise ClientNotFoundError(data.client_id)
@@ -189,6 +191,8 @@ class EventService:
 
     def update(self, user: ApplicationUser, event_id: UUID, patch: dict[str, Any], *, expected_version: int,
                request_id: UUID, now: datetime | None = None) -> EventMutationResult:
+        if not is_admin(user):
+            raise PermissionError("only administrators may update events")
         existing = self.repository.get_row("Events", event_id)
         if existing is None or existing.get("DeletedAt"):
             raise EventNotFoundError(event_id)
@@ -256,6 +260,8 @@ class EventService:
 
     def archive(self, user: ApplicationUser, event_id: UUID, *, expected_version: int,
                 request_id: UUID, now: datetime | None = None) -> EventMutationResultWithArchive:
+        if not is_admin(user):
+            raise PermissionError("only administrators may archive events")
         existing = self.repository.get_row("Events", event_id)
         if existing is None or existing.get("DeletedAt"):
             raise EventNotFoundError(event_id)

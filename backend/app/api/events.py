@@ -109,6 +109,8 @@ def create_event(
         raise HTTPException(status_code=404, detail="CLIENT_NOT_FOUND") from error
     except EventNotFoundError as error:
         raise HTTPException(status_code=404, detail="EVENT_TYPE_NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
@@ -146,6 +148,8 @@ def update_event(
         raise HTTPException(status_code=503, detail="EVENT_SERVICE_UNAVAILABLE") from error
     except EventNotFoundError as error:
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
@@ -168,5 +172,7 @@ def archive_event(
         raise HTTPException(status_code=503, detail="EVENT_SERVICE_UNAVAILABLE") from error
     except EventNotFoundError as error:
         raise HTTPException(status_code=404, detail="NOT_FOUND") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error:
         raise HTTPException(status_code=409, detail="VERSION_CONFLICT" if isinstance(error, RepositoryVersionConflict) else "MUTATION_CONFLICT") from error
