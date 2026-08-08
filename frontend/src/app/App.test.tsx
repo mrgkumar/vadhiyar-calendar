@@ -400,6 +400,15 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Saved locally and queued for review.")).toBeInTheDocument();
   });
 
+  it("maps an update request to an explicit client follow-up task", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    fireEvent.click(await screen.findByText("Fictional Correction Request"));
+    expect(await screen.findByText("Map to follow-up task")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Create follow-up task" }));
+    expect(await screen.findByText("Follow-up task saved locally and queued for authoritative validation.")).toBeInTheDocument();
+  });
+
   it("shows the admin Calendar projection queue and queues a retry", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "More" }));

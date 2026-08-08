@@ -218,6 +218,8 @@ function IntakePromotionForm({ request, clients, onPromote }: { request: IntakeR
   const [date, setDate] = useState(request.requestedDate ?? "");
   const [time, setTime] = useState(request.requestedTime ?? "");
   const [location, setLocation] = useState("");
+  const [taskNote, setTaskNote] = useState(request.notes ?? "");
+  const [taskBlocking, setTaskBlocking] = useState(false);
   const [saveState, setSaveState] = useState<string>();
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -230,9 +232,14 @@ function IntakePromotionForm({ request, clients, onPromote }: { request: IntakeR
     if (request.requestType === "NEW_EVENT") {
       if (!clientId || !title.trim() || !date || !time) { setSaveState("An existing client, title, date, and time are required."); return; }
       try { await onPromote({ client_id: clientId, title: title.trim(), start_datetime_utc: new Date(`${date}T${time}:00+05:30`).toISOString(), timezone: "Asia/Kolkata", location: location.trim() || undefined, location_pending: !location.trim(), lifecycle_status: "TENTATIVE", client_confirmation_status: "UNKNOWN", calendar_projection_required: false }); setSaveState("Promotion saved locally and queued for authoritative validation."); } catch { setSaveState("Promotion could not be queued."); }
+      return;
+    }
+    if (request.requestType === "UPDATE_REQUEST") {
+      if (!clientId || !title.trim()) { setSaveState("An existing client and follow-up task title are required."); return; }
+      try { await onPromote({ client_id: clientId, title: title.trim(), is_blocking: taskBlocking, note: taskNote.trim() || null }); setSaveState("Follow-up task saved locally and queued for authoritative validation."); } catch { setSaveState("Follow-up task could not be queued."); }
     }
   };
-  if (request.requestType === "UPDATE_REQUEST") return <p className="muted">UPDATE_REQUEST promotion requires an explicit domain mapping and is not available from this form.</p>;
+  if (request.requestType === "UPDATE_REQUEST") return <form className="panel" onSubmit={submit}><h2>Map to follow-up task</h2><label>Existing client<select aria-label="Mapped correction client" value={clientId} onChange={(item) => setClientId(item.target.value)}>{clients.map((client) => <option key={client.id} value={client.id}>{client.displayName}</option>)}</select></label><label>Task title<input aria-label="Mapped correction task title" value={title} onChange={(item) => setTitle(item.target.value)} /></label><label>Task note<textarea aria-label="Mapped correction task note" value={taskNote} onChange={(item) => setTaskNote(item.target.value)} /></label><label><input type="checkbox" aria-label="Mapped correction blocking" checked={taskBlocking} onChange={(item) => setTaskBlocking(item.target.checked)} /> Blocking follow-up</label><button type="submit">Create follow-up task</button>{saveState && <p className={saveState.includes("required") || saveState.includes("could not") ? "reason" : "muted"}>{saveState}</p>}</form>;
   return <form className="panel" onSubmit={submit}><h2>Map before promotion</h2>{request.requestType === "NEW_CLIENT" ? <><label>Display name<input aria-label="Mapped display name" value={displayName} onChange={(item) => setDisplayName(item.target.value)} /></label><label>Family name<input aria-label="Mapped family name" value={familyName} onChange={(item) => setFamilyName(item.target.value)} /></label><label>Usable phone<input aria-label="Mapped phone" value={phone} onChange={(item) => setPhone(item.target.value)} /></label><label>Record state<select aria-label="Mapped record state" value={recordState} onChange={(item) => setRecordState(item.target.value)}><option>INCOMPLETE</option><option>ACTIVE</option></select></label><label><input type="checkbox" checked={whatsAppEnabled} onChange={(item) => setWhatsAppEnabled(item.target.checked)} /> WhatsApp enabled</label></> : <><label>Existing client<select aria-label="Mapped event client" value={clientId} onChange={(item) => setClientId(item.target.value)}>{clients.map((client) => <option key={client.id} value={client.id}>{client.displayName}</option>)}</select></label><label>Event title<input aria-label="Mapped event title" value={title} onChange={(item) => setTitle(item.target.value)} /></label><label>Requested date<input aria-label="Mapped event date" type="date" value={date} onChange={(item) => setDate(item.target.value)} /></label><label>Requested time<input aria-label="Mapped event time" type="time" value={time} onChange={(item) => setTime(item.target.value)} /></label><label>Location<input aria-label="Mapped event location" value={location} onChange={(item) => setLocation(item.target.value)} /></label></>}<button type="submit">Promote with mapped fields</button>{saveState && <p className={saveState.includes("required") || saveState.includes("could not") ? "reason" : "muted"}>{saveState}</p>}</form>;
 }
 

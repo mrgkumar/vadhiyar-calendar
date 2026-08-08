@@ -10,10 +10,11 @@ from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
 from app.domain.entities import ClientCreateInput
-from app.models.enums import IntakeRequestType, IntakeStatus, RecordState
+from app.models.enums import IntakeRequestType, IntakeStatus, RecordState, TaskRelatedEntityType, TaskStatus
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
 from app.services.events import EventCreate, EventService
+from app.services.tasks import TaskCreate, TaskService
 
 
 class IntakeImportResult(BaseModel):
@@ -149,6 +150,32 @@ class IntakeService:
                 raise IntakeValidationError(f"event promotion validation failed: {error}") from error
             result = EventService(self.repository).create(user, data, request_id=uuid5(NAMESPACE_URL, f"{request_id}/event"), now=now)
             return [{"entityType": "EVENT", "entityId": str(result.event_id)}]
+        if kind is IntakeRequestType.UPDATE_REQUEST:
+            client_value = fields.get("clientId") or fields.get("client_id")
+            title = str(fields.get("title") or "").strip()
+            if not client_value:
+                raise IntakeValidationError("update-request promotion requires an existing clientId")
+            if not title:
+                raise IntakeValidationError("update-request promotion requires a task title")
+            try:
+                client_id = UUID(str(client_value))
+                data = TaskCreate(
+                    related_entity_type=TaskRelatedEntityType.CLIENT,
+                    related_entity_id=client_id,
+                    title=title,
+                    task_status=TaskStatus.OPEN,
+                    is_blocking=bool(fields.get("isBlocking", fields.get("is_blocking", False))),
+                    waiting_on=fields.get("waitingOn", fields.get("waiting_on")),
+                    note=fields.get("note"),
+                )
+                result = TaskService(self.repository).create(
+                    user, data, request_id=uuid5(NAMESPACE_URL, f"{request_id}/task"), now=now,
+                )
+            except IntakeValidationError:
+                raise
+            except Exception as error:
+                raise IntakeValidationError(f"update-request promotion validation failed: {error}") from error
+            return [{"entityType": "TASK", "entityId": str(result.task_id)}]
         raise IntakeValidationError("UPDATE_REQUEST promotion requires an explicit domain workflow")
 
     @staticmethod

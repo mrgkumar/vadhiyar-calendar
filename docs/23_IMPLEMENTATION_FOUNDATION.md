@@ -659,10 +659,16 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The intake detail now provides explicit mapping forms for `NEW_CLIENT` and
   `NEW_EVENT`. Client promotion requires a display/family name plus a usable
   phone; event promotion requires an existing cached client, title, date, and
-  time. `UPDATE_REQUEST` remains blocked pending a domain-specific mapping.
+  time. `UPDATE_REQUEST` promotion now requires an existing mapped client and
+  task title, then creates an explicit CLIENT-linked follow-up Task rather than
+  silently mutating the client record.
 - Valid mappings are sent as an explicit `PROMOTE` review mutation through the
   outbox. Missing values fail locally before any request is queued, and the
   authoritative promotion response remains responsible for creating records.
+- The `UPDATE_REQUEST` detail form now maps an existing client, task title,
+  note, and optional blocking flag into the explicit CLIENT-linked follow-up
+  task workflow; it never patches the client directly. Fictional local fixtures
+  cover this mapping path.
 
 ## Operational-risk cache visibility slice
 

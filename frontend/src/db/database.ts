@@ -90,7 +90,10 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   await db.tasks.put(role === "ADMIN"
     ? { id: "task-1", title: "Confirm fictional client details", status: "WAITING", relatedEntityType: "EVENT", relatedEntityId: "fixture-2", isBlocking: true, waitingOn: "client confirmation", version: 1 }
     : { id: "task-2", title: "Review fictional ceremony note", status: "OPEN", relatedEntityType: "EVENT", relatedEntityId: "fixture-1", assignedUserId: "fixture-assistant", isBlocking: false, version: 1 });
-  if (role === "ADMIN") await db.intakeRequests.put({ id: "intake-1", requestType: "NEW_CLIENT", submitterName: "Fictional Form Submitter", clientName: "Fictional Intake Family", requestedDate: "2026-08-15", intakeStatus: "NEW", notes: "Fictional quarantined request.", version: 1 });
+  if (role === "ADMIN") await db.intakeRequests.bulkPut([
+    { id: "intake-1", requestType: "NEW_CLIENT", submitterName: "Fictional Form Submitter", clientName: "Fictional Intake Family", requestedDate: "2026-08-15", intakeStatus: "NEW", notes: "Fictional quarantined request.", version: 1 },
+    { id: "intake-2", requestType: "UPDATE_REQUEST", submitterName: "Fictional Correction Submitter", clientName: "Fictional Correction Request", intakeStatus: "IN_REVIEW", notes: "Fictional request to confirm corrected details.", version: 1 },
+  ]);
   await db.detectedConflicts.clear();
   if (role === "ADMIN") await db.detectedConflicts.put({ id: "conflict-1", eventId: "fixture-2", conflictType: "TIME_BUFFER", severity: "WARNING", reasonCode: "TIME_BUFFER", reason: "Fictional travel buffer requires review.", suggestedAction: "Review the assignment schedule.", status: "OPEN", version: 1 });
   await db.calendarQueue.clear();

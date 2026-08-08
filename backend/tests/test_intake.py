@@ -2,8 +2,10 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.auth.models import ApplicationUser
+from app.domain.entities import ClientCreateInput
 from app.models.enums import IntakeStatus, Role
 from app.repositories.transactional import IdempotencyConflict, TransactionalInMemorySheetsRepository
+from app.services.clients import ClientCreationService
 from app.services.intake import IntakeService
 
 
@@ -98,3 +100,38 @@ def test_intake_promotion_retry_detects_changed_mapping() -> None:
     assert first.replayed is False and replay.replayed is True
     with pytest.raises(IdempotencyConflict):
         service.review(owner, intake_id, "PROMOTE", {**fields, "displayName": "Changed Fictional Family"}, expected_version=2, request_id=request_id)
+
+
+def test_update_request_promotion_creates_explicit_client_follow_up_task() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client = ClientCreationService(repo).create(
+        ClientCreateInput.model_validate({
+            "display_name": "Fictional Correction Family", "record_state": "ACTIVE",
+            "contacts": [{"contact_type": "PHONE", "contact_value": "9876543213", "is_primary": True}],
+        }), request_id=uuid4(), user_id=owner.user_id, user_email=owner.email,
+    )
+    service = IntakeService(repo)
+    service.import_records(owner, "fictional-form", [{"sourceResponseId": "correction", "requestType": "UPDATE_REQUEST"}], apply=True, request_id=uuid4())
+    intake_id = UUID(repo.list_rows("IntakeRequests")[0]["IntakeRequestID"])
+    service.review(owner, intake_id, "REVIEW", {}, expected_version=1, request_id=uuid4())
+    result = service.review(owner, intake_id, "PROMOTE", {
+        "clientId": str(client.client_id), "title": "Confirm corrected ceremony details",
+        "note": "Fictional correction request requires admin follow-up.", "isBlocking": True,
+    }, expected_version=2, request_id=uuid4())
+    assert result.status is IntakeStatus.PROMOTED
+    assert result.promoted_entity_refs[0]["entityType"] == "TASK"
+    task = repo.list_rows("Tasks")[0]
+    assert task["RelatedEntityType"] == "CLIENT"
+    assert task["RelatedEntityID"] == str(client.client_id)
+    assert task["IsBlocking"] is True
+
+
+def test_update_request_promotion_requires_explicit_client_and_title() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = IntakeService(repo)
+    service.import_records(owner, "fictional-form", [{"sourceResponseId": "invalid-correction", "requestType": "UPDATE_REQUEST"}], apply=True, request_id=uuid4())
+    intake_id = UUID(repo.list_rows("IntakeRequests")[0]["IntakeRequestID"])
+    service.review(owner, intake_id, "REVIEW", {}, expected_version=1, request_id=uuid4())
+    with pytest.raises(ValueError, match="existing clientId"):
+        service.review(owner, intake_id, "PROMOTE", {"title": "Missing client mapping"}, expected_version=2, request_id=uuid4())
+    assert repo.list_rows("Tasks") == []
