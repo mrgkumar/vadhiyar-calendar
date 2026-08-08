@@ -395,6 +395,16 @@ describe("cache-first role views", () => {
     expect(screen.getAllByText("Curated source coverage ends before the required horizon.", { exact: false }).length).toBeGreaterThan(0);
   });
 
+  it("lets an admin queue a recurring series from cached setup", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText("Create recurring series")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("New series title"), { target: { value: "Fictional annual observance" } });
+    fireEvent.change(screen.getByLabelText("New series start date"), { target: { value: "2026-09-01" } });
+    fireEvent.click(screen.getByText("Queue recurring series"));
+    expect(await screen.findByText("Event series saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
   it("queues an admin client edit optimistically and reports it as pending", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "Clients" }));

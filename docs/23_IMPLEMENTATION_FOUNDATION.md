@@ -1065,3 +1065,14 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - ADMIN colleague create/edit forms now cover role description, seniority,
   area, notes, and record state, matching the authoritative colleague PATCH
   contract and the required FR-005 management fields.
+
+## Recurring-series creation seam
+
+- ADMIN users can now queue a recurring `EventSeries` definition from the
+  cached More surface using the authoritative recurrence modes and JSON
+  recurrence configuration.
+- The form performs local shape validation only; recurrence dates, source
+  coverage, and generation remain server/domain validated.
+- This local create seam is available without Google credentials, while
+  destructive reconciliation preview/approval remains API-configuration
+  gated.

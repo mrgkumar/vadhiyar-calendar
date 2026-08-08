@@ -137,6 +137,15 @@ describe("HttpMutationTransport", () => {
     expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/assignments/${eventId}`, expect.objectContaining({ method: "PATCH", body: JSON.stringify(payload) }));
   });
 
+  it("sends recurring-series creation to the event-series endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ series_id: eventId, version: 1 }), { status: 201 }));
+    const payload = { clientId: eventId, title: "Fictional annual observance", recurrenceMode: "GREGORIAN_ANNUAL_DATE", recurrenceConfig: {}, startDate: "2026-09-01", defaultStartTime: "09:00:00", defaultDurationMinutes: 60, defaultCoverageRequired: true };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "series-create", entityType: "eventSeries", operation: "CREATE", payload, idempotencyKey: "series-create" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("eventSeries"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/event-series", expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
+  });
+
   it("sends event-type creation to the admin catalog endpoint", async () => {
     Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ event_type_id: eventId, version: 1 }), { status: 201 }));
