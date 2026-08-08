@@ -32,11 +32,12 @@ class AssignmentInput(BaseModel):
 
 class AssignmentPatch(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
+    assigned_role: str | None = Field(default=None, alias="assignedRole", min_length=1)
     assignment_status: AssignmentStatus | None = Field(default=None, alias="assignmentStatus")
     assistant_note: str | None = Field(default=None, alias="assistantNote")
 
     def to_patch(self) -> dict[str, object]:
-        names = {"assignment_status": "AssignmentStatus", "assistant_note": "AssistantNote"}
+        names = {"assigned_role": "AssignedRole", "assignment_status": "AssignmentStatus", "assistant_note": "AssistantNote"}
         return {names[key]: (value.value if hasattr(value, "value") else value)
                 for key, value in self.model_dump(exclude_unset=True).items()}
 

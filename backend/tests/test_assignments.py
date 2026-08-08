@@ -73,7 +73,22 @@ def test_assistant_can_list_and_update_only_owned_assignment() -> None:
                              expected_version=1, request_id=uuid4())
     assert updated.assignment_status is AssignmentStatus.CONFIRMED
     with pytest.raises(PermissionError):
+        service.update(own, created.assignment_id, {"AssignedRole": "LEAD"}, expected_version=2, request_id=uuid4())
+    with pytest.raises(PermissionError):
         service.update(assistant(uuid4()), created.assignment_id, {"AssignmentStatus": "COMPLETED"}, expected_version=2, request_id=uuid4())
+
+
+def test_admin_can_update_assignment_role_without_collapsing_assignment_status() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    event = setup_event(repo, owner)
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Fictional Purohit", record_state=RecordState.ACTIVE), request_id=uuid4())
+    service = AssignmentService(repo)
+    created = service.create(owner, AssignmentCreate(event_id=event.event_id, colleague_id=colleague.colleague_id,
+                              assigned_role="ASSISTANT", assignment_status=AssignmentStatus.PENDING), request_id=uuid4())
+    updated = service.update(owner, created.assignment_id, {"AssignedRole": "LEAD"}, expected_version=1, request_id=uuid4())
+    row = repo.get_row("EventAssignments", created.assignment_id)
+    assert updated.assignment_status is AssignmentStatus.PENDING
+    assert row is not None and row["AssignedRole"] == "LEAD"
 
 
 def test_assignment_create_replays_before_uniqueness_validation() -> None:

@@ -420,6 +420,7 @@ paths:
             schema:
               type: object
               properties:
+                assignedRole: {type: string, minLength: 1, description: ADMIN-only assignment role correction}
                 assignmentStatus: {$ref: "#/components/schemas/AssignmentStatus"}
                 assistantNote: {type: string}
       responses:

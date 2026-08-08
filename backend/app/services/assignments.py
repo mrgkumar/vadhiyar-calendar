@@ -7,7 +7,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
-from app.authorization.policy import can_update_assignment
+from app.authorization.policy import can_update_assignment, is_admin
 from app.domain.state import derive_coverage, derive_readiness
 from app.models.enums import AssignmentStatus, AssistantCoverageStatus, EventReadinessStatus
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
@@ -103,6 +103,8 @@ class AssignmentService:
             raise AssignmentNotFoundError(assignment_id)
         if not can_update_assignment(user, {"colleague_id": existing.get("ColleagueID")}):
             raise PermissionError("assignment is not owned by the current assistant")
+        if not is_admin(user) and "AssignedRole" in patch:
+            raise PermissionError("assistants cannot change assignment structure")
         merged = dict(existing)
         merged.update(patch)
         if "AssignmentStatus" in patch and patch["AssignmentStatus"] != existing["AssignmentStatus"]:

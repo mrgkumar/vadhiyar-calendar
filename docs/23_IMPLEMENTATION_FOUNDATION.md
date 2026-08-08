@@ -1050,3 +1050,12 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   status, waiting-on, and note fields.
 - ASSISTANT task detail remains limited to lightweight progress fields; the
   blocking flag and archive control remain ADMIN-only.
+
+## Assignment role patch closure
+
+- Assignment PATCH now accepts `assignedRole` for ADMIN-managed role
+  corrections while retaining assignment status and assistant note updates.
+- The role is an authoritative assignment field; derived event coverage and
+  readiness remain server-calculated and are never client-writable.
+- The cached editor seam carries the optional role field without granting
+  assistants permission to change assignment structure.
