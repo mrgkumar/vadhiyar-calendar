@@ -26,6 +26,8 @@ contract closure changes are added.
   subjects, contact phone keys, primary contacts, assignment/queue keys,
   intake/idempotency keys, sync sequence keys, and system-state keys;
 - FastAPI liveness/readiness surface;
+- mounted local FastAPI health-route smoke coverage through an in-process ASGI
+  client, including required security headers;
 - frontend route shell;
 - Dexie schema and account/dataset-partitioned database identity;
 - fictional IndexedDB fixture rendering proof.

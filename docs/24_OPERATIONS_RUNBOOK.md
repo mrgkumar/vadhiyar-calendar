@@ -27,6 +27,7 @@ backend repository/service tests.
 
 ```bash
 .venv/bin/python scripts/validate_contracts.py
+.venv/bin/python scripts/smoke_local_api.py
 .venv/bin/python -m pytest -q
 cd frontend && npm run lint && npm run typecheck && npm run test -- --run && npm run build
 cd frontend && npm run test:e2e

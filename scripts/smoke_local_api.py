@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Exercise the mounted local FastAPI surface without credentials."""
+from __future__ import annotations
+
+import argparse
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def _run() -> None:
+    port = _free_port()
+    environment = os.environ.copy()
+    environment.update({"ENVIRONMENT": "local", "VADHIYAR_RUNTIME_MODE": "unavailable",
+                        "PYTHONPATH": str(ROOT / "backend")})
+    process = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)],
+        cwd=ROOT, env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    try:
+        origin = f"http://127.0.0.1:{port}"
+        live = ready = None
+        for _ in range(40):
+            try:
+                live = urlopen(Request(f"{origin}/api/v1/health/live"), timeout=0.5)
+                ready = urlopen(Request(f"{origin}/api/v1/health/ready"), timeout=0.5)
+                break
+            except OSError:
+                time.sleep(0.1)
+        if live is None or ready is None:
+            raise SystemExit("local API smoke failed: Uvicorn did not become ready")
+        if live.status != 200 or live.read() != b'{"status":"alive"}':
+            raise SystemExit(f"local API smoke failed: live returned HTTP {live.status}")
+        if ready.status != 200 or '"status":"ready"' not in ready.read().decode():
+            raise SystemExit(f"local API smoke failed: ready returned HTTP {ready.status}")
+        required_headers = {"x-content-type-options", "x-frame-options", "content-security-policy", "x-request-id"}
+        missing = required_headers - {key.lower() for key in live.headers}
+        if missing:
+            raise SystemExit(f"local API smoke failed: missing security headers {sorted(missing)}")
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+    print("PROVEN: mounted local FastAPI health routes and security middleware passed")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args()
+    _run()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
