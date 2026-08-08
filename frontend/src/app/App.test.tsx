@@ -14,6 +14,9 @@ describe("lead command center", () => {
     expect(screen.getByText("Calendar projection · FAILED")).toBeInTheDocument();
     expect(screen.getByText("Intake review · Fictional Intake Family")).toBeInTheDocument();
     expect(screen.getByText("Fictional Amavasya observance · Series Health WARNING")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText(/Last generated/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
   });
 });
 

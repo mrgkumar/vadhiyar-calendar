@@ -659,8 +659,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - IndexedDB retains health status, machine-derived explanation text, and last
   calculated/generated timestamps.
 - Command Center and More surface `WARNING`/`ERROR` series health with the
-  explanation, while recurrence generation and series-rule mutation remain
-  backend domain operations.
+  explanation and both calculated/generated freshness timestamps, while
+  recurrence generation and series-rule mutation remain backend domain
+  operations.
 
 ## Admin client creation UX slice
 

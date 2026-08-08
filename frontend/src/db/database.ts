@@ -93,6 +93,6 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   await db.calendarQueue.clear();
   if (role === "ADMIN") await db.calendarQueue.put({ id: "calendar-queue-1", eventId: "fixture-2", operation: "CREATE", status: "FAILED", attemptCount: 1, lastErrorCode: "CALENDAR_NOT_CONFIGURED", lastErrorMessage: "Fictional Calendar setup is not configured.", version: 1 });
   await db.eventSeries.clear();
-  if (role === "ADMIN") await db.eventSeries.put({ id: "series-1", clientId: "client-1", title: "Fictional Amavasya observance", health: "WARNING", healthReason: "Curated source coverage ends before the required horizon.", lastCalculatedAt: new Date().toISOString(), version: 2 });
+  if (role === "ADMIN") await db.eventSeries.put({ id: "series-1", clientId: "client-1", title: "Fictional Amavasya observance", health: "WARNING", healthReason: "Curated source coverage ends before the required horizon.", lastGeneratedAt: new Date().toISOString(), lastCalculatedAt: new Date().toISOString(), version: 2 });
   await db.syncState.put({ id: "current", cursor: 0, environment: "local", subject: "fixture-user", datasetGeneration: "fixture", lastSyncAt: new Date().toISOString() });
 }
