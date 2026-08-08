@@ -28,6 +28,9 @@ def main() -> int:
     spreadsheet_id = os.environ.get("SMOKE_TEST_SPREADSHEET_ID")
     if not spreadsheet_id:
         raise SystemExit("SMOKE_TEST_SPREADSHEET_ID is required for --live")
+    operational_id = os.environ.get("OPERATIONAL_SPREADSHEET_ID", "")
+    if operational_id and spreadsheet_id == operational_id:
+        raise SystemExit("SMOKE_TEST_SPREADSHEET_ID must not equal OPERATIONAL_SPREADSHEET_ID")
     service = build_sheets_service()
     repo = GoogleSheetsRepository(spreadsheet_id, service)
     repo.verify_workbook()

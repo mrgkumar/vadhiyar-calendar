@@ -129,7 +129,9 @@ Run:
 ```
 
 Use only a dedicated test workbook. Do not use the operational workbook for
-the smoke write.
+the smoke write. If `OPERATIONAL_SPREADSHEET_ID` is present in the
+environment, the smoke command refuses to run when it matches the test
+workbook ID.
 
 ### Google Calendar
 

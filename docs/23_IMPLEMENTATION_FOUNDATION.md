@@ -57,6 +57,8 @@ result, and clean up where applicable. The GIS live check validates session
 cookie flags without printing the credential, and Calendar cleanup failures
 are surfaced explicitly. They remain `NOT YET VERIFIED` until the real service
 identity, workbook, and Calendar are configured.
+- The Sheets live smoke refuses to write when its dedicated test workbook ID
+  matches a configured operational workbook ID.
 
 Required setup: Google OAuth client ID, Cloud Run service, Secret Manager session secret, dedicated service account, test operational workbook, test Calendar, app/api custom subdomains, GitHub Pages repository settings, and GitHub Actions secrets.
 
