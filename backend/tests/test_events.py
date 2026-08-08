@@ -88,6 +88,32 @@ def test_confirmed_event_mutations_trigger_conflict_recalculation_without_mutati
     assert len(spy.requests) == 2
 
 
+def test_confirmed_event_result_reflects_post_recalculation_authoritative_state() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+
+    class MaterializingConflictService:
+        def recalculate(self, user, *, request_id: UUID, now=None):
+            row = repo.list_rows("Events")[0]
+            repo.apply(MutationRequest(
+                request_id=uuid4(), user_id=user.user_id, user_email=user.email,
+                action="fixture.materialize-risk", entity_type="Events", entity_id=UUID(row["EventID"]),
+                operation="UPDATE", record={"ReadinessStatus": "AT_RISK", "ReadinessReasonJSON": [{
+                    "code": "OPEN_CRITICAL_OPERATIONAL_CONFLICT", "explanation": "Fictional risk requires review.",
+                }]}, expected_version=int(row["Version"]),
+            ))
+            return {"evaluatedEvents": 1, "activeConflicts": 1, "materializedChanges": 1}
+
+    result = EventService(repo, conflict_service=MaterializingConflictService()).create(owner, EventCreate(
+        client_id=client_id, title="Fictional confirmed ceremony", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC),
+        end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", location="Fictional locality",
+        lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status="CONFIRMED"), request_id=uuid4())
+
+    assert result.version == 2
+    assert result.readiness_status.value == "AT_RISK"
+    assert result.readiness_reasons[0]["code"] == "OPEN_CRITICAL_OPERATIONAL_CONFLICT"
+
+
 def test_event_patch_api_does_not_accept_derived_fields() -> None:
     assert "readinessStatus" not in EventPatch.model_fields
 

@@ -75,8 +75,8 @@ class AssignmentService:
             operation="CREATE", record=assignment)
         if self.repository.get_processed(request_id) is not None:
             result = self.repository.apply_batch([assignment_request], now=now)[0]
-            current_event = self.repository.get_row("Events", data.event_id)
             self.events.recalculate_conflicts(user, request_id=request_id, now=now)
+            current_event = self.repository.get_row("Events", data.event_id)
             return self._result(result.record, current_event, replayed=result.replayed)
         event = self.repository.get_row("Events", data.event_id)
         colleague = self.repository.get_row("Colleagues", data.colleague_id)
@@ -92,10 +92,12 @@ class AssignmentService:
         ], now=now)
         result = results[0]
         self.events.recalculate_conflicts(user, request_id=request_id, now=now)
+        current_event = self.repository.get_row("Events", data.event_id)
         return AssignmentMutationResult(assignment_id=assignment_id, version=result.version,
-                                        assignment_status=data.assignment_status, coverage_status=coverage.status,
-                                        readiness_status=readiness.status,
-                                        readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
+                                        assignment_status=data.assignment_status,
+                                        coverage_status=AssistantCoverageStatus(str(current_event.get("AssistantCoverageStatus", coverage.status.value))) if current_event else coverage.status,
+                                        readiness_status=EventReadinessStatus(str(current_event.get("ReadinessStatus", readiness.status.value))) if current_event else readiness.status,
+                                        readiness_reasons=current_event.get("ReadinessReasonJSON", [reason.model_dump() for reason in readiness.reasons]) if current_event else [reason.model_dump() for reason in readiness.reasons],
                                         replayed=result.replayed)
 
     def update(self, user: ApplicationUser, assignment_id: UUID, patch: dict[str, Any], *, expected_version: int,
@@ -124,17 +126,19 @@ class AssignmentService:
         if self.repository.get_processed(request_id) is not None:
             result = self.repository.apply_batch([assignment_request], now=now)[0]
             self.events.recalculate_conflicts(user, request_id=request_id, now=now)
-            return self._result(result.record, event, replayed=result.replayed)
+            return self._result(result.record, self.repository.get_row("Events", UUID(str(existing["EventID"]))), replayed=result.replayed)
         results = self.repository.apply_batch([
             assignment_request,
             self._event_recalculation_request(user, UUID(str(existing["EventID"])), event_patch, int(event["Version"]), request_id),
         ], now=now)
         result = results[0]
         self.events.recalculate_conflicts(user, request_id=request_id, now=now)
+        current_event = self.repository.get_row("Events", UUID(str(existing["EventID"])))
         return AssignmentMutationResult(assignment_id=assignment_id, version=result.version,
                                         assignment_status=AssignmentStatus(str(merged["AssignmentStatus"])),
-                                        coverage_status=coverage.status, readiness_status=readiness.status,
-                                        readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
+                                        coverage_status=AssistantCoverageStatus(str(current_event.get("AssistantCoverageStatus", coverage.status.value))) if current_event else coverage.status,
+                                        readiness_status=EventReadinessStatus(str(current_event.get("ReadinessStatus", readiness.status.value))) if current_event else readiness.status,
+                                        readiness_reasons=current_event.get("ReadinessReasonJSON", [reason.model_dump() for reason in readiness.reasons]) if current_event else [reason.model_dump() for reason in readiness.reasons],
                                         replayed=result.replayed)
 
     def _ensure_unique(self, event_id: UUID, colleague_id: UUID) -> None:

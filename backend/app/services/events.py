@@ -162,7 +162,7 @@ class EventService:
             result = self.repository.apply(event_request, now=now)
             if data.lifecycle_status is EventLifecycleStatus.CONFIRMED:
                 self.recalculate_conflicts(user, request_id=request_id, now=now)
-            return self._result_from_record(result.record, result.version, replayed=result.replayed)
+            return self._result_from_authoritative_row(event_id, result, replayed=result.replayed)
         requests = [event_request]
         queue_request = self._calendar_queue_request(user, event_id, record, request_id=request_id, now=now)
         if queue_request is not None:
@@ -171,9 +171,11 @@ class EventService:
         result = results[0]
         if data.lifecycle_status is EventLifecycleStatus.CONFIRMED:
             self.recalculate_conflicts(user, request_id=request_id, now=now)
-        return EventMutationResult(event_id=event_id, version=result.version, coverage_status=coverage.status,
-                                   readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
-                                   replayed=result.replayed)
+        return self._result_from_authoritative_row(event_id, result, replayed=result.replayed,
+                                                   fallback=EventMutationResult(event_id=event_id, version=result.version,
+                                                       coverage_status=coverage.status, readiness_status=readiness.status,
+                                                       readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
+                                                       replayed=result.replayed))
 
     def update(self, user: ApplicationUser, event_id: UUID, patch: dict[str, Any], *, expected_version: int,
                request_id: UUID, now: datetime | None = None) -> EventMutationResult:
@@ -222,7 +224,7 @@ class EventService:
                 and existing.get("LifecycleStatus") != EventLifecycleStatus.CONFIRMED.value
             ):
                 self.recalculate_conflicts(user, request_id=request_id, now=now)
-            return self._result_from_record(result.record, result.version, replayed=result.replayed)
+            return self._result_from_authoritative_row(event_id, result, replayed=result.replayed)
         requests = [event_request]
         merged_after = dict(merged)
         merged_after.update(server_patch)
@@ -236,9 +238,11 @@ class EventService:
             and existing.get("LifecycleStatus") != EventLifecycleStatus.CONFIRMED.value
         ):
             self.recalculate_conflicts(user, request_id=request_id, now=now)
-        return EventMutationResult(event_id=event_id, version=result.version, coverage_status=coverage.status,
-                                   readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
-                                   replayed=result.replayed)
+        return self._result_from_authoritative_row(event_id, result, replayed=result.replayed,
+                                                   fallback=EventMutationResult(event_id=event_id, version=result.version,
+                                                       coverage_status=coverage.status, readiness_status=readiness.status,
+                                                       readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
+                                                       replayed=result.replayed))
 
     def archive(self, user: ApplicationUser, event_id: UUID, *, expected_version: int,
                 request_id: UUID, now: datetime | None = None) -> EventMutationResultWithArchive:
@@ -314,6 +318,13 @@ class EventService:
                                    coverage_status=AssistantCoverageStatus(str(record["AssistantCoverageStatus"])),
                                    readiness_status=EventReadinessStatus(str(record["ReadinessStatus"])),
                                    readiness_reasons=record.get("ReadinessReasonJSON") or [], replayed=replayed)
+
+    def _result_from_authoritative_row(self, event_id: UUID, result: Any, *, replayed: bool,
+                                       fallback: EventMutationResult | None = None) -> EventMutationResult:
+        row = self.repository.get_row("Events", event_id)
+        if row is None or row.get("DeletedAt"):
+            return fallback or self._result_from_record(result.record, result.version, replayed=replayed)
+        return self._result_from_record(row, int(row.get("Version", result.version)), replayed=replayed)
 
     def _allowed_event_ids(self, user: ApplicationUser) -> set[str] | None:
         from app.models.enums import Role

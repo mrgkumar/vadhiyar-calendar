@@ -80,6 +80,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - material confirmed-event changes increment version, request client follow-up,
   and retain Calendar projection intent without sending communication;
 - confirmed event creation, confirmation transitions, and material confirmed-event edits invoke the deterministic conflict recalculation seam with a derived idempotency key; UI display remains non-mutating;
+- Event and assignment mutation responses reread the authoritative event after
+  conflict recalculation, so returned readiness reasons and versions cannot
+  lag a derived operational-risk update.
 - explicit `CoverageRequired` is persisted on Events and recurring-series
   defaults; coverage is no longer inferred from assignment-row presence;
 - confirmation boundaries reject missing duration/end time or missing location
