@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -21,7 +22,17 @@ def normalized_route(path: str) -> str:
 def backend_route_surface() -> set[tuple[str, str]]:
     """Read the mounted FastAPI route surface without requiring Google setup."""
     sys.path.insert(0, str(ROOT / "backend"))
-    from app.main import app
+    keys = ("ENVIRONMENT", "AUTH_MODE", "VADHIYAR_RUNTIME_MODE")
+    original = {key: os.environ.get(key) for key in keys}
+    os.environ.update({"ENVIRONMENT": "local", "AUTH_MODE": "unavailable", "VADHIYAR_RUNTIME_MODE": "unavailable"})
+    try:
+        from app.main import app
+    finally:
+        for key, value in original.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
     prefix = "/api/v1"
     return {

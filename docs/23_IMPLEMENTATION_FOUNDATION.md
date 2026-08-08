@@ -51,6 +51,9 @@ contract closure changes are added.
 - contract validation compares the normalized OpenAPI method/path surface with
   the mounted FastAPI application, so undocumented or missing backend routes
   fail the local and CI contract gate;
+- that route check pins a credential-free local runtime during import, so
+  ambient production variables cannot make contract validation require Google
+  credentials;
 
 ## Phase 0B not yet verified
 

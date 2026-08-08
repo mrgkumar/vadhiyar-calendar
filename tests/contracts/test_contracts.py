@@ -12,6 +12,15 @@ def test_contract_validator() -> None:
     assert "contracts: OK" in result.stdout
 
 
+def test_contract_validator_is_credential_free_with_ambient_production_environment() -> None:
+    import os
+
+    environment = os.environ.copy()
+    environment.update({"ENVIRONMENT": "production", "AUTH_MODE": "google", "VADHIYAR_RUNTIME_MODE": "google"})
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/validate_contracts.py")], cwd=ROOT, env=environment, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
 def test_every_canonical_enum_is_unique() -> None:
     import json
 
