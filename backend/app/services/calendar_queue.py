@@ -28,6 +28,7 @@ class CalendarQueueService:
         self.repository = repository
 
     def list(self, user: ApplicationUser) -> list[dict[str, Any]]:
+        self._require_admin(user)
         return [dict(row) for row in self.repository.list_rows("CalendarSyncQueue") if not row.get("DeletedAt")]
 
     def enqueue(self, user: ApplicationUser, event_id: UUID, *, request_id: UUID, now: datetime | None = None) -> CalendarQueueResult | None:

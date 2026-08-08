@@ -22,6 +22,8 @@ def test_calendar_queue_mutations_are_admin_only_at_service_boundary() -> None:
     with pytest.raises(PermissionError, match="administrators"):
         service.enqueue(assistant, uuid4(), request_id=uuid4())
     with pytest.raises(PermissionError, match="administrators"):
+        service.list(assistant)
+    with pytest.raises(PermissionError, match="administrators"):
         service.retry(assistant, uuid4(), expected_version=1, request_id=uuid4())
 
 
