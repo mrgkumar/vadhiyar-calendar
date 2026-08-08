@@ -976,7 +976,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 ## Event detail editable-field seam
 
 - The cached event projection now retains the authoritative editable event
-  fields needed by the detail editor: timing, timezone, location state, map,
+  fields needed by the detail editor: event type, timing, timezone, location state, map,
   requirements, role-visible/internal notes, lifecycle, client confirmation,
   coverage requirement, and Calendar projection intent.
 - ADMIN event edits are queued through the existing versioned offline outbox;
