@@ -25,6 +25,9 @@ def get_runtime_repository() -> TransactionalInMemorySheetsRepository | GoogleSh
     """
     mode = os.getenv("VADHIYAR_RUNTIME_MODE", "unavailable").lower()
     if mode in {"local", "test"}:
+        if os.getenv("ENVIRONMENT", "local").lower() == "production":
+            logger.warning("in_memory_repository_forbidden_in_production")
+            return None
         return TransactionalInMemorySheetsRepository()
     if mode != "google":
         return None

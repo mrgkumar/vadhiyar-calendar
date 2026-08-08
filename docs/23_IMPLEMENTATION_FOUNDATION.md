@@ -518,6 +518,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - API service dependencies share one credential-free transactional repository when `VADHIYAR_RUNTIME_MODE=local` (or `test`), allowing local domain routes to use the same state and evidence stores.
 - `compose_google_repository` provides an explicit ADC/injected-service composition seam for Sheets integration tests and later Cloud Run wiring; it is not selected implicitly by runtime mode.
 - The default runtime mode is unavailable/fail-closed; production does not silently fall back to the in-memory store. Authentication remains fail-closed until a real identity verifier and user directory are composed.
+- `ENVIRONMENT=production` refuses local/test runtime modes, so a misconfigured Cloud Run service cannot serve non-authoritative in-memory data.
 - Google runtime composition is additionally gated by explicit
   `GOOGLE_MUTATIONS_ENABLED=true` approval because Sheets batch updates do not
   provide arbitrary-row compare-and-swap; the concurrency decision is recorded

@@ -28,6 +28,14 @@ def test_runtime_is_unavailable_without_explicit_local_mode(monkeypatch) -> None
     assert get_runtime_repository() is None
 
 
+def test_production_never_selects_in_memory_repository(monkeypatch) -> None:
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("VADHIYAR_RUNTIME_MODE", "local")
+    get_runtime_repository.cache_clear()
+    assert get_runtime_repository() is None
+    get_runtime_repository.cache_clear()
+
+
 def test_google_runtime_does_not_fall_back_to_in_memory_repository(monkeypatch) -> None:
     monkeypatch.setenv("VADHIYAR_RUNTIME_MODE", "google")
     get_runtime_repository.cache_clear()
