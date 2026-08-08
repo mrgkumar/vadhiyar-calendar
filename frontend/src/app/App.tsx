@@ -1,5 +1,5 @@
-import { BrowserRouter, Link, NavLink, Route, Routes, useParams } from "react-router-dom";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { BrowserRouter as ReactBrowserRouter, Link, NavLink, Route, Routes, useParams } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createAuthClient, type CurrentUser } from "../api/auth";
 import { loadGoogleIdentity } from "../auth/googleIdentity";
 import { resolveSession, type SessionState } from "../auth/session";
@@ -13,6 +13,11 @@ import { flushOutboxInBackground, reconcileInBackground } from "../sync/backgrou
 import { enqueueMutation, outboxCoordinatorFor, readOutboxSnapshot, retryMutation, type OutboxSnapshot } from "../sync/outbox";
 import { bootstrapAuthenticatedCache } from "../sync/bootstrap";
 import "./styles.css";
+
+function BrowserRouter({ children }: { children: ReactNode }) {
+  const basename = import.meta.env.BASE_URL === "/" ? undefined : import.meta.env.BASE_URL.replace(/\/$/, "");
+  return <ReactBrowserRouter basename={basename}>{children}</ReactBrowserRouter>;
+}
 
 function EventRow({ event, contact, onLaunch }: { event: EventSummary; contact?: ClientContactRecord; onLaunch?: (eventId: string, channel: OutreachChannel) => Promise<void> }) {
   const openMap = () => { if (event.mapsUrl && typeof window !== "undefined") { try { window.open(event.mapsUrl, "_blank", "noopener,noreferrer"); } catch { /* popup policy is outside the application */ } } };
