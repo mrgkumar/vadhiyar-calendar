@@ -375,6 +375,16 @@ describe("cache-first role views", () => {
     expect(screen.queryByText("Create workflow")).not.toBeInTheDocument();
   });
 
+  it("does not queue the admin-only blocking field for assistant task progress", async () => {
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    fireEvent.click(await screen.findByText("Review fictional ceremony note"));
+    fireEvent.change(screen.getByLabelText("Task status"), { target: { value: "DONE" } });
+    fireEvent.click(screen.getByText("Save task progress"));
+    expect(await screen.findByText("Saved locally and queued for server synchronization.")).toBeInTheDocument();
+  });
+
   it("lets an admin queue task archival while retaining cached task state", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "More" }));

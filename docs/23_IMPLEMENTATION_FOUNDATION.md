@@ -1174,6 +1174,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   status, waiting-on, and note fields.
 - ASSISTANT task detail remains limited to lightweight progress fields; the
   blocking flag and archive control remain ADMIN-only.
+- Assistant task progress mutations omit the admin-only blocking field from
+  the offline payload, so the client cannot accidentally turn a hidden field
+  into an unauthorized server mutation.
 
 ## Assignment role patch closure
 
