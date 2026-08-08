@@ -116,6 +116,12 @@ class AuthorizedSyncService:
         changes = self.repository.list_changes(cursor)
         page = changes[:limit]
         projected: list[SyncRecord] = []
+        # Assistant authorization for each changed event/client/task depends on
+        # the current assignment graph. Load that graph once per delta page;
+        # consulting Sheets once per change would turn a modest delta into an
+        # avoidable N+1 quota pattern.
+        projection_events = self.repository.list_rows("Events") if user.role is Role.ASSISTANT and page else None
+        projection_assignments = self.repository.list_rows("EventAssignments") if user.role is Role.ASSISTANT and page else None
         for change in page:
             payload = json.loads(change["PayloadJSON"]) if change.get("PayloadJSON") else None
             if change["Operation"] in {SyncOperation.DELETE.value, SyncOperation.REVOKE.value}:
@@ -123,7 +129,8 @@ class AuthorizedSyncService:
                                             operation=SyncOperation(change["Operation"]), payload=None,
                                             record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
                 continue
-            authorized = self._payload_allowed(user, change["EntityType"], payload)
+            authorized = self._payload_allowed(user, change["EntityType"], payload,
+                                                events=projection_events, assignments=projection_assignments)
             if authorized and payload is not None:
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.UPSERT, payload=authorized,
@@ -166,32 +173,39 @@ class AuthorizedSyncService:
             return [dict(row) for row in rows]
         return [dict(row) for row in rows if self._id(row, "EventID") in event_ids or self._id(row, "RelatedEventID") in event_ids]
 
-    def _payload_allowed(self, user: ApplicationUser, entity_type: str, payload: dict[str, Any] | None) -> dict[str, Any] | None:
+    def _payload_allowed(self, user: ApplicationUser, entity_type: str, payload: dict[str, Any] | None,
+                         *, events: list[dict[str, Any]] | None = None,
+                         assignments: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
         if payload is None:
             return None
         if user.role is Role.ADMIN:
             return payload
+        current_events = events if events is not None else self.repository.list_rows("Events")
+        current_assignments = assignments if assignments is not None else self.repository.list_rows("EventAssignments")
         if entity_type == "Events":
-            assigned_colleague_ids = {self._id(row, "ColleagueID") for row in self.repository.list_rows("EventAssignments")
+            assigned_colleague_ids = {self._id(row, "ColleagueID") for row in current_assignments
                                       if self._id(row, "EventID") == self._id(payload, "EventID")
                                       and not row.get("DeletedAt")}
             return project_event(user, payload, assigned_colleague_ids=assigned_colleague_ids)
         if entity_type == "Clients":
-            event_ids = {self._id(row, "ClientID") for row in self.repository.list_rows("Events")
-                         if self._id(row, "EventID") in {self._id(a, "EventID") for a in self.repository.list_rows("EventAssignments")
-                                                          if self._id(a, "ColleagueID") == str(user.colleague_id)}}
+            assigned_event_ids = {self._id(a, "EventID") for a in current_assignments
+                                  if self._id(a, "ColleagueID") == str(user.colleague_id) and not a.get("DeletedAt")}
+            event_ids = {self._id(row, "ClientID") for row in current_events
+                         if self._id(row, "EventID") in assigned_event_ids
+                         }
             return project_client(user, payload, authorized_client_ids=event_ids)
         if entity_type == "ClientImportantDates":
-            client_ids = {self._id(row, "ClientID") for row in self.repository.list_rows("Events")
-                          if self._id(row, "EventID") in {self._id(a, "EventID") for a in self.repository.list_rows("EventAssignments")
-                                                           if self._id(a, "ColleagueID") == str(user.colleague_id)}}
+            assigned_event_ids = {self._id(a, "EventID") for a in current_assignments
+                                  if self._id(a, "ColleagueID") == str(user.colleague_id) and not a.get("DeletedAt")}
+            client_ids = {self._id(row, "ClientID") for row in current_events
+                          if self._id(row, "EventID") in assigned_event_ids}
             return payload if self._id(payload, "ClientID") in client_ids else None
         if entity_type == "EventAssignments":
             return payload if self._id(payload, "ColleagueID") == str(user.colleague_id) else None
         if entity_type == "Tasks":
             assigned_event_ids = {
                 self._id(row, "EventID")
-                for row in self.repository.list_rows("EventAssignments")
+                for row in current_assignments
                 if self._id(row, "ColleagueID") == str(user.colleague_id) and not row.get("DeletedAt")
             }
             related_entity_id = self._id(payload, "RelatedEntityID")
@@ -200,7 +214,7 @@ class AuthorizedSyncService:
         if entity_type == "IntakeRequests":
             return project_intake(user, payload)
         if entity_type == "DetectedConflicts":
-            event_ids = {self._id(row, "EventID") for row in self.repository.list_rows("EventAssignments") if self._id(row, "ColleagueID") == str(user.colleague_id)}
+            event_ids = {self._id(row, "EventID") for row in current_assignments if self._id(row, "ColleagueID") == str(user.colleague_id)}
             return payload if self._id(payload, "EventID") in event_ids or self._id(payload, "RelatedEventID") in event_ids else None
         if entity_type == "CalendarSyncQueue":
             return None

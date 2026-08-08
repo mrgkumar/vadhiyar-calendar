@@ -90,6 +90,8 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - cursor advancement rolls back with failed writes;
 - dataset-generation changes and RESET pages require bootstrap;
 - pending mutations are preserved during bootstrap;
+- assistant delta authorization loads the current event/assignment graph once
+  per page rather than issuing a worksheet read for every changed record;
 - `SyncClient` uses a transport interface and does not perform network work
   while rendering a screen.
 

@@ -1,9 +1,25 @@
+import json
+from collections import Counter
 from uuid import uuid4
 
 from app.auth.models import ApplicationUser
 from app.models.enums import Role, SyncOperation
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.sync import AuthorizedSyncService
+
+
+class CountingSyncRepository:
+    def __init__(self, delegate: TransactionalInMemorySheetsRepository) -> None:
+        self.delegate = delegate
+        self.calls: Counter[str] = Counter()
+
+    def list_rows(self, sheet_name: str) -> list[dict[str, object]]:
+        self.calls[sheet_name] += 1
+        return self.delegate.list_rows(sheet_name)
+
+    def list_changes(self, after_sequence: int = 0) -> list[dict[str, object]]:
+        self.calls["SyncChanges"] += 1
+        return self.delegate.list_changes(after_sequence)
 
 
 def user(role: Role, colleague_id=None) -> ApplicationUser:
@@ -260,3 +276,32 @@ def test_change_feed_is_sorted_by_sequence_not_sheet_row_order() -> None:
 
     repo.append_rows("SyncChanges", [change(3), change(1), change(2)])
     assert [int(row["ChangeSeq"]) for row in repo.list_changes()] == [1, 2, 3]
+
+
+def test_assistant_delta_loads_assignment_graph_once_per_page() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    colleague_id, client_id, event_id = uuid4(), uuid4(), uuid4()
+    event = {column: None for column in repo.schema.worksheets["Events"]}
+    event.update({"EventID": str(event_id), "ClientID": str(client_id), "DeletedAt": None})
+    assignment = {column: None for column in repo.schema.worksheets["EventAssignments"]}
+    assignment.update({"AssignmentID": str(uuid4()), "EventID": str(event_id), "ColleagueID": str(colleague_id), "DeletedAt": None})
+    repo.append_rows("Events", [event])
+    repo.append_rows("EventAssignments", [assignment])
+    client_payload = {"ClientID": str(client_id), "DisplayName": "Fictional load-test family", "RecordState": "ACTIVE"}
+    changes = []
+    for sequence in range(1, 41):
+        changes.append({"ChangeSeq": sequence, "AudienceKind": "ALL", "AudienceID": None,
+                        "EntityType": "Clients", "EntityID": str(uuid4()), "Operation": "UPSERT",
+                        "RecordVersion": 1, "DetailVersion": 1, "PayloadJSON": json.dumps(client_payload),
+                        "ChangedAt": "fixture", "RequestID": str(uuid4())})
+    repo.append_rows("SyncChanges", changes)
+
+    counted = CountingSyncRepository(repo)
+    service = AuthorizedSyncService(counted)
+    counted.calls.clear()
+    result = service.delta(user(Role.ASSISTANT, colleague_id), 0)
+
+    assert len(result.changes) == 40
+    assert counted.calls["SyncChanges"] == 1
+    assert counted.calls["Events"] == 1
+    assert counted.calls["EventAssignments"] == 1
