@@ -96,7 +96,7 @@ class GoogleSheetsRepository:
                 raise SheetSchemaError(f"extra cells in {sheet_name} row")
             if all(value in (None, "") for value in padded):
                 continue
-            record = dict(zip(headers, padded, strict=True))
+            record = {column: _decode_cell(column, value) for column, value in zip(headers, padded, strict=True)}
             self.schema.validate_record(sheet_name, record)
             rows.append(record)
         return headers, rows
@@ -129,3 +129,27 @@ def _cell_value(value: Any) -> Any:
     if isinstance(value, (dict, list)):
         return json.dumps(value, separators=(",", ":"), sort_keys=True)
     return str(value)
+
+
+# Google Sheets returns all values as display strings unless a caller requests
+# a typed render option. The repository owns this physical-format conversion so
+# services receive the same dict/list/bool values as the in-memory repository.
+_BOOLEAN_COLUMNS = {
+    "Active", "Enabled", "IsPrimary", "WhatsAppEnabled", "DefaultCoverageRequired",
+    "IsAmavasya", "Verified", "OccurrenceOverride", "LocationPending", "CoverageRequired",
+    "CalendarProjectionRequired", "IsBlocking",
+}
+
+
+def _decode_cell(column: str, value: Any) -> Any:
+    if value in (None, ""):
+        return None if value is None else ""
+    if column in _BOOLEAN_COLUMNS and isinstance(value, str):
+        normalized = value.strip().upper()
+        if normalized == "TRUE":
+            return True
+        if normalized == "FALSE":
+            return False
+    if column.endswith("JSON") and isinstance(value, str):
+        return json.loads(value)
+    return value

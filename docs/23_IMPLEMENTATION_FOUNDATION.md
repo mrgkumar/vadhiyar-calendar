@@ -178,6 +178,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 
 - `GoogleSheetsRepository` reads exact worksheet headers and rows through the
   Google Sheets values API and validates every row against `sheet_schema.yaml`;
+- Values API cells are normalized at the repository boundary: `*JSON` columns
+  become decoded objects and canonical boolean columns become Python booleans,
+  keeping credentialed reads consistent with the in-memory repository;
 - workbook verification checks the complete expected worksheet set;
 - append writes preserve schema column order and serialize JSON/boolean cells
   explicitly;

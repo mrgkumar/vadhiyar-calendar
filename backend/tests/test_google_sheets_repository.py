@@ -90,6 +90,14 @@ def test_google_repository_rejects_worksheet_drift() -> None:
         GoogleSheetsRepository("fixture-sheet", service, schema).list_rows("Clients")
 
 
+def test_google_repository_decodes_json_and_boolean_cells_from_values_api() -> None:
+    from app.repositories.sheet_schema import SheetSchema
+    schema = SheetSchema({"Fixture": ["FixtureID", "ConfigJSON", "Enabled"]})
+    values = {"Fixture": [["FixtureID", "ConfigJSON", "Enabled"], ["fixture-1", '{"fictional":true}', "FALSE"]]}
+    row = GoogleSheetsRepository("fixture-sheet", FakeService(values, ["Fixture"]), schema).list_rows("Fixture")[0]
+    assert row == {"FixtureID": "fixture-1", "ConfigJSON": {"fictional": True}, "Enabled": False}
+
+
 def test_google_repository_verification_rejects_duplicate_active_ids() -> None:
     columns = client_header()
     client_id = str(uuid4())
