@@ -63,8 +63,11 @@ class GoogleSheetsTransactionalRepository(GoogleSheetsRepository):
             if len(prior) != len(requests):
                 raise IdempotencyConflict("a batch cannot mix replayed and new request IDs")
             return prior
-        preflight = TransactionalInMemorySheetsRepository(deepcopy(snapshot))
+        preflight = TransactionalInMemorySheetsRepository(deepcopy(snapshot), schema=self.schema)
         results = preflight.apply_batch(requests, now=now)
+        # The in-memory transaction enforces row-level invariants; run the
+        # workbook-level gate before any Google mutation is submitted.
+        preflight.schema.validate_workbook(preflight._workbook)
         sheet_ids = self.sheet_ids()
         body = {"requests": self._diff_requests(snapshot, preflight._workbook, sheet_ids)}
         if body["requests"]:

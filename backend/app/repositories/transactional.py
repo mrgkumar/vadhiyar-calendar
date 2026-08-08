@@ -75,8 +75,8 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
         "CalendarSyncQueue": "QueueID",
     }
 
-    def __init__(self, workbook: dict[str, dict[str, Any]] | None = None) -> None:
-        super().__init__(workbook)
+    def __init__(self, workbook: dict[str, dict[str, Any]] | None = None, schema: SheetSchema | None = None) -> None:
+        super().__init__(workbook, schema)
         self._processed: dict[UUID, tuple[str, MutationResult]] = {}
         self._change_seq = 0
 

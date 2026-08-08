@@ -65,6 +65,9 @@ class GoogleSheetsRepository:
             self.schema.validate_record(sheet_name, row)
         if not rows:
             return
+        candidate = self.workbook_snapshot()
+        candidate[sheet_name]["rows"].extend(dict(row) for row in rows)
+        self.schema.validate_workbook(candidate)
         values = [[_cell_value(row[column]) for column in expected] for row in rows]
         self.service.spreadsheets().values().append(
             spreadsheetId=self.spreadsheet_id,

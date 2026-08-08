@@ -148,6 +148,8 @@ class SheetSchema:
             ("ProcessedRequests", "UserID"): ("Users", "UserID"), ("AuditLog", "UserID"): ("Users", "UserID"),
         }
         for (child_sheet, child_column), (parent_sheet, parent_column) in foreign_keys.items():
+            if child_sheet not in self.worksheets or parent_sheet not in self.worksheets:
+                continue
             parent_values = {row.get(parent_column) for row in workbook.get(parent_sheet, {}).get("rows", []) if not row.get("DeletedAt")}
             for row in workbook.get(child_sheet, {}).get("rows", []):
                 value = row.get(child_column)

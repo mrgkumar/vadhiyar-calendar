@@ -97,3 +97,15 @@ def test_google_repository_verification_rejects_duplicate_active_ids() -> None:
     from app.repositories.sheet_schema import SheetSchema
     with pytest.raises(SheetSchemaError, match="duplicate active ID"):
         GoogleSheetsRepository("fixture-sheet", service, SheetSchema({"Clients": columns})).verify_workbook()
+
+
+def test_google_repository_append_rejects_duplicate_active_ids_before_write() -> None:
+    columns = client_header()
+    client_id = str(uuid4())
+    service = FakeService({"Clients": [columns]}, ["Clients"])
+    from app.repositories.sheet_schema import SheetSchema
+    repo = GoogleSheetsRepository("fixture-sheet", service, SheetSchema({"Clients": columns}))
+    record = dict(zip(columns, client_row(client_id), strict=True))
+    with pytest.raises(SheetSchemaError, match="duplicate active ID"):
+        repo.append_rows("Clients", [record, record])
+    assert service._spreadsheets._values.last_append is None

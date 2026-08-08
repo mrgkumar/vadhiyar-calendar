@@ -185,6 +185,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   occurrence keys, assignment pairs, source-response keys, Calendar queue
   keys, contact normalization keys, primary-contact duplicates, and
   authorization/idempotency keys.
+- Direct Google append operations and transactional Google preflights run this
+  workbook gate before submitting a Sheets write, so schema-valid row shape
+  alone cannot create a duplicate authoritative key.
 
 ## Credentialed Sheets composition
 
