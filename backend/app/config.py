@@ -32,6 +32,8 @@ class Settings(BaseSettings):
                 raise ValueError("production requires secure session cookies")
             if not self.app_origin.startswith("https://") or not self.api_origin.startswith("https://"):
                 raise ValueError("production app and API origins must use HTTPS")
+            if not self.google_mutations_enabled:
+                raise ValueError("production requires GOOGLE_MUTATIONS_ENABLED=true after concurrency approval")
         return self
 
 

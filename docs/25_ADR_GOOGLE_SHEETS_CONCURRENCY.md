@@ -37,7 +37,7 @@ rollback; they are not silently merged.
 ## Consequences
 
 - A production deployment with the flag absent or false reports an unavailable
-  authoritative repository instead of risking unapproved writes.
+  configuration error instead of risking unapproved writes.
 - Local and test modes continue to use the credential-free repository.
 - Enabling the flag does not claim Google integration is proven; the Phase 0B
   smoke commands remain the evidence gate.
