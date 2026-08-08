@@ -5,7 +5,7 @@ import { loadGoogleIdentity } from "../auth/googleIdentity";
 import { resolveSession, type SessionState } from "../auth/session";
 import { recordOutreachLaunch } from "../api/outreach";
 import { importIntake, type IntakeImportResult } from "../api/intake";
-import { previewSeriesReconciliation, type SeriesReconciliationPreview } from "../api/series";
+import { importPanchangam, previewSeriesReconciliation, type PanchangamImportResult, type SeriesReconciliationPreview } from "../api/series";
 import { VadhiyarDatabase, seedLocalFixtures, type AssignmentRecord, type CalendarQueueRecord, type ClientContactRecord, type ClientImportantDateRecord, type ClientRecord, type ColleagueContactRecord, type ColleagueRecord, type ConflictRecord, type EventSeriesRecord, type EventTypeRecord, type IntakeRequestRecord, type SyncState, type TaskRecord, type UserRecord } from "../db/database";
 import type { AssignmentStatus, EventSummary, OperationalConflictStatus, OutreachChannel, RecordState, RecurrenceMode, Role, TaskStatus } from "../domain/enums";
 import { enrichEventClientLabels, isAttentionTask } from "../domain/presentations";
@@ -328,7 +328,24 @@ function SeriesGenerateButton({ series, onGenerate }: { series: EventSeriesRecor
 function IntakeImportForm({ onImport }: { onImport: (sourceId: string, records: unknown[], apply: boolean) => Promise<IntakeImportResult> }) {
   const [sourceId, setSourceId] = useState("manual-protected-import"); const [raw, setRaw] = useState("[]"); const [message, setMessage] = useState<string>();
   const submit = async (event: FormEvent, apply: boolean) => { event.preventDefault(); let records: unknown; try { records = JSON.parse(raw); } catch { setMessage("Records must be valid JSON."); return; } if (!Array.isArray(records)) { setMessage("Records must be a JSON array."); return; } try { const result = await onImport(sourceId.trim(), records, apply); setMessage(`${apply ? "Applied" : "Previewed"}: ${result.accepted} accepted, ${result.written} written.${result.warnings.length ? ` ${result.warnings.length} warning(s).` : ""}`); } catch { setMessage("Import could not be completed; no success was claimed."); } };
-  return <form className="panel"><h2>Protected intake import</h2><p className="muted">Preview is zero-write. Apply is explicit and sends raw records only to the backend quarantine endpoint.</p><label>Source ID<input aria-label="Intake source ID" value={sourceId} onChange={(event) => setSourceId(event.target.value)} /></label><label>JSON records<textarea aria-label="Intake JSON records" value={raw} onChange={(event) => setRaw(event.target.value)} rows={5} /></label><div className="row-actions"><button type="button" onClick={(event) => void submit(event, false)}>Preview import</button><button type="button" className="secondary" onClick={(event) => void submit(event, true)}>Apply import</button></div>{message && <p className={message.includes("could not") || message.includes("valid") || message.includes("array") ? "reason" : "muted"}>{message}</p>}</form>;
+  return <><form className="panel"><h2>Protected intake import</h2><p className="muted">Preview is zero-write. Apply is explicit and sends raw records only to the backend quarantine endpoint.</p><label>Source ID<input aria-label="Intake source ID" value={sourceId} onChange={(event) => setSourceId(event.target.value)} /></label><label>JSON records<textarea aria-label="Intake JSON records" value={raw} onChange={(event) => setRaw(event.target.value)} rows={5} /></label><div className="row-actions"><button type="button" onClick={(event) => void submit(event, false)}>Preview import</button><button type="button" className="secondary" onClick={(event) => void submit(event, true)}>Apply import</button></div>{message && <p className={message.includes("could not") || message.includes("valid") || message.includes("array") ? "reason" : "muted"}>{message}</p>}</form><PanchangamImportForm /></>;
+}
+
+function PanchangamImportForm() {
+  const [raw, setRaw] = useState("[]"); const [message, setMessage] = useState<string>();
+  const submit = async (event: FormEvent, apply: boolean) => {
+    event.preventDefault();
+    let records: unknown;
+    try { records = JSON.parse(raw); } catch { setMessage("Panchangam rows must be valid JSON."); return; }
+    if (!Array.isArray(records)) { setMessage("Panchangam rows must be a JSON array."); return; }
+    const origin = import.meta.env.VITE_API_ORIGIN;
+    if (!origin) { setMessage("Panchangam import requires the authenticated API."); return; }
+    try {
+      const result: PanchangamImportResult = await importPanchangam(origin, records, apply);
+      setMessage(`${apply ? "Applied" : "Previewed"}: ${result.accepted} accepted, ${result.written} written.${result.warnings.length ? ` ${result.warnings.length} warning(s).` : ""}`);
+    } catch { setMessage("Panchangam import could not be completed; no success was claimed."); }
+  };
+  return <form className="panel"><h2>Curated Panchangam import</h2><p className="muted">Preview validates source rows without writes. Apply is explicit and stores only maintained Gregorian source dates.</p><label>JSON source rows<textarea aria-label="Panchangam JSON rows" value={raw} onChange={(event) => setRaw(event.target.value)} rows={6} /></label><div className="row-actions"><button type="button" onClick={(event) => void submit(event, false)}>Preview Panchangam import</button><button type="button" className="secondary" onClick={(event) => void submit(event, true)}>Apply Panchangam import</button></div>{message && <p className={message.includes("could not") || message.includes("valid") || message.includes("array") ? "reason" : "muted"}>{message}</p>}</form>;
 }
 
 function UserCreateForm({ onCreate }: { onCreate: (payload: Record<string, unknown>) => Promise<void> }) {

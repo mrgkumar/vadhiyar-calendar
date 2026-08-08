@@ -742,6 +742,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   ADMIN preview/apply endpoint. It sends explicit `apply=false` or
   `apply=true` intent and validates the result envelope; fixture mode does not
   expose an import control or claim an authoritative write.
+- The authenticated ADMIN More/tools surface exposes the same preview/apply
+  controls only when an API origin is configured; preview and apply feedback
+  reports accepted, written, and warning counts without claiming astronomical
+  calculation.
 - Admin client detail can validate and queue a new Gregorian important date
   through the nested `/clients/{id}/important-dates` endpoint; assistants have
   read-only visibility and no mutation control.
