@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from app.models.enums import OccurrenceSource, Paksha, RecurrenceMode, SeriesHealthStatus
 from app.recurrence.service import EventSeriesDefinition, GeneratedOccurrence, PanchangamDate, RecurrenceGenerator
+from app.services.series import SeriesService
 
 
 def series(mode: RecurrenceMode, **kwargs) -> EventSeriesDefinition:
@@ -40,3 +41,12 @@ def test_overridden_occurrence_survives_regeneration() -> None:
     result = RecurrenceGenerator().generate(definition, existing=[overridden])
     assert result.occurrences[0].start_time == time(9)
     assert result.occurrences[0].occurrence_override is True
+
+
+def test_string_false_panchangam_flags_are_not_treated_as_true() -> None:
+    definition = series(RecurrenceMode.PANCHANGAM_AMAVASYA, generation_horizon_date=date(2026, 8, 31))
+    rows = [SeriesService._panchangam({"GregorianDate": "2026-08-08", "Timezone": "Asia/Kolkata", "IsAmavasya": "TRUE",
+        "SourceLabel": "Fictional fixture", "SourceVersion": "v1", "Verified": "FALSE", "RecordState": "ACTIVE"})]
+    result = RecurrenceGenerator().generate(definition, panchangam_dates=rows, system_horizon_date=date(2026, 8, 31))
+    assert result.occurrences == []
+    assert result.health_status is SeriesHealthStatus.ERROR

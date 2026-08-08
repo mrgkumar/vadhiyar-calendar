@@ -16,6 +16,14 @@ from app.recurrence.service import EventSeriesDefinition, GeneratedOccurrence, P
 from app.services.events import EventNotFoundError
 
 
+def _as_bool(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"true", "1", "yes"}
+    return bool(value)
+
+
 class PanchangamImportResult(BaseModel):
     preview: bool
     received: int
@@ -301,16 +309,16 @@ class SeriesService:
         if not source_label or not source_version: raise ValueError("sourceLabel and sourceVersion are required")
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         item_id = uuid5(NAMESPACE_URL, f"vadhiyar/panchangam/{source_label}/{source_version}/{parsed.isoformat()}")
-        return {"PanchangamDateID": str(item_id), "GregorianDate": parsed.isoformat(), "Timezone": source.get("timezone") or "Asia/Kolkata", "Masa": source.get("masa"), "Paksha": source.get("paksha"), "Tithi": source.get("tithi"), "Nakshatra": source.get("nakshatra"), "IsAmavasya": bool(source.get("isAmavasya", False)), "SourceLabel": source_label, "SourceVersion": source_version, "Verified": bool(source.get("verified", False)), "ImportedAt": timestamp, "RecordState": RecordState.ACTIVE.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
+        return {"PanchangamDateID": str(item_id), "GregorianDate": parsed.isoformat(), "Timezone": source.get("timezone") or "Asia/Kolkata", "Masa": source.get("masa"), "Paksha": source.get("paksha"), "Tithi": source.get("tithi"), "Nakshatra": source.get("nakshatra"), "IsAmavasya": _as_bool(source.get("isAmavasya", False)), "SourceLabel": source_label, "SourceVersion": source_version, "Verified": _as_bool(source.get("verified", False)), "ImportedAt": timestamp, "RecordState": RecordState.ACTIVE.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
 
     @staticmethod
     def _panchangam(row: dict[str, Any]) -> PanchangamDate:
-        return PanchangamDate(gregorian_date=date.fromisoformat(str(row["GregorianDate"])), timezone=str(row["Timezone"]), masa=row.get("Masa"), paksha=row.get("Paksha"), tithi=row.get("Tithi"), nakshatra=row.get("Nakshatra"), is_amavasya=bool(row.get("IsAmavasya")), source_label=str(row["SourceLabel"]), source_version=str(row["SourceVersion"]), verified=bool(row.get("Verified")), record_state=RecordState(str(row.get("RecordState", "ACTIVE"))))
+        return PanchangamDate(gregorian_date=date.fromisoformat(str(row["GregorianDate"])), timezone=str(row["Timezone"]), masa=row.get("Masa"), paksha=row.get("Paksha"), tithi=row.get("Tithi"), nakshatra=row.get("Nakshatra"), is_amavasya=_as_bool(row.get("IsAmavasya")), source_label=str(row["SourceLabel"]), source_version=str(row["SourceVersion"]), verified=_as_bool(row.get("Verified")), record_state=RecordState(str(row.get("RecordState", "ACTIVE"))))
 
     @staticmethod
     def _event_record(event_id: UUID, series: dict[str, Any], occurrence: GeneratedOccurrence, start: datetime, end: datetime, user: ApplicationUser, *, timezone: str, now: datetime | None) -> dict[str, Any]:
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
-        coverage_required = bool(series.get("DefaultCoverageRequired", False))
+        coverage_required = _as_bool(series.get("DefaultCoverageRequired", False))
         return {"EventID": str(event_id), "EventSeriesID": str(series["EventSeriesID"]), "OccurrenceKey": occurrence.occurrence_key, "OccurrenceSource": OccurrenceSource.SERIES_GENERATED.value, "OccurrenceOverride": occurrence.occurrence_override, "GeneratedFromSeriesVersion": occurrence.generated_from_series_version, "ClientID": str(series["ClientID"]), "EventTypeID": series.get("EventTypeID"), "Title": series["Title"], "StartDateTimeUTC": start.isoformat(), "EndDateTimeUTC": end.isoformat(), "Timezone": timezone, "Location": series.get("DefaultLocation"), "LocationPending": not bool(series.get("DefaultLocation")), "MapsURL": series.get("DefaultMapsURL"), "LifecycleStatus": EventLifecycleStatus.TENTATIVE.value, "ClientConfirmationStatus": ClientConfirmationStatus.UNKNOWN.value, "AssistantCoverageStatus": "UNASSIGNED" if coverage_required else "NOT_REQUIRED", "CoverageRequired": coverage_required, "ReadinessStatus": "NOT_EVALUATED", "ReadinessReasonJSON": [{"code": "LIFECYCLE_NOT_CONFIRMED", "explanation": "The generated occurrence requires confirmation before operation."}], "LastOperationalCalculatedAt": timestamp, "Requirements": series.get("DefaultRequirements"), "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": CalendarSyncStatus.NOT_REQUIRED.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
 
 
