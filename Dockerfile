@@ -10,5 +10,8 @@ COPY contracts ./contracts
 
 RUN pip install --no-cache-dir '.[google]'
 
+RUN addgroup --system app && adduser --system --ingroup app app
+USER app
+
 ENV PORT=8080
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]

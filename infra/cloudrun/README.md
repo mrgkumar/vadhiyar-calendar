@@ -17,6 +17,10 @@ CI also builds this image without credentials. A successful image build proves
 packaging only; it does not prove ADC, Sheets, Calendar, or deployed-session
 behavior.
 
+The image runs the API as a non-root `app` user. The root `.dockerignore`
+excludes repository metadata, local virtual environments, frontend dependencies,
+and generated test artifacts from the Cloud Run build context.
+
 The image installs the optional `backend[google]` dependencies. Production
 configuration must be supplied through Secret Manager/environment wiring, at
 minimum `ENVIRONMENT=production`, `AUTH_MODE=google`, `VADHIYAR_RUNTIME_MODE=google`, `GOOGLE_OAUTH_CLIENT_ID`,
