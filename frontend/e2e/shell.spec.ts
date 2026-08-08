@@ -64,6 +64,15 @@ test("Today renders cached data without a routine API request", async ({ page })
   expect(apiRequests).toEqual([]);
 });
 
+test("primary controls expose a visible keyboard focus indicator", async ({ page }) => {
+  await page.goto("/");
+  const today = page.getByRole("link", { name: "Today" });
+  await today.focus();
+  await expect(today).toBeFocused();
+  await expect.poll(() => today.evaluate((element) => globalThis.getComputedStyle(element).outlineStyle)).toBe("solid");
+  await expect.poll(() => today.evaluate((element) => globalThis.getComputedStyle(element).outlineWidth)).toBe("3px");
+});
+
 test("offline client mutation remains in the outbox after reload", async ({ page }) => {
   await page.goto("/clients");
   await page.getByLabel("New client display name").fill("Fictional Offline Family");

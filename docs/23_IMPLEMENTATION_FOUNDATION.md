@@ -30,6 +30,8 @@ contract closure changes are added.
 - FastAPI liveness/readiness surface;
 - mounted local FastAPI health-route smoke coverage through a local Uvicorn
   process, including required security headers;
+- mobile controls expose keyboard-visible focus treatment and the browser shell
+  has a regression check for it;
 - frontend route shell;
 - Dexie schema and account/dataset-partitioned database identity;
 - fictional IndexedDB fixture rendering proof.
