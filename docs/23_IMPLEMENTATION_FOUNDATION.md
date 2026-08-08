@@ -369,6 +369,8 @@ python scripts/smoke_google_sheets.py --live
 
 ## Users authorization-control slice
 
+- UserAccessService create/update operations independently enforce
+  administrator authorization in addition to the API route guard;
 - ADMIN-only Users list/create/update routes map to the exact protected Users
   worksheet fields;
 - active Google subjects are unique among non-deleted authorization rows;

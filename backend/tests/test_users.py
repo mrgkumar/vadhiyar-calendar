@@ -32,6 +32,19 @@ def test_user_access_create_update_increments_authorization_version_and_replays(
     assert replay.replayed is True
 
 
+def test_user_access_mutations_are_admin_only_at_service_boundary() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    service = UserAccessService(repo)
+    assistant = admin().model_copy(update={"role": Role.ASSISTANT})
+    data = UserAccessCreate(google_subject="blocked-sub", email="blocked@example.test", display_name="Blocked", role=Role.ASSISTANT, active=True)
+    with pytest.raises(PermissionError, match="administrators"):
+        service.create(assistant, data, request_id=uuid4())
+
+    created = service.create(admin(), data, request_id=uuid4())
+    with pytest.raises(PermissionError, match="administrators"):
+        service.update(assistant, created.user_id, {"Active": False}, expected_version=1, request_id=uuid4())
+
+
 def test_duplicate_google_subject_is_rejected() -> None:
     repo, actor = TransactionalInMemorySheetsRepository(), admin()
     service = UserAccessService(repo)

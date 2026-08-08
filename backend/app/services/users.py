@@ -7,6 +7,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
+from app.authorization.policy import is_admin
 from app.models.enums import Role
 from app.repositories.transactional import MutationRequest, RepositoryVersionConflict, TransactionalInMemorySheetsRepository
 
@@ -52,6 +53,7 @@ class UserAccessService:
 
     def create(self, actor: ApplicationUser, data: UserAccessCreate, *, request_id: UUID,
                now: datetime | None = None) -> UserAccessMutationResult:
+        self._require_admin(actor)
         user_id = uuid5(NAMESPACE_URL, f"vadhiyar/user/{request_id}")
         existing = self.repository.get_row("Users", user_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
@@ -77,6 +79,7 @@ class UserAccessService:
 
     def update(self, actor: ApplicationUser, user_id: UUID, patch: dict[str, Any], *, expected_version: int,
                request_id: UUID, now: datetime | None = None) -> UserAccessMutationResult:
+        self._require_admin(actor)
         existing = self.repository.get_row("Users", user_id)
         if existing is None or existing.get("DeletedAt"):
             raise UserAccessNotFoundError(user_id)
@@ -95,6 +98,11 @@ class UserAccessService:
         result = self.repository.apply(request, now=now)
         return UserAccessMutationResult(user_id=user_id, version=result.version,
                                         authorization_version=int(result.record["AuthorizationVersion"]), replayed=result.replayed)
+
+    @staticmethod
+    def _require_admin(actor: ApplicationUser) -> None:
+        if not is_admin(actor):
+            raise PermissionError("only administrators may mutate user access")
 
 
 class UserAccessServiceUnavailable(RuntimeError):
