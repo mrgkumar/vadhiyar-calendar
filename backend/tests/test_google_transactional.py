@@ -7,7 +7,7 @@ from app.auth.models import ApplicationUser
 from app.models.enums import RecordState, Role
 from app.repositories.google_transactional import GoogleSheetsTransactionalRepository
 from app.repositories.sheet_schema import SheetSchema
-from app.repositories.transactional import MutationRequest, RepositoryVersionConflict
+from app.repositories.transactional import IdempotencyConflict, MutationRequest, MutationResult, RepositoryVersionConflict, TransactionalInMemorySheetsRepository
 
 
 class Request:
@@ -37,7 +37,7 @@ def test_transactional_adapter_preflights_and_emits_one_batch_update() -> None:
         "Clients": ["ClientID", "DisplayName", "FamilyName", "PreferredLanguage", "PreferredContactMethod", "AddressLine", "Locality", "City", "PostalCode", "MapsURL", "GeneralNotes", "RecordState", "Version", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "DeletedAt"],
         "AuditLog": ["AuditID", "Timestamp", "UserID", "UserEmail", "Action", "EntityType", "EntityID", "PreviousValueJSON", "NewValueJSON", "RequestID", "Source"],
         "SyncChanges": ["ChangeSeq", "AudienceKind", "AudienceID", "EntityType", "EntityID", "Operation", "RecordVersion", "DetailVersion", "PayloadJSON", "ChangedAt", "RequestID"],
-        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "ProcessedAt", "ExpiresAt"],
+        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "RequestFingerprint", "ProcessedAt", "ExpiresAt"],
     })
     values = {name: [columns] for name, columns in schema.worksheets.items()}
     sheets = Sheets(values, list(schema.worksheets))
@@ -54,7 +54,7 @@ def test_transactional_adapter_preflights_and_emits_one_batch_update() -> None:
 def test_transactional_adapter_exposes_sync_read_seam() -> None:
     schema = SheetSchema({
         "SyncChanges": ["ChangeSeq", "AudienceKind", "AudienceID", "EntityType", "EntityID", "Operation", "RecordVersion", "DetailVersion", "PayloadJSON", "ChangedAt", "RequestID"],
-        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "ProcessedAt", "ExpiresAt"],
+        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "RequestFingerprint", "ProcessedAt", "ExpiresAt"],
     })
     values = {
         "SyncChanges": [schema.worksheets["SyncChanges"], ["3", "ALL", "", "Clients", str(uuid4()), "UPSERT", "1", "1", "{}", "now", str(uuid4())]],
@@ -66,13 +66,30 @@ def test_transactional_adapter_exposes_sync_read_seam() -> None:
     assert repo.get_processed(uuid4()) is None
 
 
+def test_google_preflight_rejects_reused_request_id_with_changed_body() -> None:
+    entity_id, request_id = uuid4(), uuid4()
+    request = MutationRequest(request_id=request_id, action="client.create", entity_type="Clients", entity_id=entity_id,
+                              operation="CREATE", record={"ClientID": str(entity_id), "DisplayName": "Fictional"})
+    result = MutationResult(request_id=request_id, entity_type="Clients", entity_id=entity_id,
+                            operation="CREATE", record=request.record, version=1)
+    snapshot = {"ProcessedRequests": {"rows": [{"RequestID": str(request_id), "ResultJSON": result.model_dump_json(),
+                                                  "RequestFingerprint": TransactionalInMemorySheetsRepository._fingerprint(request)}]}}
+    changed = request.model_copy(update={"record": {**request.record, "DisplayName": "Changed Fictional"}})
+    try:
+        GoogleSheetsTransactionalRepository._prior_results(snapshot, [changed])
+    except IdempotencyConflict:
+        pass
+    else:
+        raise AssertionError("changed request body unexpectedly replayed")
+
+
 def test_transactional_adapter_rejects_stale_version_before_google_write() -> None:
     columns = ["ClientID", "DisplayName", "FamilyName", "PreferredLanguage", "PreferredContactMethod", "AddressLine", "Locality", "City", "PostalCode", "MapsURL", "GeneralNotes", "RecordState", "Version", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "DeletedAt"]
     schema = SheetSchema({
         "Clients": columns,
         "AuditLog": ["AuditID", "Timestamp", "UserID", "UserEmail", "Action", "EntityType", "EntityID", "PreviousValueJSON", "NewValueJSON", "RequestID", "Source"],
         "SyncChanges": ["ChangeSeq", "AudienceKind", "AudienceID", "EntityType", "EntityID", "Operation", "RecordVersion", "DetailVersion", "PayloadJSON", "ChangedAt", "RequestID"],
-        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "ProcessedAt", "ExpiresAt"],
+        "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "RequestFingerprint", "ProcessedAt", "ExpiresAt"],
     })
     client_id = uuid4()
     row = [str(client_id), "Fictional Client", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, "3", "now", "fixture", "now", "fixture", ""]

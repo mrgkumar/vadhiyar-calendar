@@ -1,4 +1,4 @@
-schemaVersion: 2
+schemaVersion: 3
 worksheets:
   SystemState:
     - Key
@@ -322,6 +322,7 @@ worksheets:
     - EntityID
     - ResultStatus
     - ResultJSON
+    - RequestFingerprint
     - ProcessedAt
     - ExpiresAt
   CalendarSyncQueue:

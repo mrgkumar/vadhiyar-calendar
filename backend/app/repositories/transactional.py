@@ -221,7 +221,8 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
             "RequestID": str(request.request_id), "UserID": str(request.user_id) if request.user_id else "",
             "Action": request.action, "EntityType": request.entity_type,
             "EntityID": str(request.entity_id), "ResultStatus": "ACCEPTED",
-            "ResultJSON": result.model_dump_json(), "ProcessedAt": timestamp.isoformat(),
+            "ResultJSON": result.model_dump_json(), "RequestFingerprint": TransactionalInMemorySheetsRepository._fingerprint(request),
+            "ProcessedAt": timestamp.isoformat(),
             "ExpiresAt": "",
         }
 

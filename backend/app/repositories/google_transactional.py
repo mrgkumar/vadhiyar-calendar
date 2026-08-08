@@ -81,6 +81,11 @@ class GoogleSheetsTransactionalRepository(GoogleSheetsRepository):
             row = rows.get(str(request.request_id))
             if row is None:
                 continue
+            stored_fingerprint = str(row.get("RequestFingerprint", "")).strip()
+            if not stored_fingerprint:
+                raise IdempotencyConflict("stored idempotency fingerprint is missing")
+            if stored_fingerprint != TransactionalInMemorySheetsRepository._fingerprint(request):
+                raise IdempotencyConflict("RequestID was already used for a different mutation")
             try:
                 result = MutationResult.model_validate_json(str(row["ResultJSON"]))
             except (KeyError, ValueError, json.JSONDecodeError) as error:

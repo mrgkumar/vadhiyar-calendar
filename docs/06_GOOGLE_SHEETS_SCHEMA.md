@@ -287,7 +287,7 @@ Only audience-authorized projections may be written to payload.
 
 ```text
 RequestID | UserID | Action | EntityType | EntityID |
-ResultStatus | ResultJSON | ProcessedAt | ExpiresAt
+ResultStatus | ResultJSON | RequestFingerprint | ProcessedAt | ExpiresAt
 ```
 
 ## CalendarSyncQueue
