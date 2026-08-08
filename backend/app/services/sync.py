@@ -48,6 +48,10 @@ class DeltaPage(BaseModel):
 class AuthorizedSyncService:
     """Build role-scoped bootstrap/delta payloads from repository records."""
 
+    _ASSISTANT_HIDDEN_ENTITY_TYPES = {
+        "CalendarSyncQueue", "EventSeries", "PanchangamDates", "IntakeRequests", "Users", "EventTypes",
+    }
+
     def __init__(self, repository: SyncRepository, *, environment: str = "development",
                  dataset_generation: str | None = None) -> None:
         self.repository = repository
@@ -127,6 +131,8 @@ class AuthorizedSyncService:
         for change in page:
             payload = json.loads(change["PayloadJSON"]) if change.get("PayloadJSON") else None
             if change["Operation"] in {SyncOperation.DELETE.value, SyncOperation.REVOKE.value}:
+                if user.role is Role.ASSISTANT and change["EntityType"] in self._ASSISTANT_HIDDEN_ENTITY_TYPES:
+                    continue
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation(change["Operation"]), payload=None,
                                             record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
@@ -137,7 +143,7 @@ class AuthorizedSyncService:
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.UPSERT, payload=authorized,
                                             record_version=int(change["RecordVersion"]), detail_version=int(change["DetailVersion"])))
-            elif user.role is Role.ASSISTANT and change["EntityType"] not in {"CalendarSyncQueue", "EventSeries", "PanchangamDates"}:
+            elif user.role is Role.ASSISTANT and change["EntityType"] not in self._ASSISTANT_HIDDEN_ENTITY_TYPES:
                 # Access withdrawal is explicit; a previously cached record must not linger.
                 projected.append(SyncRecord(entity_type=change["EntityType"], entity_id=UUID(change["EntityID"]),
                                             operation=SyncOperation.REVOKE, payload=None,

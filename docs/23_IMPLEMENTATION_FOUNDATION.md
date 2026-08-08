@@ -921,6 +921,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   assignments for the changed event, matching bootstrap projection behavior.
 - Regression coverage verifies assigned assistants receive minimized UPSERTs
   while unrelated assistants receive explicit REVOKEs.
+- Assistant deltas now suppress tombstones and access-revocation markers for
+  admin-only entities such as Users, EventTypes, EventSeries, Panchangam,
+  intake, and Calendar queue records.
 
 ## Admin task archival slice
 

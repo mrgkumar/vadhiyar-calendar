@@ -115,6 +115,22 @@ def test_calendar_queue_is_admin_only_in_bootstrap() -> None:
     assert assistant.records["CalendarSyncQueue"] == []
 
 
+def test_assistant_delta_does_not_receive_tombstones_for_admin_only_entities() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    assistant = user(Role.ASSISTANT, uuid4())
+    id_columns = {"CalendarSyncQueue": "QueueID", "EventSeries": "EventSeriesID", "PanchangamDates": "PanchangamDateID",
+                  "IntakeRequests": "IntakeRequestID", "Users": "UserID", "EventTypes": "EventTypeID"}
+    for entity_type, id_column in id_columns.items():
+        entity_id = uuid4()
+        record = {column: "" for column in repo.schema.worksheets[entity_type]}
+        record.update({id_column: str(entity_id), "Version": 1, "DeletedAt": None})
+        repo.apply(MutationRequest(request_id=uuid4(), action="seed.hidden-create", entity_type=entity_type,
+                                   entity_id=entity_id, operation="CREATE", record=record))
+        repo.apply(MutationRequest(request_id=uuid4(), action="seed.hidden-delete", entity_type=entity_type,
+                                   entity_id=entity_id, operation="DELETE", record={}, expected_version=1))
+    assert AuthorizedSyncService(repo).delta(assistant, 0).changes == []
+
+
 def test_event_series_health_is_admin_only_in_bootstrap() -> None:
     repo = TransactionalInMemorySheetsRepository()
     series_id = uuid4()
