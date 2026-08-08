@@ -59,6 +59,11 @@ The token is supplied through the environment and is never printed by the
 script. The API must have `AUTH_MODE=google`, the configured OAuth client ID,
 the session secret, and an active matching `Users` row.
 
+The frontend must also be built with the public `VITE_GOOGLE_CLIENT_ID` value
+and the deployed API origin. The GIS button hands the ID token to
+`POST /auth/exchange`; no Google credential is placed in frontend source or
+local application storage.
+
 ### Google Sheets
 
 Required setup:

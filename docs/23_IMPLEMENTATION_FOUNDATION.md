@@ -905,3 +905,16 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   treats Calendar as operational source of truth.
 - Live queue processing remains `NOT YET VERIFIED` until ADC, Sheets, and a
   dedicated Calendar are configured.
+
+## Browser GIS sign-in seam
+
+- The unauthenticated frontend now loads the official GIS client only when a
+  public `VITE_GOOGLE_CLIENT_ID` is configured and renders its sign-in button.
+- GIS returns an ID token to the browser callback, which immediately sends it
+  to backend `POST /auth/exchange`; the browser does not verify or persist the
+  token as an application session.
+- The backend remains authoritative for token verification, active Users
+  authorization, session cookies, and CSRF state.
+- This browser path is locally type/lint/build tested but remains
+  `NOT YET VERIFIED` until a real GIS client ID, deployed API, and active
+  authorized user exist.
