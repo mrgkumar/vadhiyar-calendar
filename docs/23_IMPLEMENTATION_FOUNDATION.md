@@ -1079,6 +1079,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Existing series can also queue idempotent occurrence generation locally;
   the configured transport maps that mutation to the authoritative
   `/event-series/{seriesId}/generate` endpoint.
+- The cached series-create form exposes the authoritative default location,
+  maps URL, requirements, duration, and coverage fields without requiring
+  Google credentials.
 
 The OpenAPI `EventSeriesInput` now explicitly includes duration, location, map,
 and default-requirements fields already supported by the backend and sheet

@@ -401,6 +401,8 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Create recurring series")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("New series title"), { target: { value: "Fictional annual observance" } });
     fireEvent.change(screen.getByLabelText("New series start date"), { target: { value: "2026-09-01" } });
+    fireEvent.change(screen.getByLabelText("New series maps URL"), { target: { value: "https://maps.example.test/fictional-series" } });
+    fireEvent.change(screen.getByLabelText("New series requirements"), { target: { value: "Fictional series requirements" } });
     fireEvent.click(screen.getByText("Queue recurring series"));
     expect(await screen.findByText("Event series saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
