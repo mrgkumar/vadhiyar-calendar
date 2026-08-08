@@ -405,6 +405,14 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Event series saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
+  it("queues idempotent occurrence generation for a cached series", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByText("Generate occurrences")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Generate occurrences"));
+    expect(await screen.findByText("Occurrence generation saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
+  });
+
   it("queues an admin client edit optimistically and reports it as pending", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "Clients" }));

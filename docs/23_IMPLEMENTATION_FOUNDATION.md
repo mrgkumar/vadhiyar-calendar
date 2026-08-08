@@ -1076,3 +1076,6 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - This local create seam is available without Google credentials, while
   destructive reconciliation preview/approval remains API-configuration
   gated.
+- Existing series can also queue idempotent occurrence generation locally;
+  the configured transport maps that mutation to the authoritative
+  `/event-series/{seriesId}/generate` endpoint.

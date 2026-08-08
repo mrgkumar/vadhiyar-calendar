@@ -146,6 +146,15 @@ describe("HttpMutationTransport", () => {
     expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/event-series", expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
   });
 
+  it("sends recurring-series generation to the idempotent generate endpoint", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ series_id: eventId, version: 2 }), { status: 200 }));
+    const payload = { generate: true };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "series-generate", entityType: "eventSeries", entityId: eventId, operation: "UPDATE", baseVersion: 1, payload, idempotencyKey: "series-generate" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("eventSeries"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/event-series/${eventId}/generate`, expect.objectContaining({ method: "POST", body: JSON.stringify(payload) }));
+  });
+
   it("sends event-type creation to the admin catalog endpoint", async () => {
     Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ event_type_id: eventId, version: 1 }), { status: 201 }));
