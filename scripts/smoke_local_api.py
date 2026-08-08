@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import time
+from urllib.error import HTTPError
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -18,6 +19,14 @@ def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
+
+
+def _status_and_body(request: Request) -> tuple[int, bytes]:
+    try:
+        with urlopen(request, timeout=2) as response:
+            return response.status, response.read()
+    except HTTPError as error:
+        return error.code, error.read()
 
 
 def _run() -> None:
@@ -46,6 +55,12 @@ def _run() -> None:
             raise SystemExit(f"local API smoke failed: live returned HTTP {live.status}")
         if ready.status != 200 or '"status":"ready"' not in ready.read().decode():
             raise SystemExit(f"local API smoke failed: ready returned HTTP {ready.status}")
+        protected_status, protected_body = _status_and_body(Request(f"{origin}/api/v1/events"))
+        if protected_status != 401 or b"AUTH_REQUIRED" not in protected_body:
+            raise SystemExit(
+                "local API smoke failed: protected event route did not fail closed "
+                f"without a session (HTTP {protected_status})"
+            )
         required_headers = {"x-content-type-options", "x-frame-options", "content-security-policy", "cache-control", "x-request-id"}
         missing = required_headers - {key.lower() for key in live.headers}
         if missing:

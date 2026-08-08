@@ -32,8 +32,10 @@ contract closure changes are added.
 - FastAPI liveness/readiness surface;
 - mounted local FastAPI health-route smoke coverage through a local Uvicorn
   process, including required security headers, the `no-store` cache policy,
-  and a credentialed mutation CORS preflight; its local origins are pinned so
-  ambient production environment variables cannot alter the proof;
+  a credentialed mutation CORS preflight, and a protected event-route
+  `AUTH_REQUIRED` response without a session; its local origins and unavailable
+  runtime mode are pinned so ambient production environment variables cannot
+  alter the proof or silently enable an in-memory fallback;
 - mobile controls expose keyboard-visible focus treatment and the browser shell
   has a regression check for it;
 - frontend route shell;
@@ -444,7 +446,8 @@ python scripts/smoke_google_sheets.py --live
 - local route tests call the handlers with an in-memory repository; the
   framework-level Starlette/httpx clients remain unsuitable in this runtime.
   The credential-free `scripts/smoke_local_api.py` Uvicorn process smoke
-  exercises the actual HTTP middleware and health endpoints instead.
+  exercises the actual HTTP middleware, health endpoints, and unauthenticated
+  protected-route boundary instead.
 
 ## Frontend sync transport
 
