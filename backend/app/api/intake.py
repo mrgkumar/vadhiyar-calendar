@@ -37,6 +37,7 @@ def get_intake_service() -> IntakeService | UnavailableIntakeService:
 @router.get("", operation_id="listIntakeRequests", response_model=list[dict[str, object]])
 def list_intake(session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_intake_service)):
     try: return service.list(session.user)
+    except PermissionError as error: raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except IntakeServiceUnavailable as error: raise HTTPException(status_code=503, detail="INTAKE_SERVICE_UNAVAILABLE") from error
 
 
@@ -44,6 +45,8 @@ def list_intake(session: AuthenticatedSession = Depends(require_admin_session), 
 def get_intake(intake_request_id: Annotated[UUID, Path(alias="intakeRequestId")], session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_intake_service)):
     try:
         result = service.get(session.user, intake_request_id)
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except IntakeServiceUnavailable as error:
         raise HTTPException(status_code=503, detail="INTAKE_SERVICE_UNAVAILABLE") from error
     if result is None: raise HTTPException(status_code=404, detail="NOT_FOUND")
@@ -54,6 +57,7 @@ def get_intake(intake_request_id: Annotated[UUID, Path(alias="intakeRequestId")]
 def import_intake(payload: IntakeImportInput, idempotency_key: UUID = Header(alias="Idempotency-Key"),
                   session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_intake_service)):
     try: return service.import_records(session.user, payload.source_id, payload.records, apply=payload.apply, request_id=idempotency_key)
+    except PermissionError as error: raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except IntakeServiceUnavailable as error: raise HTTPException(status_code=503, detail="INTAKE_SERVICE_UNAVAILABLE") from error
     except IntakeValidationError as error: raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
@@ -66,6 +70,8 @@ def review_intake(intake_request_id: Annotated[UUID, Path(alias="intakeRequestId
     try:
         return service.review(session.user, intake_request_id, payload.action, payload.mapped_fields,
                               expected_version=expected_version, request_id=idempotency_key)
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except IntakeServiceUnavailable as error: raise HTTPException(status_code=503, detail="INTAKE_SERVICE_UNAVAILABLE") from error
     except IntakeNotFoundError as error: raise HTTPException(status_code=404, detail="NOT_FOUND") from error
     except IntakeValidationError as error: raise HTTPException(status_code=422, detail=str(error)) from error

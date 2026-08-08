@@ -1,7 +1,10 @@
 from uuid import UUID, uuid4
+from datetime import UTC, datetime, timedelta
 import pytest
 
-from app.auth.models import ApplicationUser
+from fastapi import HTTPException
+from app.api.intake import IntakeImportInput, import_intake
+from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
 from app.domain.entities import ClientCreateInput
 from app.models.enums import IntakeStatus, Role
 from app.repositories.transactional import IdempotencyConflict, TransactionalInMemorySheetsRepository
@@ -17,6 +20,13 @@ def assistant() -> ApplicationUser:
     return ApplicationUser(user_id=uuid4(), google_subject="assistant", email="assistant@example.test", display_name="Fictional Assistant", role=Role.ASSISTANT)
 
 
+def session(user: ApplicationUser) -> AuthenticatedSession:
+    now = datetime.now(UTC)
+    return AuthenticatedSession(claims=SessionClaims(session_id="fixture", user_id=user.user_id,
+        google_subject=user.google_subject, role=user.role, csrf_token="csrf",
+        issued_at=now, expires_at=now + timedelta(hours=1)), user=user)
+
+
 def test_intake_service_is_admin_only_at_service_boundary() -> None:
     repo = TransactionalInMemorySheetsRepository()
     service = IntakeService(repo)
@@ -24,6 +34,13 @@ def test_intake_service_is_admin_only_at_service_boundary() -> None:
         service.list(assistant())
     with pytest.raises(PermissionError, match="administrators"):
         service.import_records(assistant(), "fictional-form", [], apply=False, request_id=uuid4())
+
+
+def test_intake_api_maps_service_authorization_failure_to_forbidden() -> None:
+    service = IntakeService(TransactionalInMemorySheetsRepository())
+    with pytest.raises(HTTPException) as error:
+        import_intake(IntakeImportInput.model_validate({"sourceId": "fictional-form"}), uuid4(), session(assistant()), "csrf", service)
+    assert error.value.status_code == 403
 
 
 def test_intake_preview_is_zero_write_and_apply_quarantines_records() -> None:
