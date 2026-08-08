@@ -4,6 +4,19 @@ import App from "./App";
 
 describe("foundation shell", () => { it("renders primary navigation", async () => { render(<App />); expect(screen.getByText("Home")).toBeInTheDocument(); expect(await screen.findByText("Command Center")).toBeInTheDocument(); }); });
 
+describe("lead command center", () => {
+  it("surfaces cached operational attention categories", async () => {
+    render(<App />);
+    expect(await screen.findByText("Smart Daily Brief")).toBeInTheDocument();
+    expect(await screen.findByText("Upanayanam")).toBeInTheDocument();
+    expect(screen.getByText("Needs attention")).toBeInTheDocument();
+    expect(screen.getByText("Fictional travel buffer requires review. Suggested action: Review the assignment schedule.")).toBeInTheDocument();
+    expect(screen.getByText("Calendar projection · FAILED")).toBeInTheDocument();
+    expect(screen.getByText("Intake review · Fictional Intake Family")).toBeInTheDocument();
+    expect(screen.getByText("Fictional Amavasya observance · Series Health WARNING")).toBeInTheDocument();
+  });
+});
+
 describe("cache-first role views", () => {
   it("shows assistant assigned-first home and compact field actions", async () => {
     render(<App />);
