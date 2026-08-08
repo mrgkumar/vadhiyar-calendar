@@ -130,7 +130,7 @@ function EventEditForm({ event, onSave }: { event: EventSummary; onSave: (eventI
     formEvent.preventDefault();
     if (!title.trim() || !startDateTimeUtc || !timezone.trim()) { setSaveState("ERROR"); return; }
     try {
-      await onSave(event.id, event.version, { eventTypeId: eventTypeId.trim() || undefined, title: title.trim(), startDateTimeUtc, endDateTimeUtc: endDateTimeUtc || undefined, timezone: timezone.trim(), location: location.trim() || undefined, locationPending, mapsUrl: mapsUrl.trim() || undefined, requirements: requirements.trim() || undefined, assistantVisibleNotes: assistantVisibleNotes.trim() || undefined, internalNotes: internalNotes.trim() || undefined, lifecycleStatus, clientConfirmationStatus, coverageRequired, calendarProjectionRequired });
+      await onSave(event.id, event.version, { eventTypeId: eventTypeId.trim() || null, title: title.trim(), startDateTimeUtc, endDateTimeUtc: endDateTimeUtc || null, timezone: timezone.trim(), location: location.trim() || null, locationPending, mapsUrl: mapsUrl.trim() || null, requirements: requirements.trim() || null, assistantVisibleNotes: assistantVisibleNotes.trim() || null, internalNotes: internalNotes.trim() || null, lifecycleStatus, clientConfirmationStatus, coverageRequired, calendarProjectionRequired });
       setSaveState("SAVED");
     } catch { setSaveState("ERROR"); }
   };

@@ -1089,6 +1089,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The browser mutation transport rejects generic `EventSeries` updates before
   network access; series changes must use the preview/fingerprint approval seam
   or the explicit occurrence-generation endpoint.
+- Event editing now sends explicit `null` values when optional authoritative
+  fields are cleared, allowing location, maps, requirements, notes, timing, or
+  event-type links to be removed instead of silently remaining unchanged.
 - New series creation now rejects archived/deleted clients and event types,
   matching one-time ceremony reference validation; existing historical series
   are not rewritten by this check.

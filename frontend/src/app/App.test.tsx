@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import App from "./App";
+import { VadhiyarDatabase } from "../db/database";
 
 describe("foundation shell", () => { it("renders primary navigation", async () => { render(<App />); expect(screen.getByText("Home")).toBeInTheDocument(); expect(await screen.findByText("Command Center")).toBeInTheDocument(); }); });
 
@@ -256,6 +257,27 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Updated Fictional Ceremony")).toBeInTheDocument();
     expect(await screen.findByText("Saved locally and queued for server synchronization.")).toBeInTheDocument();
     expect(screen.getByText("Readiness: READY")).toBeInTheDocument();
+  });
+
+  it("queues explicit nulls when an admin clears optional ceremony fields", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByText("Today"));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    fireEvent.change(screen.getByLabelText("Ceremony title"), { target: { value: "Fictional cleared ceremony" } });
+    fireEvent.change(screen.getByLabelText("Location"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Maps URL"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Requirements"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Ceremony end"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Assistant-visible notes"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Internal notes"), { target: { value: "" } });
+    fireEvent.click(screen.getByText("Save ceremony changes"));
+    expect(await screen.findByText("Saved locally and queued for server synchronization.")).toBeInTheDocument();
+    const db = new VadhiyarDatabase({ environment: "local", googleSubject: "fixture-user", datasetGeneration: "fixture" });
+    await db.open();
+    const queued = (await db.pendingMutations.toArray()).filter((item) => item.entityType === "events" && item.entityId === "fixture-1");
+    const current = queued.reverse().find((item) => typeof item.payload === "object" && item.payload !== null && (item.payload as { title?: unknown }).title === "Fictional cleared ceremony");
+    expect(current?.payload).toMatchObject({ eventTypeId: null, endDateTimeUtc: null, location: null, mapsUrl: null, requirements: null, assistantVisibleNotes: null, internalNotes: null });
+    await db.close();
   });
 
   it("shows linked tasks and operational risks on ceremony detail", async () => {
