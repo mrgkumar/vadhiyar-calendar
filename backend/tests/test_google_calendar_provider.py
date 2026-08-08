@@ -48,6 +48,7 @@ def test_google_provider_uses_deterministic_external_id_and_maps_projection_fiel
     assert operation == "insert" and request["calendarId"] == "fictional-calendar"
     assert request["body"]["id"] == item.event_id.hex
     assert request["body"]["summary"] == "Fictional Ceremony"
+    assert request["body"]["reminders"] == {"useDefault": True}
     provider.update("external-event", item)
     provider.delete("external-event")
     assert [call[0] for call in service.events_api.calls] == ["insert", "patch", "delete"]

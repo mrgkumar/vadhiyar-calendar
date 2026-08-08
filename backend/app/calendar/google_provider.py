@@ -60,6 +60,10 @@ class GoogleCalendarProvider:
             "summary": event.title,
             "start": {"dateTime": event.start_datetime_utc.astimezone(UTC).isoformat(), "timeZone": event.timezone},
             "end": {"dateTime": event.end_datetime_utc.astimezone(UTC).isoformat(), "timeZone": event.timezone},
+            # Reminder delivery is delegated to the dedicated Calendar's
+            # configured default. The application never treats Calendar as
+            # authoritative and never asks browser users for Calendar scope.
+            "reminders": {"useDefault": True},
             **({"location": event.location} if event.location else {}),
         }
 
