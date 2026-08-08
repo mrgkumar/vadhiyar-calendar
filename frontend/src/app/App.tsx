@@ -472,7 +472,27 @@ export default function App() {
     let db: VadhiyarDatabase | undefined; let cancelled = false;
     const refresh = async (database: VadhiyarDatabase) => { const [nextEvents, nextClients, nextClientDetails, nextClientImportantDates, nextAssignments, nextTasks, nextIntakeRequests, nextConflicts, nextCalendarQueue, nextSeries, nextColleagues, nextColleagueContacts, nextEventTypes, nextUsers, nextSync, nextOutbox] = await Promise.all([database.events.toArray(), database.clients.toArray(), database.clientDetails.toArray(), database.clientImportantDates.toArray(), database.assignments.toArray(), database.tasks.toArray(), database.intakeRequests.toArray(), database.detectedConflicts.toArray(), database.calendarQueue.toArray(), database.eventSeries.toArray(), database.colleagues.toArray(), database.colleagueDetails.toArray(), database.eventTypes.toArray(), database.users.toArray(), database.syncState.get("current"), readOutboxSnapshot(database)]); if (!cancelled) { setEvents(nextEvents); setClients(nextClients); setClientDetails(nextClientDetails); setClientImportantDates(nextClientImportantDates); setAssignments(nextAssignments); setTasks(nextTasks); setIntakeRequests(nextIntakeRequests); setConflicts(nextConflicts); setCalendarQueue(nextCalendarQueue); setSeries(nextSeries); setColleagues(nextColleagues); setColleagueContacts(nextColleagueContacts); setEventTypes(nextEventTypes); setUsers(nextUsers); setSync(nextSync); setOutbox(nextOutbox); } };
     let unsubscribeOutbox: () => void = () => undefined;
-    const load = async () => { db = session.status === "FIXTURE" ? new VadhiyarDatabase({ environment: "local", googleSubject: "fixture-user", datasetGeneration: "fixture" }) : (await bootstrapAuthenticatedCache(authenticatedUser!)).db; dbRef.current = db; unsubscribeOutbox = outboxCoordinatorFor(db).subscribe(() => { void refresh(db!); }); if (session.status === "FIXTURE") await seedLocalFixtures(db, role); await refresh(db); if (!cancelled) setWorkspaceReady(true); await reconcileInBackground(db); await flushOutboxInBackground(db); await refresh(db); };
+    const load = async () => {
+      db = session.status === "FIXTURE"
+        ? new VadhiyarDatabase({ environment: "local", googleSubject: "fixture-user", datasetGeneration: "fixture" })
+        : (await bootstrapAuthenticatedCache(authenticatedUser!)).db;
+      if (cancelled) {
+        await db.close();
+        return;
+      }
+      dbRef.current = db;
+      unsubscribeOutbox = outboxCoordinatorFor(db).subscribe(() => { void refresh(db!); });
+      if (session.status === "FIXTURE") await seedLocalFixtures(db, role);
+      if (cancelled) return;
+      await refresh(db);
+      if (cancelled) return;
+      setWorkspaceReady(true);
+      await reconcileInBackground(db);
+      if (cancelled) return;
+      await flushOutboxInBackground(db);
+      if (cancelled) return;
+      await refresh(db);
+    };
     void load().catch((error: unknown) => { if (!cancelled) { setWorkspaceError(error); console.error(error); } });
     return () => { cancelled = true; unsubscribeOutbox(); if (db) outboxCoordinatorFor(db).close(); if (dbRef.current === db) dbRef.current = undefined; void db?.close(); };
   }, [role, session.status, sessionSubject, authenticatedUser]);
