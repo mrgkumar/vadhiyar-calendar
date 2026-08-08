@@ -985,3 +985,14 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Local fixtures use fictional deterministic timestamps and notes so this seam
   is testable without a network request. Event projection mapping is covered
   by the sync transport tests.
+
+## Client contact lifecycle
+
+- Cached ADMIN client detail now supports editing authorized phone and email
+  contacts through the versioned offline outbox, in addition to create and
+  archive.
+- Browser validation keeps phone values usable and preserves the
+  `WhatsAppEnabled` flag only for phone contacts; authoritative duplicate and
+  primary-contact rules remain server-owned.
+- ASSISTANT client detail remains read-only and receives no contact mutation
+  controls.

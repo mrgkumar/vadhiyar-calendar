@@ -188,6 +188,17 @@ describe("cache-first role views", () => {
     expect(await screen.findByText("Contact saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
   });
 
+  it("queues versioned client contact edits and archives", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Clients" }));
+    fireEvent.click((await screen.findAllByText("View"))[0]);
+    fireEvent.change(screen.getByLabelText("Edit client contact contact-1"), { target: { value: "+91 90000 00008" } });
+    fireEvent.click(screen.getAllByText("Save contact")[0]);
+    expect(await screen.findByText("Contact change queued.")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByText("Queue archive")[0]);
+    expect(await screen.findByText("Contact archive queued.")).toBeInTheDocument();
+  });
+
   it("shows admin contact archive controls but not to assistants", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "Clients" }));
