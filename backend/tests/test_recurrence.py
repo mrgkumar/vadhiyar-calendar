@@ -50,3 +50,10 @@ def test_string_false_panchangam_flags_are_not_treated_as_true() -> None:
     result = RecurrenceGenerator().generate(definition, panchangam_dates=rows, system_horizon_date=date(2026, 8, 31))
     assert result.occurrences == []
     assert result.health_status is SeriesHealthStatus.ERROR
+
+
+def test_effective_horizon_is_returned_from_the_supplied_system_horizon() -> None:
+    definition = series(RecurrenceMode.GREGORIAN_ANNUAL_DATE,
+                        recurrence_config={"month": 1, "day": 1})
+    result = RecurrenceGenerator().generate(definition, system_horizon_date=date(2027, 8, 8))
+    assert result.effective_horizon_date == date(2027, 8, 8)

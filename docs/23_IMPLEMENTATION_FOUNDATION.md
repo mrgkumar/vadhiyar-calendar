@@ -427,6 +427,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Generation supports the existing Gregorian and source-driven recurrence modes, writes independent Events with `SERIES_GENERATED` provenance, avoids duplicate occurrence keys, and preserves occurrence overrides.
 - Generation retries use deterministic child request IDs. A source-coverage warning is retained when the curated source ends before the requested rolling horizon.
 - Generated local occurrence times are interpreted in the configured backend default timezone before UTC persistence; the event retains that timezone for later display/projection.
+- Generation uses the caller-supplied clock for the rolling-horizon calculation, persists the effective horizon for freshness, and treats that persisted value as an output marker rather than a stale cap on the next run.
 - Rule/default changes now have a read-only deterministic reconciliation preview and an explicit fingerprint/version approval endpoint; preview writes no authoritative data, non-overridden removed occurrences become tombstones, and overrides are retained.
 - Configured deployments expose the same flow to admins from the cached Series Health surface; preview is a direct read, while approval enters the existing IndexedDB outbox and waits for the canonical EventSeries delta.
 - Client cache/detail now carries the existing authoritative address, map, preferred-language/contact-channel, postal-code, and notes fields; admin edits queue the same versioned Clients mutation, while assistants remain read-only.

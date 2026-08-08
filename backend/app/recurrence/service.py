@@ -60,6 +60,7 @@ class SeriesGenerationResult(BaseModel):
     health_status: SeriesHealthStatus
     health_reason: str
     source_coverage_end: date | None = None
+    effective_horizon_date: date | None = None
 
 
 class RecurrenceGenerator:
@@ -90,6 +91,7 @@ class RecurrenceGenerator:
             RecurrenceMode.PANCHANGAM_TITHI,
         }:
             target_end = min(target_end, source_end) if source_end else target_end
+        effective_horizon_date = target_end
         dates = self._matching_dates(series, target_end, source_rows)
         existing_by_key = {item.occurrence_key: item for item in existing}
         occurrences: list[GeneratedOccurrence] = []
@@ -111,7 +113,8 @@ class RecurrenceGenerator:
             RecurrenceMode.PANCHANGAM_TITHI,
         } and source_end is None:
             return SeriesGenerationResult(occurrences=[], health_status=SeriesHealthStatus.ERROR,
-                                          health_reason="No verified Panchangam source rows are available.", source_coverage_end=None)
+                                          health_reason="No verified Panchangam source rows are available.", source_coverage_end=None,
+                                          effective_horizon_date=effective_horizon_date)
         if source_end and source_end < max(series.end_date or series.start_date, system_horizon_date or series.start_date) and series.recurrence_mode.name.startswith("PANCHANGAM"):
             status = SeriesHealthStatus.WARNING
             reason = f"Panchangam source coverage ends on {source_end.isoformat()} before the requested horizon."
@@ -121,7 +124,8 @@ class RecurrenceGenerator:
         else:
             status = SeriesHealthStatus.HEALTHY
             reason = f"Generated {len(occurrences)} occurrence(s) through {occurrences[-1].local_date.isoformat()}" if occurrences else "No occurrence is required."
-        return SeriesGenerationResult(occurrences=occurrences, health_status=status, health_reason=reason, source_coverage_end=source_end)
+        return SeriesGenerationResult(occurrences=occurrences, health_status=status, health_reason=reason,
+                                      source_coverage_end=source_end, effective_horizon_date=effective_horizon_date)
 
     def _matching_dates(self, series: EventSeriesDefinition, target_end: date, source_rows: list[PanchangamDate]) -> list[date]:
         mode = series.recurrence_mode

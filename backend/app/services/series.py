@@ -62,6 +62,7 @@ class SeriesGenerationResult(BaseModel):
     health_status: SeriesHealthStatus
     health_reason: str
     source_coverage_end: date | None = None
+    generation_horizon_date: date | None = None
     replayed: bool = False
 
 
@@ -182,15 +183,20 @@ class SeriesService:
             rows = [row for row in self.repository.list_rows("Events") if str(row.get("EventSeriesID")) == str(series_id) and not row.get("DeletedAt")]
             health = SeriesHealthStatus(str(series.get("SeriesHealthStatus", "NOT_EVALUATED")))
             reason = (series.get("SeriesHealthReasonJSON") or [{}])[0].get("explanation", "")
-            return SeriesGenerationResult(series_id=series_id, generated=len(rows), preserved_overrides=sum(bool(row.get("OccurrenceOverride")) for row in rows), health_status=health, health_reason=reason, replayed=True)
+            horizon = date.fromisoformat(str(series.get("GenerationHorizonDate"))) if series.get("GenerationHorizonDate") else None
+            return SeriesGenerationResult(series_id=series_id, generated=len(rows), preserved_overrides=sum(bool(row.get("OccurrenceOverride")) for row in rows), health_status=health, health_reason=reason, generation_horizon_date=horizon, replayed=True)
         definition = EventSeriesDefinition(series_id=series_id, recurrence_mode=RecurrenceMode(str(series["RecurrenceMode"])), recurrence_config=series.get("RecurrenceConfigJSON") or {},
             start_date=date.fromisoformat(str(series["StartDate"])), end_date=date.fromisoformat(str(series["EndDate"])) if series.get("EndDate") else None,
-            generation_horizon_date=date.fromisoformat(str(series["GenerationHorizonDate"])) if series.get("GenerationHorizonDate") else None,
+            # GenerationHorizonDate is an output/freshness marker, not a
+            # constraint on the next rolling generation run.
+            generation_horizon_date=None,
             default_start_time=time.fromisoformat(str(series["DefaultStartTime"])), series_version=int(series.get("Version", 1)))
         panchangam = [self._panchangam(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
         existing_events = [row for row in self.repository.list_rows("Events") if str(row.get("EventSeriesID")) == str(series_id) and not row.get("DeletedAt")]
         existing = [GeneratedOccurrence(occurrence_key=str(row["OccurrenceKey"]), local_date=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).date(), start_time=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).time(), occurrence_source=OccurrenceSource(str(row["OccurrenceSource"])), generated_from_series_version=int(row.get("GeneratedFromSeriesVersion") or 1), occurrence_override=_as_bool(row.get("OccurrenceOverride"))) for row in existing_events]
-        generated = self.generator.generate(definition, panchangam_dates=panchangam, existing=existing, system_horizon_date=(datetime.now(UTC).date() + timedelta(days=365)),)
+        generation_now = (now or datetime.now(UTC)).astimezone(UTC)
+        generated = self.generator.generate(definition, panchangam_dates=panchangam, existing=existing,
+                                            system_horizon_date=(generation_now.date() + timedelta(days=365)))
         existing_by_key = {str(row.get("OccurrenceKey")): row for row in existing_events}
         mutations: list[MutationRequest] = []
         for occurrence in generated.occurrences:
@@ -221,10 +227,10 @@ class SeriesService:
             record = self._event_record(event_id, series, occurrence, start, end, user, timezone=self.default_timezone.key, now=now)
             mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/{occurrence.occurrence_key}"), user_id=user.user_id, user_email=user.email, action="series.generate_event", entity_type="Events", entity_id=event_id, operation="CREATE", record=record))
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
-        series_patch = {"SeriesHealthStatus": generated.health_status.value, "SeriesHealthReasonJSON": [{"code": generated.health_status.value, "explanation": generated.health_reason}], "LastGeneratedAt": timestamp, "LastCalculatedAt": timestamp}
+        series_patch = {"SeriesHealthStatus": generated.health_status.value, "SeriesHealthReasonJSON": [{"code": generated.health_status.value, "explanation": generated.health_reason}], "GenerationHorizonDate": generated.effective_horizon_date.isoformat() if generated.effective_horizon_date else None, "LastGeneratedAt": timestamp, "LastCalculatedAt": timestamp}
         mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/series"), user_id=user.user_id, user_email=user.email, action="series.generate", entity_type="EventSeries", entity_id=series_id, operation="UPDATE", record=series_patch, expected_version=int(series["Version"])))
         results = self.repository.apply_batch(mutations, now=now) if mutations else []
-        return SeriesGenerationResult(series_id=series_id, generated=len(generated.occurrences), preserved_overrides=sum(1 for item in generated.occurrences if item.occurrence_override), health_status=generated.health_status, health_reason=generated.health_reason, source_coverage_end=generated.source_coverage_end, replayed=bool(results and all(item.replayed for item in results)))
+        return SeriesGenerationResult(series_id=series_id, generated=len(generated.occurrences), preserved_overrides=sum(1 for item in generated.occurrences if item.occurrence_override), health_status=generated.health_status, health_reason=generated.health_reason, source_coverage_end=generated.source_coverage_end, generation_horizon_date=generated.effective_horizon_date, replayed=bool(results and all(item.replayed for item in results)))
 
     def preview_reconciliation(self, series_id: UUID, patch: dict[str, Any]) -> SeriesReconciliationPreview:
         series = self.repository.get_row("EventSeries", series_id)
@@ -304,7 +310,7 @@ class SeriesService:
     def _candidate_occurrences(self, series: dict[str, Any], series_id: UUID) -> tuple[Any, list[dict[str, Any]]]:
         definition = EventSeriesDefinition(series_id=series_id, recurrence_mode=RecurrenceMode(str(series["RecurrenceMode"])), recurrence_config=series.get("RecurrenceConfigJSON") or {},
             start_date=date.fromisoformat(str(series["StartDate"])), end_date=date.fromisoformat(str(series["EndDate"])) if series.get("EndDate") else None,
-            generation_horizon_date=date.fromisoformat(str(series["GenerationHorizonDate"])) if series.get("GenerationHorizonDate") else None,
+            generation_horizon_date=None,
             default_start_time=time.fromisoformat(str(series["DefaultStartTime"])), series_version=int(series.get("Version", 1)))
         existing_events = [row for row in self.repository.list_rows("Events") if str(row.get("EventSeriesID")) == str(series_id) and not row.get("DeletedAt")]
         existing = [GeneratedOccurrence(occurrence_key=str(row["OccurrenceKey"]), local_date=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).date(), start_time=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).time(), occurrence_source=OccurrenceSource(str(row["OccurrenceSource"])), generated_from_series_version=int(row.get("GeneratedFromSeriesVersion") or 1), occurrence_override=_as_bool(row.get("OccurrenceOverride"))) for row in existing_events]
