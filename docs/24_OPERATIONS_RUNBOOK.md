@@ -52,6 +52,25 @@ These commands never access Google Sheets. A production workbook backup and
 rollback still require external service-identity setup and an explicit
 operational change procedure.
 
+### Derived-state consistency verification
+
+Before migration apply, rollout, or after restoring a workbook export, run the
+read-only consistency check. It validates the exact 21-sheet schema, then
+recomputes event assistant coverage and readiness from authoritative event,
+assignment, task, and operational-risk inputs. It reports stale derived fields
+without changing the workbook.
+
+```bash
+.venv/bin/python scripts/verify_consistency.py \
+  --input /path/to/workbook-export.json \
+  --now 2026-08-08T00:00:00+00:00
+```
+
+Use a fixed `--now` value for reproducible migration review. A successful result
+is `consistency verification: OK`; failures require review and an
+application-mediated correction. The command has no Google credentials and
+performs no authoritative writes.
+
 ## Phase 0B external verification
 
 These commands report `NOT YET VERIFIED` unless `--live` and the dedicated
