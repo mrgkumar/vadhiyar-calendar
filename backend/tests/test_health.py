@@ -1,9 +1,13 @@
+import asyncio
+import json
+
 import pytest
 from fastapi import HTTPException
 
 from app.api.health import live, ready
 from app.main import app
 from app.runtime import get_runtime_repository
+from app.repositories.google_transactional import GoogleWorkbookDriftError
 
 
 def test_live() -> None:
@@ -35,3 +39,11 @@ def test_production_ready_fails_without_authoritative_repository(monkeypatch) ->
 def test_security_headers_middleware_is_installed() -> None:
     middleware_names = {getattr(middleware.cls, "__name__", "") for middleware in app.user_middleware}
     assert "BaseHTTPMiddleware" in middleware_names
+
+
+def test_workbook_drift_is_a_structured_retryable_error_not_a_version_conflict() -> None:
+    handler = app.exception_handlers[GoogleWorkbookDriftError]
+    response = asyncio.run(handler(None, GoogleWorkbookDriftError("fictional drift")))
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "0"
+    assert json.loads(response.body) == {"detail": "AUTHORITATIVE_WORKBOOK_DRIFT", "message": "fictional drift"}

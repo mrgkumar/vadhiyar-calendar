@@ -1,5 +1,7 @@
 import logging
 import time
+from fastapi import Request
+from fastapi.responses import JSONResponse
 from uuid import uuid4
 from contextlib import asynccontextmanager
 
@@ -21,6 +23,7 @@ from app.api.calendar import router as calendar_router
 from app.api.health import router as health_router
 from app.api.sync import router as sync_router
 from app.logging_config import configure_logging
+from app.repositories.google_transactional import GoogleWorkbookDriftError
 
 configure_logging()
 
@@ -32,6 +35,16 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Vadhiyar Calendar API", version="0.1.0", lifespan=lifespan)
+
+
+@app.exception_handler(GoogleWorkbookDriftError)
+async def workbook_drift_handler(_: Request, error: GoogleWorkbookDriftError) -> JSONResponse:
+    """Return an explicit retryable response without mislabeling drift as a version conflict."""
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "AUTHORITATIVE_WORKBOOK_DRIFT", "message": str(error)},
+        headers={"Retry-After": "0"},
+    )
 
 
 @app.middleware("http")
