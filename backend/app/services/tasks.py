@@ -68,6 +68,8 @@ class TaskService:
 
     def create(self, user: ApplicationUser, data: TaskCreate, *, request_id: UUID,
                now: datetime | None = None) -> TaskMutationResult:
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may create tasks")
         task_id = uuid5(NAMESPACE_URL, f"vadhiyar/task/{request_id}")
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         record = {

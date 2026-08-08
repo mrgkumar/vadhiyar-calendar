@@ -76,6 +76,7 @@ def create_task(payload: TaskInput, idempotency_key: UUID = Header(alias="Idempo
                 session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_task_service)):
     try: return service.create(session.user, payload.to_domain(), request_id=idempotency_key)
     except TaskServiceUnavailable as error: raise HTTPException(status_code=503, detail="TASK_SERVICE_UNAVAILABLE") from error
+    except PermissionError as error: raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except TaskTargetError as error: raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 
