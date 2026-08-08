@@ -79,6 +79,7 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   explanations;
 - material confirmed-event changes increment version, request client follow-up,
   and retain Calendar projection intent without sending communication;
+- confirmed event creation, confirmation transitions, and material confirmed-event edits invoke the deterministic conflict recalculation seam with a derived idempotency key; UI display remains non-mutating;
 - explicit `CoverageRequired` is persisted on Events and recurring-series
   defaults; coverage is no longer inferred from assignment-row presence;
 - confirmation boundaries reject missing duration/end time or missing location
@@ -137,8 +138,9 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   open warning that disappears from the input is resolved;
 - operational-record version errors use a domain `ConflictVersionError` and are
   kept distinct from HTTP `VERSION_CONFLICT` terminology;
-- the engine is credential-free and persistence-agnostic; repository/service
-  integration remains a later phase.
+- the engine is credential-free and persistence-agnostic; EventService now
+  invokes it for confirmed-event creation and material changes, while live
+  Google Sheets transaction execution remains the external setup seam.
 
 ## Phase 7C local recurrence foundation
 

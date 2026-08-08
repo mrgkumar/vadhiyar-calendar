@@ -16,6 +16,7 @@ from app.services.events import (
     EventCreate, EventDetail, EventMutationResult,
     EventNotFoundError, EventService, EventServiceUnavailable, UnavailableEventService,
 )
+from app.services.conflicts import ConflictService
 from app.runtime import get_runtime_repository
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -78,7 +79,7 @@ class EventPatch(BaseModel):
 
 def get_event_service() -> EventService | UnavailableEventService:
     repo = get_runtime_repository()
-    return EventService(repo) if repo else UnavailableEventService()
+    return EventService(repo, conflict_service=ConflictService(repo)) if repo else UnavailableEventService()
 
 
 @router.get("", operation_id="listEvents", response_model=list[dict[str, object]])

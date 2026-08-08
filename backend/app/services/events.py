@@ -73,6 +73,10 @@ class EventRepository(Protocol):
     def apply(self, request: MutationRequest, *, now: datetime | None = None): ...
 
 
+class ConflictRecalculationService(Protocol):
+    def recalculate(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None = None) -> dict[str, int]: ...
+
+
 class EventNotFoundError(KeyError):
     pass
 
@@ -82,8 +86,14 @@ class EventMutationResultWithArchive(EventMutationResult):
 
 
 class EventService:
-    def __init__(self, repository: EventRepository) -> None:
+    def __init__(self, repository: EventRepository, conflict_service: ConflictRecalculationService | None = None) -> None:
         self.repository = repository
+        if conflict_service is None:
+            # Keep every authoritative EventService composition covered by the
+            # same recalculation seam, including migration and worker paths.
+            from app.services.conflicts import ConflictService
+            conflict_service = ConflictService(repository)  # type: ignore[arg-type]
+        self.conflict_service = conflict_service
 
     def list(self, user: ApplicationUser) -> list[dict[str, Any]]:
         allowed = self._allowed_event_ids(user)
@@ -150,6 +160,8 @@ class EventService:
         )
         if getattr(self.repository, "get_processed", lambda _request_id: None)(request_id) is not None:
             result = self.repository.apply(event_request, now=now)
+            if data.lifecycle_status is EventLifecycleStatus.CONFIRMED:
+                self._recalculate_conflicts(user, request_id=request_id, now=now)
             return self._result_from_record(result.record, result.version, replayed=result.replayed)
         requests = [event_request]
         queue_request = self._calendar_queue_request(user, event_id, record, request_id=request_id, now=now)
@@ -157,6 +169,8 @@ class EventService:
             requests.append(queue_request)
         results = self._apply_requests(requests, now=now)
         result = results[0]
+        if data.lifecycle_status is EventLifecycleStatus.CONFIRMED:
+            self._recalculate_conflicts(user, request_id=request_id, now=now)
         return EventMutationResult(event_id=event_id, version=result.version, coverage_status=coverage.status,
                                    readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
                                    replayed=result.replayed)
@@ -172,6 +186,8 @@ class EventService:
                 raise EventNotFoundError(patch["EventTypeID"])
         merged = dict(existing)
         merged.update(patch)
+        if merged.get("EndDateTimeUTC") and _as_datetime(merged["EndDateTimeUTC"]) <= _as_datetime(merged["StartDateTimeUTC"]):
+            raise ValueError("event end must be after event start")
         if merged.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value:
             if not merged.get("EndDateTimeUTC"):
                 raise ValueError("confirmed event requires a valid end time")
@@ -201,6 +217,11 @@ class EventService:
         )
         if getattr(self.repository, "get_processed", lambda _request_id: None)(request_id) is not None:
             result = self.repository.apply(event_request, now=now)
+            if material.follow_up_suggested or (
+                merged.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value
+                and existing.get("LifecycleStatus") != EventLifecycleStatus.CONFIRMED.value
+            ):
+                self._recalculate_conflicts(user, request_id=request_id, now=now)
             return self._result_from_record(result.record, result.version, replayed=result.replayed)
         requests = [event_request]
         merged_after = dict(merged)
@@ -210,6 +231,11 @@ class EventService:
             requests.append(queue_request)
         results = self._apply_requests(requests, now=now)
         result = results[0]
+        if material.follow_up_suggested or (
+            merged.get("LifecycleStatus") == EventLifecycleStatus.CONFIRMED.value
+            and existing.get("LifecycleStatus") != EventLifecycleStatus.CONFIRMED.value
+        ):
+            self._recalculate_conflicts(user, request_id=request_id, now=now)
         return EventMutationResult(event_id=event_id, version=result.version, coverage_status=coverage.status,
                                    readiness_status=readiness.status, readiness_reasons=[reason.model_dump() for reason in readiness.reasons],
                                    replayed=result.replayed)
@@ -327,6 +353,11 @@ class EventService:
     def _apply_requests(self, requests: list[MutationRequest], *, now: datetime | None):
         apply_batch = getattr(self.repository, "apply_batch", None)
         return apply_batch(requests, now=now) if apply_batch else [self.repository.apply(requests[0], now=now)]
+
+    def _recalculate_conflicts(self, user: ApplicationUser, *, request_id: UUID, now: datetime | None) -> None:
+        if self.conflict_service is None:
+            return
+        self.conflict_service.recalculate(user, request_id=uuid5(NAMESPACE_URL, f"{request_id}/conflicts"), now=now)
 
 
 class EventServiceUnavailable(RuntimeError):

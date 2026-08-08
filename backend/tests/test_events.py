@@ -57,13 +57,35 @@ def test_material_event_patch_requests_client_follow_up_and_calendar_projection(
     created = service.create(owner, EventCreate(client_id=client_id, title="Fictional ceremony", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC),
                               end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata", location="Fictional locality",
                               lifecycle_status=EventLifecycleStatus.CONFIRMED, client_confirmation_status="CONFIRMED"), request_id=uuid4())
-    updated = service.update(owner, created.event_id, {"StartDateTimeUTC": "2026-08-08T11:00:00+00:00"}, expected_version=1, request_id=uuid4())
+    updated = service.update(owner, created.event_id, {"StartDateTimeUTC": "2026-08-08T10:30:00+00:00"}, expected_version=1, request_id=uuid4())
     assert updated.version == 2
     row = repo.get_row("Events", created.event_id)
     assert row["ClientConfirmationStatus"] == "NEEDS_FOLLOW_UP"
     assert row["CalendarProjectionRequired"] is True
     archive_event(created.event_id, uuid4(), 2, session(owner), "csrf", service)
     assert repo.get_row("Events", created.event_id)["DeletedAt"]
+
+
+def test_confirmed_event_mutations_trigger_conflict_recalculation_without_mutating_from_the_ui() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+
+    class SpyConflictService:
+        def __init__(self) -> None:
+            self.requests: list[UUID] = []
+
+        def recalculate(self, user, *, request_id: UUID, now=None):
+            self.requests.append(request_id)
+            return {"evaluatedEvents": 0, "activeConflicts": 0, "materializedChanges": 0}
+
+    spy = SpyConflictService()
+    service = EventService(repo, conflict_service=spy)
+    created = service.create(owner, EventCreate(client_id=client_id, title="Fictional confirmed ceremony",
+        start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
+        timezone="Asia/Kolkata", location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED), request_id=uuid4())
+    service.update(owner, created.event_id, {"StartDateTimeUTC": "2026-08-08T10:30:00+00:00"},
+                   expected_version=1, request_id=uuid4())
+    assert len(spy.requests) == 2
 
 
 def test_event_patch_api_does_not_accept_derived_fields() -> None:
@@ -130,7 +152,18 @@ def test_material_event_change_reuses_existing_synced_calendar_queue_row() -> No
     queued = repo.list_rows("CalendarSyncQueue")[0]
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.calendar.synced", entity_type="CalendarSyncQueue", entity_id=UUID(queued["QueueID"]), operation="UPDATE", record={"Status": "SYNCED"}, expected_version=queued["Version"]))
 
-    service.update(owner, created.event_id, {"StartDateTimeUTC": "2026-08-08T11:00:00+00:00"}, expected_version=1, request_id=uuid4())
+    service.update(owner, created.event_id, {"StartDateTimeUTC": "2026-08-08T10:30:00+00:00"}, expected_version=1, request_id=uuid4())
     rows = repo.list_rows("CalendarSyncQueue")
     assert len(rows) == 1
     assert rows[0]["QueueID"] == queued["QueueID"] and rows[0]["Status"] == "PENDING"
+
+
+def test_event_update_rejects_non_positive_duration() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = EventService(repo)
+    created = service.create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+        start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
+        timezone="Asia/Kolkata", location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED), request_id=uuid4())
+    with pytest.raises(ValueError, match="after event start"):
+        service.update(owner, created.event_id, {"StartDateTimeUTC": "2026-08-08T11:00:00+00:00"}, expected_version=1, request_id=uuid4())
