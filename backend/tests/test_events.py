@@ -76,6 +76,32 @@ def test_assistant_event_detail_contains_only_own_assignment_projection() -> Non
     assert [item["AssignmentID"] for item in detail.assignments] == [str(own.assignment_id)]
 
 
+def test_event_detail_includes_conflicts_linked_as_related_event() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = EventService(repo)
+    primary = service.create(owner, EventCreate(client_id=client_id, title="Fictional primary ceremony",
+        start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), timezone="Asia/Kolkata",
+        lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    related = service.create(owner, EventCreate(client_id=client_id, title="Fictional related ceremony",
+        start_datetime_utc=datetime(2026, 8, 8, 12, tzinfo=UTC), timezone="Asia/Kolkata",
+        lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
+    timestamp = "2026-08-01T00:00:00+00:00"
+    repo.append_rows("DetectedConflicts", [{
+        "ConflictID": str(uuid4()), "EventID": str(primary.event_id), "RelatedEventID": str(related.event_id),
+        "ColleagueID": None, "ConflictType": "TIME_BUFFER", "Severity": "WARNING", "ReasonCode": "TIME_BUFFER",
+        "ReasonText": "Fictional related-event buffer requires review.", "SuggestedAction": "Review the schedule.",
+        "ConflictStatus": "OPEN", "DetectedAt": timestamp, "LastCalculatedAt": timestamp,
+        "RuleID": str(uuid4()), "RuleVersion": 1, "ResolvedAt": None, "ResolvedBy": None, "Version": 1,
+        "CreatedAt": timestamp, "CreatedBy": str(owner.user_id), "UpdatedAt": timestamp,
+        "UpdatedBy": str(owner.user_id), "DeletedAt": None,
+    }])
+    detail = service.get(owner, related.event_id)
+    assert detail is not None
+    assert len(detail.conflicts) == 1
+    assert detail.conflicts[0]["RelatedEventID"] == str(related.event_id)
+
+
 def test_material_event_patch_requests_client_follow_up_and_calendar_projection() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
