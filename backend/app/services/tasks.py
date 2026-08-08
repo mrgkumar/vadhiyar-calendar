@@ -61,9 +61,6 @@ class TaskService:
 
     def create(self, user: ApplicationUser, data: TaskCreate, *, request_id: UUID,
                now: datetime | None = None) -> TaskMutationResult:
-        self._validate_target(data.related_entity_type, data.related_entity_id)
-        if data.assigned_user_id is not None:
-            self._require_user(data.assigned_user_id)
         task_id = uuid5(NAMESPACE_URL, f"vadhiyar/task/{request_id}")
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         record = {
@@ -75,8 +72,15 @@ class TaskService:
             "Note": data.note, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id),
             "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None,
         }
-        result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
-            action="task.create", entity_type="Tasks", entity_id=task_id, operation="CREATE", record=record), now=now)
+        request = MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="task.create", entity_type="Tasks", entity_id=task_id, operation="CREATE", record=record)
+        if self.repository.get_processed(request_id) is not None:
+            result = self.repository.apply(request, now=now)
+        else:
+            self._validate_target(data.related_entity_type, data.related_entity_id)
+            if data.assigned_user_id is not None:
+                self._require_user(data.assigned_user_id)
+            result = self.repository.apply(request, now=now)
         return TaskMutationResult(task_id=task_id, version=result.version, task_status=data.task_status, replayed=result.replayed)
 
     def update(self, user: ApplicationUser, task_id: UUID, patch: dict[str, Any], *, expected_version: int,

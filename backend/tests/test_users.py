@@ -47,3 +47,13 @@ def test_user_api_routes_are_admin_control_plane() -> None:
     assert list_users(session(actor), service)[0]["GoogleSubject"] == "assistant-sub"
     updated = update_user(created.user_id, UserAccessPatch.model_validate({"active": False}), uuid4(), 1, session(actor), "csrf", service)
     assert updated.authorization_version == 2
+
+
+def test_user_create_replays_before_google_subject_uniqueness_validation() -> None:
+    repo, actor = TransactionalInMemorySheetsRepository(), admin()
+    service = UserAccessService(repo)
+    request_id = uuid4()
+    data = UserAccessCreate(google_subject="retry-sub", email="retry@example.test", display_name="Retry User", role=Role.ASSISTANT, active=True)
+    first = service.create(actor, data, request_id=request_id)
+    replay = service.create(actor, data, request_id=request_id)
+    assert replay.user_id == first.user_id and replay.replayed is True

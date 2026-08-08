@@ -74,3 +74,16 @@ def test_assistant_can_list_and_update_only_owned_assignment() -> None:
     assert updated.assignment_status is AssignmentStatus.CONFIRMED
     with pytest.raises(PermissionError):
         service.update(assistant(uuid4()), created.assignment_id, {"AssignmentStatus": "COMPLETED"}, expected_version=2, request_id=uuid4())
+
+
+def test_assignment_create_replays_before_uniqueness_validation() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    event = setup_event(repo, owner)
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Retry Purohit", record_state=RecordState.ACTIVE), request_id=uuid4())
+    service = AssignmentService(repo)
+    request_id = uuid4()
+    data = AssignmentCreate(event_id=event.event_id, colleague_id=colleague.colleague_id,
+                             assigned_role="ASSISTANT", assignment_status=AssignmentStatus.PENDING)
+    first = service.create(owner, data, request_id=request_id)
+    replay = service.create(owner, data, request_id=request_id)
+    assert replay.assignment_id == first.assignment_id and replay.replayed is True

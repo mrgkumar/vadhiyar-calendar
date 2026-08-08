@@ -122,15 +122,9 @@ class ColleagueContactService:
                now: datetime | None = None):
         self._require_colleague(colleague_id)
         contact_id = uuid5(NAMESPACE_URL, f"vadhiyar/colleague-contact/{request_id}")
-        active = [row for row in self.repository.list_rows("ColleagueContacts")
-                  if str(row.get("ColleagueID")) == str(colleague_id) and not row.get("DeletedAt")]
-        if contact.contact_type is ContactType.PHONE and any(row.get("NormalizedValue") == contact.contact_value for row in active):
-            raise ValueError("duplicate phone contact is not allowed")
-        if contact.is_primary and any(_as_bool(row.get("IsPrimary")) for row in active):
-            raise ValueError("only one primary contact is allowed")
         existing = self.repository.get_row("ColleagueContacts", contact_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
-        result = self.repository.apply(MutationRequest(
+        request = MutationRequest(
             request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="colleague-contact.create", entity_type="ColleagueContacts", entity_id=contact_id,
             operation="CREATE", record={
@@ -140,7 +134,17 @@ class ColleagueContactService:
                 "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp,
                 "UpdatedBy": str(user.user_id), "DeletedAt": None,
             },
-        ), now=now)
+        )
+        if self.repository.get_processed(request_id) is not None:
+            result = self.repository.apply(request, now=now)
+        else:
+            active = [row for row in self.repository.list_rows("ColleagueContacts")
+                      if str(row.get("ColleagueID")) == str(colleague_id) and not row.get("DeletedAt")]
+            if contact.contact_type is ContactType.PHONE and any(row.get("NormalizedValue") == contact.contact_value for row in active):
+                raise ValueError("duplicate phone contact is not allowed")
+            if contact.is_primary and any(_as_bool(row.get("IsPrimary")) for row in active):
+                raise ValueError("only one primary contact is allowed")
+            result = self.repository.apply(request, now=now)
         return ColleagueContactResult(contact_id=contact_id, version=result.version, replayed=result.replayed)
 
     def _require_colleague(self, colleague_id: UUID) -> None:

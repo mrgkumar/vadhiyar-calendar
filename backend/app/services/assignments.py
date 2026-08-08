@@ -60,13 +60,6 @@ class AssignmentService:
 
     def create(self, user: ApplicationUser, data: AssignmentCreate, *, request_id: UUID,
                now: datetime | None = None) -> AssignmentMutationResult:
-        event = self.repository.get_row("Events", data.event_id)
-        colleague = self.repository.get_row("Colleagues", data.colleague_id)
-        if event is None or event.get("DeletedAt"):
-            raise EventNotFoundError(data.event_id)
-        if colleague is None or colleague.get("DeletedAt"):
-            raise AssignmentNotFoundError(data.colleague_id)
-        self._ensure_unique(data.event_id, data.colleague_id)
         assignment_id = uuid5(NAMESPACE_URL, f"vadhiyar/assignment/{request_id}")
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         assignment = {
@@ -77,11 +70,23 @@ class AssignmentService:
             "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id),
             "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None,
         }
+        assignment_request = MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
+            action="assignment.create", entity_type="EventAssignments", entity_id=assignment_id,
+            operation="CREATE", record=assignment)
+        if self.repository.get_processed(request_id) is not None:
+            result = self.repository.apply_batch([assignment_request], now=now)[0]
+            current_event = self.repository.get_row("Events", data.event_id)
+            return self._result(result.record, current_event, replayed=result.replayed)
+        event = self.repository.get_row("Events", data.event_id)
+        colleague = self.repository.get_row("Colleagues", data.colleague_id)
+        if event is None or event.get("DeletedAt"):
+            raise EventNotFoundError(data.event_id)
+        if colleague is None or colleague.get("DeletedAt"):
+            raise AssignmentNotFoundError(data.colleague_id)
+        self._ensure_unique(data.event_id, data.colleague_id)
         event_patch, coverage, readiness = self._derived_event_patch(event, [*self._event_assignments(data.event_id), assignment], now=now)
         results = self.repository.apply_batch([
-            MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
-                            action="assignment.create", entity_type="EventAssignments", entity_id=assignment_id,
-                            operation="CREATE", record=assignment),
+            assignment_request,
             self._event_recalculation_request(user, data.event_id, event_patch, int(event["Version"]), request_id),
         ], now=now)
         result = results[0]

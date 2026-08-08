@@ -50,6 +50,14 @@ def test_same_request_replays_but_changed_body_is_rejected() -> None:
     assert len(repo.list_rows("AuditLog")) == 1
 
 
+def test_retry_reconstructed_with_server_metadata_replays() -> None:
+    repo, client_id, request_id = TransactionalInMemorySheetsRepository(), uuid4(), uuid4()
+    first = request(client_id, request_id)
+    repo.apply(first, now=datetime(2026, 8, 8, 10, tzinfo=UTC))
+    reconstructed = first.model_copy(update={"record": {**first.record, "CreatedAt": "later", "UpdatedAt": "later"}})
+    assert repo.apply(reconstructed, now=datetime(2026, 8, 8, 11, tzinfo=UTC)).replayed is True
+
+
 def test_update_requires_current_version_and_delete_emits_tombstone_operation() -> None:
     repo, client_id = TransactionalInMemorySheetsRepository(), uuid4()
     repo.apply(request(client_id))

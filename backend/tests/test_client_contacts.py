@@ -6,7 +6,7 @@ import pytest
 from app.auth.models import ApplicationUser
 from app.domain.entities import ContactInput
 from app.models.enums import ContactType, Role
-from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.repositories.transactional import IdempotencyConflict, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientContactService, ClientCreationService, ContactValidationError
 from app.tests_support import client_create_input
 
@@ -48,3 +48,16 @@ def test_contact_list_is_client_authorized() -> None:
     assert len(ClientContactService(repo).list(owner, client.client_id)) == 1
     with pytest.raises(KeyError):
         ClientContactService(repo).list(owner, uuid4())
+
+
+def test_contact_create_replays_before_duplicate_validation() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), user()
+    client = ClientCreationService(repo).create(client_create_input(), request_id=uuid4())
+    service = ClientContactService(repo)
+    request_id = uuid4()
+    contact = ContactInput(contact_type=ContactType.EMAIL, contact_value="retry@example.test")
+    first = service.create(owner, client.client_id, contact, request_id=request_id)
+    replay = service.create(owner, client.client_id, contact, request_id=request_id)
+    assert first.contact_id == replay.contact_id and replay.replayed is True
+    with pytest.raises(IdempotencyConflict):
+        service.create(owner, client.client_id, ContactInput(contact_type=ContactType.EMAIL, contact_value="changed@example.test"), request_id=request_id)

@@ -56,3 +56,13 @@ def test_task_update_revalidates_changed_target_and_assignee() -> None:
     with pytest.raises(TaskTargetError, match="inactive"):
         task_service.update(owner, task.task_id, {"AssignedUserID": str(user.user_id)}, expected_version=1, request_id=uuid4())
     assert repo.get_row("Tasks", task.task_id)["RelatedEntityType"] == "NONE"
+
+
+def test_task_create_replays_before_target_validation() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = TaskService(repo)
+    request_id = uuid4()
+    data = TaskCreate(related_entity_type=TaskRelatedEntityType.NONE, title="Retry task", task_status=TaskStatus.OPEN, is_blocking=False)
+    first = service.create(owner, data, request_id=request_id)
+    replay = service.create(owner, data, request_id=request_id)
+    assert replay.task_id == first.task_id and replay.replayed is True

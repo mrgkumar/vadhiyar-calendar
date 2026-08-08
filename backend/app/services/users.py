@@ -53,12 +53,9 @@ class UserAccessService:
     def create(self, actor: ApplicationUser, data: UserAccessCreate, *, request_id: UUID,
                now: datetime | None = None) -> UserAccessMutationResult:
         user_id = uuid5(NAMESPACE_URL, f"vadhiyar/user/{request_id}")
-        for row in self.repository.list_rows("Users"):
-            if row.get("GoogleSubject") == data.google_subject and not row.get("DeletedAt") and str(row.get("UserID")) != str(user_id):
-                raise UserAccessConflict("Google subject is already authorized")
         existing = self.repository.get_row("Users", user_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
-        result = self.repository.apply(MutationRequest(
+        request = MutationRequest(
             request_id=request_id, user_id=actor.user_id, user_email=actor.email,
             action="user-access.create", entity_type="Users", entity_id=user_id, operation="CREATE", record={
                 "UserID": str(user_id), "GoogleSubject": data.google_subject, "Email": data.email,
@@ -67,7 +64,14 @@ class UserAccessService:
                 "CreatedAt": timestamp, "CreatedBy": str(actor.user_id), "UpdatedAt": timestamp,
                 "UpdatedBy": str(actor.user_id), "DeletedAt": None,
             },
-        ), now=now)
+        )
+        if self.repository.get_processed(request_id) is not None:
+            result = self.repository.apply(request, now=now)
+        else:
+            for row in self.repository.list_rows("Users"):
+                if row.get("GoogleSubject") == data.google_subject and not row.get("DeletedAt") and str(row.get("UserID")) != str(user_id):
+                    raise UserAccessConflict("Google subject is already authorized")
+            result = self.repository.apply(request, now=now)
         return UserAccessMutationResult(user_id=user_id, version=result.version,
                                         authorization_version=int(result.record["AuthorizationVersion"]), replayed=result.replayed)
 

@@ -149,15 +149,19 @@ class ClientContactService:
                now: datetime | None = None) -> ContactMutationResult:
         self._require_client(client_id)
         contact_id = uuid5(NAMESPACE_URL, f"vadhiyar/contact/{request_id}")
-        self._validate_contact(client_id, contact, exclude_id=contact_id)
         existing = self.repository.get_row("ClientContacts", contact_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         actor = str(user.user_id)
-        result = self.repository.apply(MutationRequest(
+        request = MutationRequest(
             request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="client-contact.create", entity_type="ClientContacts", entity_id=contact_id,
             operation="CREATE", record=self._record(contact_id, client_id, contact, timestamp, actor),
-        ), now=now)
+        )
+        if self.repository.get_processed(request_id) is not None:
+            result = self.repository.apply(request, now=now)
+        else:
+            self._validate_contact(client_id, contact, exclude_id=contact_id)
+            result = self.repository.apply(request, now=now)
         return ContactMutationResult(contact_id=contact_id, version=result.version, replayed=result.replayed)
 
     def update(self, user: ApplicationUser, client_id: UUID, contact_id: UUID, patch: dict[str, Any], *,

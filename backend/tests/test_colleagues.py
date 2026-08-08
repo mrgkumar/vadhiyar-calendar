@@ -5,7 +5,7 @@ import pytest
 from app.api.colleagues import ColleagueInput, ColleaguePatch, create_colleague, create_colleague_contact, get_colleague, list_colleagues
 from app.auth.models import ApplicationUser
 from app.models.enums import ContactType, Role
-from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.repositories.transactional import IdempotencyConflict, TransactionalInMemorySheetsRepository
 from app.services.colleagues import ColleagueContactService, ColleagueCreate, ColleagueMutationService, ColleagueReadService
 from app.api.clients import ContactInput
 
@@ -42,6 +42,20 @@ def test_colleague_api_contract_routes_use_services() -> None:
     contact_service = ColleagueContactService(repo)
     result = create_colleague_contact(created.colleague_id, ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "fictional@example.test", "isPrimary": False, "whatsAppEnabled": False}), uuid4(), admin_session(admin), "csrf", contact_service)
     assert result.version == 1
+
+
+def test_colleague_contact_create_replays_before_duplicate_validation() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    owner = user()
+    colleague = ColleagueMutationService(repo).create(owner, ColleagueCreate(display_name="Retry Purohit", record_state="ACTIVE"), request_id=uuid4())
+    service = ColleagueContactService(repo)
+    request_id = uuid4()
+    contact = ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "retry@example.test", "isPrimary": False, "whatsAppEnabled": False}).to_domain()
+    first = service.create(owner, colleague.colleague_id, contact, request_id=request_id)
+    replay = service.create(owner, colleague.colleague_id, contact, request_id=request_id)
+    assert first.contact_id == replay.contact_id and replay.replayed is True
+    with pytest.raises(IdempotencyConflict):
+        service.create(owner, colleague.colleague_id, ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "changed@example.test", "isPrimary": False, "whatsAppEnabled": False}).to_domain(), request_id=request_id)
 
 
 def admin_session(admin: ApplicationUser):
