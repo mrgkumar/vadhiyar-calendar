@@ -1096,6 +1096,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   semantics for cleared optional profile, link, and notes fields.
 - Colleague metadata and event-type catalog editors also send explicit `null`
   values when optional role, area, notes, or requirements fields are cleared.
+- Assignment assistant notes and task waiting/note context now support explicit
+  clearing through the same nullable patch semantics; required assignment roles
+  remain non-empty.
 - New series creation now rejects archived/deleted clients and event types,
   matching one-time ceremony reference validation; existing historical series
   are not rewritten by this check.
