@@ -45,6 +45,9 @@ contract closure changes are added.
 - the frontend sync mapper preserves the complete machine-readable readiness
   reason list (`code` plus `explanation`) in the event cache while retaining a
   first-reason display fallback;
+- backend contract loading resolves both repository checkouts and the Cloud Run
+  image layout, where the application and shared contracts are copied to
+  separate `/app` subpaths;
 
 ## Phase 0B not yet verified
 

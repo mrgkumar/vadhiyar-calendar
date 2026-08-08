@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import json
 from enum import StrEnum
-from pathlib import Path
 from typing import TypeVar
 
+from app.contract_loader import contract_path
+
 E = TypeVar("E", bound=type[StrEnum])
-CONTRACT_PATH = Path(__file__).resolve().parents[3] / "contracts" / "enums.json"
+CONTRACT_PATH = contract_path("enums.json")
 CONTRACT_ENUMS: dict[str, list[str]] = json.loads(CONTRACT_PATH.read_text())
 
 

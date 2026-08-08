@@ -2,6 +2,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.contract_loader import contract_path
 from app.models.enums import EventLifecycleStatus, Role
 from app.models.records import ClientContactRow
 from app.repositories.row_mapper import ROW_MODELS, RowMapper
@@ -11,6 +12,11 @@ from app.repositories.sheet_schema import InMemorySheetRepository, SheetSchema, 
 def test_backend_enums_are_loaded_from_contract_values() -> None:
     assert [member.value for member in Role] == ["ADMIN", "ASSISTANT"]
     assert EventLifecycleStatus.CONFIRMED.value == "CONFIRMED"
+
+
+def test_shared_contract_loader_resolves_checkout_layout() -> None:
+    assert contract_path("enums.json").is_file()
+    assert contract_path("sheet_schema.yaml").is_file()
 
 
 def test_contact_row_maps_exact_sheet_columns() -> None:

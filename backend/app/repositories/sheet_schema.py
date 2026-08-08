@@ -2,20 +2,19 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from pathlib import Path
 from typing import Any
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[3]
+from app.contract_loader import contract_path
 
 
 def load_sheet_schema() -> dict[str, list[str]]:
-    return yaml.safe_load((ROOT / "contracts/sheet_schema.yaml").read_text())["worksheets"]
+    return yaml.safe_load(contract_path("sheet_schema.yaml").read_text())["worksheets"]
 
 
 def load_enum_values() -> set[str]:
-    values = json.loads((ROOT / "contracts/enums.json").read_text()).values()
+    values = json.loads(contract_path("enums.json").read_text()).values()
     return {value for group in values for value in group if isinstance(value, str)}
 
 
@@ -59,7 +58,7 @@ class SheetSchema:
         a live adapter from accepting a workbook that only passes header
         validation.
         """
-        enum_values = json.loads((ROOT / "contracts/enums.json").read_text())
+        enum_values = json.loads(contract_path("enums.json").read_text())
         enum_columns = {
             ("Users", "Role"): "roles", ("Clients", "RecordState"): "recordStates",
             ("ClientContacts", "ContactType"): "contactTypes", ("ClientContacts", "RecordState"): "recordStates",
