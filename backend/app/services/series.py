@@ -170,15 +170,35 @@ class SeriesService:
             default_start_time=time.fromisoformat(str(series["DefaultStartTime"])), series_version=int(series.get("Version", 1)))
         panchangam = [self._panchangam(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
         existing_events = [row for row in self.repository.list_rows("Events") if str(row.get("EventSeriesID")) == str(series_id) and not row.get("DeletedAt")]
-        existing = [GeneratedOccurrence(occurrence_key=str(row["OccurrenceKey"]), local_date=datetime.fromisoformat(str(row["StartDateTimeUTC"])).date(), start_time=datetime.fromisoformat(str(row["StartDateTimeUTC"])).time(), occurrence_source=OccurrenceSource(str(row["OccurrenceSource"])), generated_from_series_version=int(row.get("GeneratedFromSeriesVersion") or 1), occurrence_override=bool(row.get("OccurrenceOverride"))) for row in existing_events]
+        existing = [GeneratedOccurrence(occurrence_key=str(row["OccurrenceKey"]), local_date=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).date(), start_time=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).time(), occurrence_source=OccurrenceSource(str(row["OccurrenceSource"])), generated_from_series_version=int(row.get("GeneratedFromSeriesVersion") or 1), occurrence_override=_as_bool(row.get("OccurrenceOverride"))) for row in existing_events]
         generated = self.generator.generate(definition, panchangam_dates=panchangam, existing=existing, system_horizon_date=(datetime.now(UTC).date() + timedelta(days=365)),)
         existing_by_key = {str(row.get("OccurrenceKey")): row for row in existing_events}
         mutations: list[MutationRequest] = []
         for occurrence in generated.occurrences:
-            if occurrence.occurrence_key in existing_by_key: continue
             event_id = uuid5(NAMESPACE_URL, f"vadhiyar/occurrence/{occurrence.occurrence_key}")
             start = datetime.combine(occurrence.local_date, occurrence.start_time, tzinfo=self.default_timezone).astimezone(UTC)
             end = start + timedelta(minutes=int(series.get("DefaultDurationMinutes") or 60))
+            existing_row = existing_by_key.get(occurrence.occurrence_key)
+            if existing_row is not None:
+                # A generated occurrence follows the current series rule until
+                # explicitly overridden. Completed history is immutable even
+                # when a later generation sees a changed source/rule.
+                if occurrence.occurrence_override or existing_row.get("LifecycleStatus") == EventLifecycleStatus.COMPLETED.value:
+                    continue
+                patch: dict[str, Any] = {}
+                if existing_row.get("StartDateTimeUTC") != start.isoformat():
+                    patch["StartDateTimeUTC"] = start.isoformat()
+                if existing_row.get("EndDateTimeUTC") != end.isoformat():
+                    patch["EndDateTimeUTC"] = end.isoformat()
+                if existing_row.get("GeneratedFromSeriesVersion") != occurrence.generated_from_series_version:
+                    patch["GeneratedFromSeriesVersion"] = occurrence.generated_from_series_version
+                if patch:
+                    mutations.append(MutationRequest(
+                        request_id=uuid5(NAMESPACE_URL, f"{request_id}/update/{occurrence.occurrence_key}"),
+                        user_id=user.user_id, user_email=user.email, action="series.update_event",
+                        entity_type="Events", entity_id=event_id, operation="UPDATE", record=patch,
+                        expected_version=int(existing_row.get("Version", 1))))
+                continue
             record = self._event_record(event_id, series, occurrence, start, end, user, timezone=self.default_timezone.key, now=now)
             mutations.append(MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/{occurrence.occurrence_key}"), user_id=user.user_id, user_email=user.email, action="series.generate_event", entity_type="Events", entity_id=event_id, operation="CREATE", record=record))
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
@@ -268,7 +288,7 @@ class SeriesService:
             generation_horizon_date=date.fromisoformat(str(series["GenerationHorizonDate"])) if series.get("GenerationHorizonDate") else None,
             default_start_time=time.fromisoformat(str(series["DefaultStartTime"])), series_version=int(series.get("Version", 1)))
         existing_events = [row for row in self.repository.list_rows("Events") if str(row.get("EventSeriesID")) == str(series_id) and not row.get("DeletedAt")]
-        existing = [GeneratedOccurrence(occurrence_key=str(row["OccurrenceKey"]), local_date=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).date(), start_time=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).time(), occurrence_source=OccurrenceSource(str(row["OccurrenceSource"])), generated_from_series_version=int(row.get("GeneratedFromSeriesVersion") or 1), occurrence_override=bool(row.get("OccurrenceOverride"))) for row in existing_events]
+        existing = [GeneratedOccurrence(occurrence_key=str(row["OccurrenceKey"]), local_date=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).date(), start_time=datetime.fromisoformat(str(row["StartDateTimeUTC"])).astimezone(self.default_timezone).time(), occurrence_source=OccurrenceSource(str(row["OccurrenceSource"])), generated_from_series_version=int(row.get("GeneratedFromSeriesVersion") or 1), occurrence_override=_as_bool(row.get("OccurrenceOverride"))) for row in existing_events]
         panchangam = [self._panchangam(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
         return self.generator.generate(definition, panchangam_dates=panchangam, existing=existing, system_horizon_date=(datetime.now(UTC).date() + timedelta(days=365))), existing_events
 

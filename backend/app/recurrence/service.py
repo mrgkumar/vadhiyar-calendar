@@ -101,7 +101,7 @@ class RecurrenceGenerator:
             else:
                 occurrences.append(GeneratedOccurrence(
                     occurrence_key=key, local_date=local_date,
-                    start_time=preserved.start_time if preserved else series.default_start_time,
+                    start_time=series.default_start_time,
                     generated_from_series_version=series.series_version,
                     occurrence_override=False,
                 ))

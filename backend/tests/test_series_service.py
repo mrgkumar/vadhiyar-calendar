@@ -102,6 +102,41 @@ def test_generated_occurrence_override_is_preserved() -> None:
     assert repo.get_row("Events", UUID(event["EventID"]))["StartDateTimeUTC"] == "2026-08-08T12:00:00+00:00"
 
 
+def test_non_overridden_generated_occurrence_follows_updated_series_time() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = SeriesService(repo)
+    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional time-following series", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
+        recurrence_config={"day": 8}, start_date=date(2026, 8, 1), end_date=date(2026, 8, 31), default_start_time=time(10)), request_id=uuid4())
+    service.generate(owner, created.series_id, request_id=uuid4(), now=datetime(2026, 8, 1, tzinfo=UTC))
+    event = repo.list_rows("Events")[0]
+    series_row = repo.get_row("EventSeries", created.series_id)
+    repo.apply(MutationRequest(request_id=uuid4(), action="fixture.series-time-change", entity_type="EventSeries", entity_id=created.series_id,
+        operation="UPDATE", record={"DefaultStartTime": "11:00:00"}, expected_version=series_row["Version"]))
+
+    service.generate(owner, created.series_id, request_id=uuid4(), now=datetime(2026, 8, 2, tzinfo=UTC))
+    updated = repo.get_row("Events", UUID(event["EventID"]))
+    assert updated["StartDateTimeUTC"] == "2026-08-08T05:30:00+00:00"
+
+
+def test_completed_generated_occurrence_is_not_rewritten_by_regeneration() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = SeriesService(repo)
+    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional historical series", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
+        recurrence_config={"day": 8}, start_date=date(2026, 8, 1), end_date=date(2026, 8, 31), default_start_time=time(10)), request_id=uuid4())
+    service.generate(owner, created.series_id, request_id=uuid4(), now=datetime(2026, 8, 1, tzinfo=UTC))
+    event = repo.list_rows("Events")[0]
+    repo.apply(MutationRequest(request_id=uuid4(), action="fixture.complete-event", entity_type="Events", entity_id=UUID(event["EventID"]),
+        operation="UPDATE", record={"LifecycleStatus": "COMPLETED", "StartDateTimeUTC": "2026-08-08T04:30:00+00:00"}, expected_version=1))
+    series_row = repo.get_row("EventSeries", created.series_id)
+    repo.apply(MutationRequest(request_id=uuid4(), action="fixture.series-time-change", entity_type="EventSeries", entity_id=created.series_id,
+        operation="UPDATE", record={"DefaultStartTime": "11:00:00"}, expected_version=series_row["Version"]))
+
+    service.generate(owner, created.series_id, request_id=uuid4(), now=datetime(2026, 8, 2, tzinfo=UTC))
+    assert repo.get_row("Events", UUID(event["EventID"]))["StartDateTimeUTC"] == "2026-08-08T04:30:00+00:00"
+
+
 def test_reconciliation_preview_is_read_only_and_approval_archives_removed_occurrences() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
