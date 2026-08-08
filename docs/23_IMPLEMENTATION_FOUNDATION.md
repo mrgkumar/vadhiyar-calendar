@@ -31,7 +31,8 @@ contract closure changes are added.
   preview tooling is available for migration rehearsal;
 - FastAPI liveness/readiness surface;
 - mounted local FastAPI health-route smoke coverage through a local Uvicorn
-  process, including required security headers and the `no-store` cache policy;
+  process, including required security headers, the `no-store` cache policy,
+  and a credentialed mutation CORS preflight;
 - mobile controls expose keyboard-visible focus treatment and the browser shell
   has a regression check for it;
 - frontend route shell;

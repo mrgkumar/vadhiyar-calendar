@@ -51,6 +51,25 @@ def _run() -> None:
             raise SystemExit(f"local API smoke failed: missing security headers {sorted(missing)}")
         if live.headers.get("Cache-Control") != "no-store":
             raise SystemExit("local API smoke failed: API responses must disable HTTP caching")
+        preflight = urlopen(Request(
+            f"{origin}/api/v1/events",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "PATCH",
+                "Access-Control-Request-Headers": "content-type,if-match-version,x-csrf-token,idempotency-key",
+            },
+            method="OPTIONS",
+        ), timeout=2)
+        if preflight.status != 200:
+            raise SystemExit(f"local API smoke failed: CORS preflight returned HTTP {preflight.status}")
+        if preflight.headers.get("Access-Control-Allow-Origin") != "http://localhost:5173":
+            raise SystemExit("local API smoke failed: CORS preflight did not echo the configured origin")
+        if preflight.headers.get("Access-Control-Allow-Credentials") != "true":
+            raise SystemExit("local API smoke failed: CORS preflight did not allow credentials")
+        allowed_headers = {item.strip().lower() for item in preflight.headers.get("Access-Control-Allow-Headers", "").split(",")}
+        required_headers = {"content-type", "if-match-version", "x-csrf-token", "idempotency-key"}
+        if not required_headers.issubset(allowed_headers):
+            raise SystemExit(f"local API smoke failed: CORS preflight omitted headers {sorted(required_headers - allowed_headers)}")
     finally:
         process.terminate()
         try:
