@@ -6,7 +6,7 @@ import pytest
 from app.auth.models import ApplicationUser
 from app.models.enums import EventLifecycleStatus, Role, TaskRelatedEntityType, TaskStatus
 from app.services.users import UserAccessCreate, UserAccessService
-from app.repositories.transactional import RepositoryVersionConflict, TransactionalInMemorySheetsRepository
+from app.repositories.transactional import MutationRequest, RepositoryVersionConflict, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
 from app.services.events import EventCreate, EventService
 from app.services.tasks import TaskCreate, TaskService, TaskTargetError
@@ -66,3 +66,15 @@ def test_task_create_replays_before_target_validation() -> None:
     first = service.create(owner, data, request_id=request_id)
     replay = service.create(owner, data, request_id=request_id)
     assert replay.task_id == first.task_id and replay.replayed is True
+
+
+def test_task_rejects_string_false_inactive_assignee() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    user = UserAccessService(repo).create(owner, UserAccessCreate(google_subject="inactive-string", email="inactive-string@example.test", display_name="Fictional Inactive", role=Role.ASSISTANT, active=False), request_id=uuid4())
+    # Simulate a Sheets row value after a CSV/manual import has represented the
+    # boolean as text rather than a Python bool.
+    repo.apply(MutationRequest(request_id=uuid4(), action="fixture.string-active", entity_type="Users", entity_id=user.user_id,
+        operation="UPDATE", record={"Active": "FALSE"}, expected_version=1))
+    with pytest.raises(TaskTargetError, match="inactive"):
+        TaskService(repo).create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE, title="Invalid assignee",
+            task_status=TaskStatus.OPEN, is_blocking=False, assigned_user_id=user.user_id), request_id=uuid4())

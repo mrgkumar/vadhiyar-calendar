@@ -131,8 +131,16 @@ class TaskService:
 
     def _require_user(self, user_id: UUID) -> None:
         row = self.repository.get_row("Users", user_id)
-        if row is None or row.get("DeletedAt") or row.get("Active") is False:
+        if row is None or row.get("DeletedAt") or not self._as_bool(row.get("Active")):
             raise TaskTargetError("assigned user was not found or is inactive")
+
+    @staticmethod
+    def _as_bool(value: Any) -> bool:
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            return value.strip().lower() in {"true", "1", "yes"}
+        return bool(value)
 
 
 class TaskServiceUnavailable(RuntimeError):
