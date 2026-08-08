@@ -37,10 +37,23 @@ describe("background synchronization", () => {
     };
 
     const result = await reconcileInBackground(db, transport);
+    expect(result.status).toBe("RESET_REQUIRED");
+    expect((await db.events.get("event-old"))?.title).toBe("Stale fictional ceremony");
+    expect((await db.syncState.get("current"))?.datasetGeneration).toBe("one");
+  });
+
+  it("replaces the cache partition when a reset callback is supplied", async () => {
+    db = new VadhiyarDatabase(identity);
+    await applyBootstrap(db, { cursor: 9, datasetGeneration: "one", records: {} }, { environment: identity.environment, subject: identity.googleSubject });
+    const replacement = new VadhiyarDatabase({ ...identity, datasetGeneration: "two" });
+    const transport: SyncTransport = {
+      fetchDelta: async () => ({ cursor: 0, datasetGeneration: "two", resetRequired: true, changes: [] }),
+      fetchBootstrap: async () => ({ cursor: 12, datasetGeneration: "two", records: {} }),
+    };
+    const result = await reconcileInBackground(db, transport, async () => replacement);
     expect(result.status).toBe("SYNCED");
-    expect(await db.events.get("event-old")).toBeUndefined();
-    expect((await db.events.get("event-new"))?.title).toBe("Current fictional ceremony");
-    expect((await db.syncState.get("current"))?.datasetGeneration).toBe("two");
+    expect(result.replacement).toBe(replacement);
+    await replacement.delete();
   });
 
   it("flushes through an injected mutation transport after cached state exists", async () => {

@@ -5,10 +5,14 @@ import { SyncClient } from "./client";
 import { flushOutbox, type FlushSummary, type MutationTransport } from "./outbox";
 import type { SyncTransport } from "./types";
 
-export type BackgroundSyncResult = { status: "SKIPPED" | "SYNCED" | "RESET_REQUIRED" | "FAILED"; error?: unknown };
+export type BackgroundSyncResult = { status: "SKIPPED" | "SYNCED" | "RESET_REQUIRED" | "FAILED"; error?: unknown; replacement?: VadhiyarDatabase };
 
 /** Reconcile after cached rendering; this function never blocks the initial screen. */
-export async function reconcileInBackground(db: VadhiyarDatabase, transport?: SyncTransport): Promise<BackgroundSyncResult> {
+export async function reconcileInBackground(
+  db: VadhiyarDatabase,
+  transport?: SyncTransport,
+  replaceCache?: () => Promise<VadhiyarDatabase>,
+): Promise<BackgroundSyncResult> {
   let activeTransport = transport;
   if (!activeTransport && !import.meta.env.VITE_API_ORIGIN) return { status: "SKIPPED" };
   try {
@@ -16,11 +20,8 @@ export async function reconcileInBackground(db: VadhiyarDatabase, transport?: Sy
     const client = new SyncClient(db, activeTransport);
     const result = await client.reconcile();
     if (result.resetRequired) {
-      const identity = await db.syncState.get("current");
-      if (!identity) throw new Error("sync bootstrap required");
-      // A reset is recovered through the same atomic bootstrap path; the
-      // screen may keep showing its old cache until this completes.
-      await client.bootstrap({ environment: identity.environment, subject: identity.subject });
+      if (!replaceCache) return { status: "RESET_REQUIRED" };
+      return { status: "SYNCED", replacement: await replaceCache() };
     }
     return { status: "SYNCED" };
   } catch (error) {

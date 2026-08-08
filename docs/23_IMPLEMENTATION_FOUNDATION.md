@@ -588,9 +588,13 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 - `reconcileInBackground` runs after IndexedDB data is rendered and uses the existing cursor/delta transport when `VITE_API_ORIGIN` is configured.
 - Missing API configuration skips network work; transient/offline failures leave cached records and cursor unchanged.
-- Cursor or dataset reset is recovered by an atomic authorized bootstrap using
-  the existing cache identity; transient bootstrap failures leave the prior
-  cache untouched. No routine screen open performs a blocking full reload.
+- Cursor or dataset reset uses an atomic authorized bootstrap; transient
+  bootstrap failures leave the prior cache untouched. No routine screen open
+  performs a blocking full reload.
+- A dataset-generation reset now returns `RESET_REQUIRED` unless the
+  authenticated workspace supplies the replacement-cache seam; authenticated
+  reset handling closes the old partition, bootstraps the new generation, and
+  rebinds the active workspace before further mutations.
 - Authenticated workspaces continue reconciliation after initial load on a
   60-second interval and on online/visible transitions; lifecycle listeners
   are removed when the session or cache closes, and overlapping runs are

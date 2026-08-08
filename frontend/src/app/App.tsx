@@ -474,9 +474,21 @@ export default function App() {
     const refresh = async (database: VadhiyarDatabase) => { const [nextEvents, nextClients, nextClientDetails, nextClientImportantDates, nextAssignments, nextTasks, nextIntakeRequests, nextConflicts, nextCalendarQueue, nextSeries, nextColleagues, nextColleagueContacts, nextEventTypes, nextUsers, nextSync, nextOutbox] = await Promise.all([database.events.toArray(), database.clients.toArray(), database.clientDetails.toArray(), database.clientImportantDates.toArray(), database.assignments.toArray(), database.tasks.toArray(), database.intakeRequests.toArray(), database.detectedConflicts.toArray(), database.calendarQueue.toArray(), database.eventSeries.toArray(), database.colleagues.toArray(), database.colleagueDetails.toArray(), database.eventTypes.toArray(), database.users.toArray(), database.syncState.get("current"), readOutboxSnapshot(database)]); if (!cancelled) { setEvents(nextEvents); setClients(nextClients); setClientDetails(nextClientDetails); setClientImportantDates(nextClientImportantDates); setAssignments(nextAssignments); setTasks(nextTasks); setIntakeRequests(nextIntakeRequests); setConflicts(nextConflicts); setCalendarQueue(nextCalendarQueue); setSeries(nextSeries); setColleagues(nextColleagues); setColleagueContacts(nextColleagueContacts); setEventTypes(nextEventTypes); setUsers(nextUsers); setSync(nextSync); setOutbox(nextOutbox); } };
     let unsubscribeOutbox: () => void = () => undefined;
     let stopBackgroundSync: () => void = () => undefined;
+    const replaceCacheForReset = async (): Promise<VadhiyarDatabase> => {
+      if (!db || session.status !== "AUTHENTICATED") throw new Error("CACHE_UNAVAILABLE");
+      const previous = db;
+      unsubscribeOutbox();
+      outboxCoordinatorFor(previous).close();
+      previous.close();
+      const replacement = (await bootstrapAuthenticatedCache(authenticatedUser!)).db;
+      db = replacement;
+      dbRef.current = replacement;
+      unsubscribeOutbox = outboxCoordinatorFor(replacement).subscribe(() => { void refresh(replacement); });
+      return replacement;
+    };
     const synchronize = async () => {
       if (cancelled || !db || session.status !== "AUTHENTICATED") return;
-      await reconcileInBackground(db);
+      await reconcileInBackground(db, undefined, replaceCacheForReset);
       if (cancelled) return;
       await flushOutboxInBackground(db);
       if (cancelled) return;
