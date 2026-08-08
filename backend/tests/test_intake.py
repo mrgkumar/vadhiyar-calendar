@@ -82,3 +82,19 @@ def test_intake_review_retry_is_repository_validated() -> None:
     assert first.version == replay.version and replay.replayed is True
     with pytest.raises(IdempotencyConflict):
         service.review(owner, intake_id, "REJECT", {}, expected_version=1, request_id=request_id)
+
+
+def test_intake_promotion_retry_detects_changed_mapping() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = IntakeService(repo)
+    service.import_records(owner, "fictional-form", [{"sourceResponseId": "promotion-retry", "requestType": "NEW_CLIENT"}], apply=True, request_id=uuid4())
+    intake_id = UUID(repo.list_rows("IntakeRequests")[0]["IntakeRequestID"])
+    service.review(owner, intake_id, "REVIEW", {}, expected_version=1, request_id=uuid4())
+    request_id = uuid4()
+    fields = {"displayName": "Fictional Promoted Family", "recordState": "ACTIVE",
+              "contacts": [{"contact_type": "PHONE", "contact_value": "9876543210", "is_primary": True, "whatsapp_enabled": True}]}
+    first = service.review(owner, intake_id, "PROMOTE", fields, expected_version=2, request_id=request_id)
+    replay = service.review(owner, intake_id, "PROMOTE", fields, expected_version=2, request_id=request_id)
+    assert first.replayed is False and replay.replayed is True
+    with pytest.raises(IdempotencyConflict):
+        service.review(owner, intake_id, "PROMOTE", {**fields, "displayName": "Changed Fictional Family"}, expected_version=2, request_id=request_id)

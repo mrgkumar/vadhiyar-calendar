@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from datetime import UTC, datetime
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -88,13 +89,9 @@ class IntakeService:
         if row is None or row.get("DeletedAt"):
             raise IntakeNotFoundError(intake_request_id)
         action = action.upper()
+        intent_fingerprint = self._review_intent_fingerprint(user, intake_request_id, action, mapped_fields, expected_version)
         prior = self.repository.get_processed(request_id)
-        expected_replay_status = {
-            "REVIEW": IntakeStatus.IN_REVIEW,
-            "REJECT": IntakeStatus.REJECTED,
-            "PROMOTE": IntakeStatus.PROMOTED,
-        }.get(action)
-        if prior is not None and expected_replay_status is not None and IntakeStatus(str(prior.record.get("IntakeStatus"))) is expected_replay_status:
+        if prior is not None:
             replay_request = MutationRequest(
                 request_id=request_id, user_id=user.user_id, user_email=user.email,
                 action=f"intake.{action.lower()}", entity_type="IntakeRequests", entity_id=intake_request_id,
@@ -102,7 +99,7 @@ class IntakeService:
                                              "ReviewedBy": prior.record.get("ReviewedBy"),
                                              "ReviewedAt": prior.record.get("ReviewedAt"),
                                              "PromotedEntityRefsJSON": prior.record.get("PromotedEntityRefsJSON") or []},
-                expected_version=max(1, prior.version - 1),
+                expected_version=max(1, prior.version - 1), idempotency_fingerprint_override=intent_fingerprint,
             )
             result = self.repository.apply(replay_request, now=now)
             return IntakeReviewResult(intake_request_id=intake_request_id, version=result.version,
@@ -128,7 +125,7 @@ class IntakeService:
             action=f"intake.{action.lower()}", entity_type="IntakeRequests", entity_id=intake_request_id, operation="UPDATE",
             record={"IntakeStatus": status_value.value, "ReviewedBy": str(user.user_id),
                     "ReviewedAt": (now or datetime.now(UTC)).astimezone(UTC).isoformat(), "PromotedEntityRefsJSON": refs},
-            expected_version=expected_version), now=now)
+            expected_version=expected_version, idempotency_fingerprint_override=intent_fingerprint), now=now)
         return IntakeReviewResult(intake_request_id=intake_request_id, version=result.version, status=status_value,
                                   promoted_entity_refs=refs, replayed=result.replayed)
 
@@ -153,6 +150,14 @@ class IntakeService:
             result = EventService(self.repository).create(user, data, request_id=uuid5(NAMESPACE_URL, f"{request_id}/event"), now=now)
             return [{"entityType": "EVENT", "entityId": str(result.event_id)}]
         raise IntakeValidationError("UPDATE_REQUEST promotion requires an explicit domain workflow")
+
+    @staticmethod
+    def _review_intent_fingerprint(user: ApplicationUser, intake_request_id: UUID, action: str,
+                                   mapped_fields: dict[str, Any], expected_version: int) -> str:
+        payload = {"operation": "INTAKE_REVIEW", "user_id": str(user.user_id),
+                   "intake_request_id": str(intake_request_id), "action": action,
+                   "mapped_fields": mapped_fields, "expected_version": expected_version}
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()
 
     @staticmethod
     def _normalize(source: dict[str, Any], source_id: str, index: int) -> dict[str, Any]:
