@@ -1211,3 +1211,12 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 The OpenAPI `EventSeriesInput` now explicitly includes duration, location, map,
 and default-requirements fields already supported by the backend and sheet
 model.
+
+## Session-boundary synchronization safety
+
+- The authenticated workspace loader now checks its cancellation boundary after
+  bootstrap, fixture seeding, cache rendering, background delta reconciliation,
+  and outbox flushing.
+- Logout, account changes, and role changes therefore cannot leave a stale
+  workspace continuing to synchronize or submit queued mutations after its
+  database has been closed.
