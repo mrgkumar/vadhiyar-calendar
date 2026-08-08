@@ -74,6 +74,19 @@ def test_panchangam_import_deduplicates_new_retries_and_generation_uses_one_sour
     assert result.generated == 1
 
 
+def test_panchangam_retry_validates_changed_curated_row() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = SeriesService(repo)
+    request_id = uuid4()
+    source = {"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True,
+              "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "verified": True}
+    first = service.import_panchangam(owner, [source], apply=True, request_id=request_id)
+    replay = service.import_panchangam(owner, [source], apply=True, request_id=request_id)
+    assert first.written == replay.written == 1
+    with pytest.raises(IdempotencyConflict):
+        service.import_panchangam(owner, [{**source, "isAmavasya": False}], apply=True, request_id=request_id)
+
+
 def test_generated_occurrence_override_is_preserved() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
