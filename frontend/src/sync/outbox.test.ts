@@ -9,7 +9,8 @@ function database() { return new VadhiyarDatabase(identity); }
 
 describe("offline mutation outbox", () => {
   let db: VadhiyarDatabase | undefined;
-  afterEach(async () => { if (db) await db.delete(); });
+  let secondDb: VadhiyarDatabase | undefined;
+  afterEach(async () => { if (db) await db.delete(); if (secondDb) await secondDb.delete(); });
 
   it("deduplicates the same request ID and rejects a mismatched retry", async () => {
     db = database();
@@ -108,5 +109,30 @@ describe("offline mutation outbox", () => {
     await expect(signal).resolves.toMatchObject({ type: "MUTATION_ENQUEUED", requestId: "fictional-request" });
     sender.close();
     receiver.close();
+  });
+
+  it("allows only one tab to flush a shared queue at a time", async () => {
+    db = database();
+    secondDb = database();
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "outbox-user" });
+    await enqueueMutation(db, { requestId: "shared-flush", entityType: "events", operation: "CREATE", payload: { title: "Fictional" } });
+    let releaseTransport!: () => void;
+    const transportStarted = new Promise<void>((resolve) => { releaseTransport = resolve; });
+    const first = flushOutbox(db, {
+      send: async () => { await transportStarted; return { cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", title: "Canonical" } } }; },
+    });
+    await new Promise((resolve) => globalThis.setTimeout(resolve, 10));
+    await expect(flushOutbox(secondDb, { send: async () => { throw new Error("second tab must not send"); } })).resolves.toMatchObject({ skipped: true });
+    releaseTransport();
+    await expect(first).resolves.toMatchObject({ succeeded: 1, skipped: false });
+  });
+
+  it("takes over an expired flush lease", async () => {
+    db = database();
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "outbox-user" });
+    await db.outboxLeases.put({ id: "flush", owner: "crashed-tab", expiresAt: "2026-08-08T05:00:00.000Z" });
+    await enqueueMutation(db, { requestId: "expired-lease", entityType: "events", operation: "CREATE", payload: { title: "Fictional" } });
+    const result = await flushOutbox(db, { send: async () => ({ cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-2", payload: { id: "event-2", title: "Canonical" } } }) }, new Date("2026-08-08T06:00:00.000Z"));
+    expect(result).toMatchObject({ succeeded: 1, skipped: false });
   });
 });

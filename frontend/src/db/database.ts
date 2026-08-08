@@ -18,6 +18,7 @@ export interface UserRecord { id: string; googleSubject: string; email: string; 
 export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; optimisticPrevious?: unknown | null; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
+export interface OutboxLease { id: "flush"; owner: string; expiresAt: string; }
 
 export class VadhiyarDatabase extends Dexie {
   clients!: Table<ClientRecord, string>; clientDetails!: Table<ClientContactRecord, string>; clientImportantDates!: Table<ClientImportantDateRecord, string>;
@@ -32,6 +33,7 @@ export class VadhiyarDatabase extends Dexie {
   detectedConflicts!: Table<ConflictRecord, string>;
   calendarQueue!: Table<CalendarQueueRecord, string>;
   pendingMutations!: Table<PendingMutation, string>; syncState!: Table<SyncState, string>;
+  outboxLeases!: Table<OutboxLease, string>;
 
   constructor(identity: { environment: string; googleSubject: string; datasetGeneration: string }) {
     super(databaseName(identity));
@@ -43,6 +45,7 @@ export class VadhiyarDatabase extends Dexie {
     this.version(2).stores({ colleagueDetails: "id, colleagueId" });
     this.version(3).stores({ clientImportantDates: "id, clientId" });
     this.version(4).stores({ users: "id" });
+    this.version(5).stores({ outboxLeases: "id" });
   }
 }
 

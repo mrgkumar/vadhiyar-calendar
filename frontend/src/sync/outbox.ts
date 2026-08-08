@@ -143,9 +143,32 @@ export async function retryMutation(db: VadhiyarDatabase, requestId: string): Pr
 }
 
 const activeFlushes = new WeakSet<VadhiyarDatabase>();
+const OUTBOX_LEASE_MS = 30_000;
+
+function ownerId(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `outbox-${Date.now()}-${Math.random()}`;
+}
+
+async function acquireFlushLease(db: VadhiyarDatabase, owner: string, now: Date): Promise<boolean> {
+  return db.transaction("rw", db.outboxLeases, async () => {
+    const existing = await db.outboxLeases.get("flush");
+    if (existing && existing.owner !== owner && new Date(existing.expiresAt).getTime() > now.getTime()) return false;
+    await db.outboxLeases.put({ id: "flush", owner, expiresAt: new Date(now.getTime() + OUTBOX_LEASE_MS).toISOString() });
+    return true;
+  });
+}
+
+async function releaseFlushLease(db: VadhiyarDatabase, owner: string): Promise<void> {
+  await db.transaction("rw", db.outboxLeases, async () => {
+    const existing = await db.outboxLeases.get("flush");
+    if (existing?.owner === owner) await db.outboxLeases.delete("flush");
+  });
+}
 
 export async function flushOutbox(db: VadhiyarDatabase, transport: MutationTransport, now = new Date(), random = Math.random): Promise<FlushSummary> {
   if (activeFlushes.has(db)) return { succeeded: 0, retried: 0, needsReview: 0, skipped: true };
+  const leaseOwner = ownerId();
+  if (!await acquireFlushLease(db, leaseOwner, now)) return { succeeded: 0, retried: 0, needsReview: 0, skipped: true };
   activeFlushes.add(db);
   const summary: FlushSummary = { succeeded: 0, retried: 0, needsReview: 0, skipped: false };
   try {
@@ -171,7 +194,10 @@ export async function flushOutbox(db: VadhiyarDatabase, transport: MutationTrans
     }
     outboxCoordinatorFor(db).announce({ type: "OUTBOX_FLUSHED" });
     return summary;
-  } finally { activeFlushes.delete(db); }
+  } finally {
+    activeFlushes.delete(db);
+    await releaseFlushLease(db, leaseOwner);
+  }
 }
 
 export type OutboxSignal = { type: "MUTATION_ENQUEUED" | "OUTBOX_FLUSHED"; requestId?: string };
