@@ -734,6 +734,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The projection is source data only. Recurrence generation remains a backend
   domain operation and the browser cannot promote a Panchangam row into an
   occurrence by itself.
+- The frontend now has a CSRF-protected, idempotent import transport for the
+  ADMIN preview/apply endpoint. It sends explicit `apply=false` or
+  `apply=true` intent and validates the result envelope; fixture mode does not
+  expose an import control or claim an authoritative write.
 - Admin client detail can validate and queue a new Gregorian important date
   through the nested `/clients/{id}/important-dates` endpoint; assistants have
   read-only visibility and no mutation control.
