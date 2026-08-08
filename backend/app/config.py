@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     session_secret: str = Field(default="local-development-session-secret", validation_alias="SESSION_SECRET", min_length=16)
     session_cookie_name: str = "vadhiyar_session"
     session_cookie_secure: bool = False
+    session_cookie_samesite: Literal["lax", "strict", "none"] = Field(default="lax", validation_alias="SESSION_COOKIE_SAMESITE")
     google_mutations_enabled: bool = Field(default=False, validation_alias="GOOGLE_MUTATIONS_ENABLED")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
@@ -44,6 +45,8 @@ class Settings(BaseSettings):
         if self.environment == "production":
             if self.auth_mode != "google":
                 raise ValueError("production requires auth_mode=google")
+            if self.session_cookie_samesite == "none" and not self.session_cookie_secure:
+                raise ValueError("SameSite=None requires secure session cookies")
             if not self.session_cookie_secure:
                 raise ValueError("production requires secure session cookies")
             if not self.app_origin.startswith("https://") or not self.api_origin.startswith("https://"):

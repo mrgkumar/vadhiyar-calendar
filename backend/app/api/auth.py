@@ -36,8 +36,8 @@ class UserResponse(BaseModel):
 
 
 def _set_session_cookies(response: Response, session: AuthenticatedSession, token: str, settings: Settings) -> None:
-    response.set_cookie(settings.session_cookie_name, token, httponly=True, secure=settings.session_cookie_secure, samesite="lax", max_age=8 * 60 * 60)
-    response.set_cookie("vadhiyar_csrf", session.claims.csrf_token, httponly=False, secure=settings.session_cookie_secure, samesite="lax", max_age=8 * 60 * 60)
+    response.set_cookie(settings.session_cookie_name, token, httponly=True, secure=settings.session_cookie_secure, samesite=settings.session_cookie_samesite, max_age=8 * 60 * 60)
+    response.set_cookie("vadhiyar_csrf", session.claims.csrf_token, httponly=False, secure=settings.session_cookie_secure, samesite=settings.session_cookie_samesite, max_age=8 * 60 * 60)
 
 
 @router.post("/exchange", operation_id="exchangeGoogleCredential", response_model=UserResponse)

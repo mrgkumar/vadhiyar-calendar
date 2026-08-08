@@ -14,6 +14,7 @@ def test_configuration_is_explicit_and_typed() -> None:
     assert settings.environment == "local"
     assert settings.default_timezone == "Asia/Kolkata"
     assert settings.session_cookie_secure is False
+    assert settings.session_cookie_samesite == "lax"
 
 
 def test_origins_are_canonicalized_for_browser_origin_comparisons() -> None:
@@ -49,6 +50,11 @@ def test_production_configuration_fails_closed_without_google_and_https() -> Non
 def test_production_configuration_requires_explicit_google_mutation_approval() -> None:
     with pytest.raises(ValueError, match="GOOGLE_MUTATIONS_ENABLED"):
         Settings(environment="production", auth_mode="google", google_oauth_client_id="public-client", operational_spreadsheet_id="ops-sheet", calendar_id="calendar", panchangam_source_spreadsheet_id="panchangam-sheet", session_secret="a-development-secret-long-enough", app_origin="https://app.example.test", api_origin="https://api.example.test", session_cookie_secure=True)
+
+
+def test_samesite_none_requires_secure_cookies() -> None:
+    with pytest.raises(ValueError, match="SameSite=None"):
+        Settings(environment="production", auth_mode="google", google_oauth_client_id="public-client", operational_spreadsheet_id="ops-sheet", calendar_id="calendar", panchangam_source_spreadsheet_id="panchangam-sheet", session_secret="a-development-secret-long-enough", app_origin="https://app.example.test", api_origin="https://api.example.test", session_cookie_samesite="none", google_mutations_enabled=True)
 
 
 def test_production_configuration_rejects_placeholder_external_identifiers() -> None:

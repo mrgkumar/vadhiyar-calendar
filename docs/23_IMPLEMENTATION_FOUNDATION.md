@@ -924,6 +924,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   session token in addition to checking the configured application origin.
 - Production settings fail closed unless Google authentication, HTTPS origins,
   and secure session cookies are explicitly configured.
+- Session `SameSite` is typed/configurable with `lax` as the default; unsafe
+  `SameSite=None` configuration is rejected unless secure cookies are enabled.
 - The API now uses exact-origin credentialed CORS for the separately hosted
   GitHub Pages frontend, with only the headers required by sync, idempotent
   mutations, CSRF, and request tracing; wildcard origins are not allowed.
