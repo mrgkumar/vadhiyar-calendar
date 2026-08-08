@@ -87,3 +87,24 @@ def test_event_series_contract_includes_authoritative_defaults() -> None:
     contract = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text())
     properties = contract["components"]["schemas"]["EventSeriesInput"]["properties"]
     assert {"defaultDurationMinutes", "defaultLocation", "defaultMapsUrl", "defaultRequirements", "defaultCoverageRequired"} <= set(properties)
+
+
+def test_nullable_patch_fields_match_backend_clear_semantics() -> None:
+    import yaml
+
+    schemas = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text())["components"]["schemas"]
+    expected = {
+        "ClientFields": {"familyName", "preferredLanguage", "preferredContactMethod", "addressLine", "locality", "city", "postalCode", "mapsUrl", "generalNotes"},
+        "ColleaguePatch": {"roleDescription", "seniority", "area", "notes"},
+        "EventTypePatch": {"defaultPreparationNote", "defaultRequirements"},
+        "EventPatch": {"endDateTimeUtc", "location", "mapsUrl", "requirements", "assistantVisibleNotes", "internalNotes"},
+        "TaskPatch": {"waitingOn", "note"},
+        "ImportantDatePatch": {"linkedEventSeriesId", "notes"},
+    }
+    for schema_name, fields in expected.items():
+        properties = schemas[schema_name].get("properties", {})
+        for field in fields:
+            assert "null" in properties[field]["type"], f"{schema_name}.{field} must accept null clears"
+
+    assignment_patch = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text())["paths"]["/assignments/{assignmentId}"]["patch"]["requestBody"]["content"]["application/json"]["schema"]["properties"]
+    assert "null" in assignment_patch["assistantNote"]["type"]

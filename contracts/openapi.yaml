@@ -422,7 +422,7 @@ paths:
               properties:
                 assignedRole: {type: string, minLength: 1, description: ADMIN-only assignment role correction}
                 assignmentStatus: {$ref: "#/components/schemas/AssignmentStatus"}
-                assistantNote: {type: string}
+                assistantNote: {type: [string, "null"]}
       responses:
         "200": {description: Assignment updated and affected event state recalculated}
         "403": {description: Not own assignment / insufficient permission}
@@ -828,16 +828,16 @@ components:
     ClientFields:
       type: object
       properties:
-        displayName: {type: string}
-        familyName: {type: string}
-        preferredLanguage: {type: string}
-        preferredContactMethod: {type: string}
-        addressLine: {type: string}
-        locality: {type: string}
-        city: {type: string}
-        postalCode: {type: string}
-        mapsUrl: {type: string, format: uri}
-        generalNotes: {type: string}
+        displayName: {type: [string, "null"]}
+        familyName: {type: [string, "null"]}
+        preferredLanguage: {type: [string, "null"]}
+        preferredContactMethod: {type: [string, "null"]}
+        addressLine: {type: [string, "null"]}
+        locality: {type: [string, "null"]}
+        city: {type: [string, "null"]}
+        postalCode: {type: [string, "null"]}
+        mapsUrl: {type: [string, "null"], format: uri}
+        generalNotes: {type: [string, "null"]}
         recordState: {$ref: "#/components/schemas/RecordState"}
 
     ClientCreateFields:
@@ -894,20 +894,20 @@ components:
       required: [displayName, recordState]
       properties:
         displayName: {type: string}
-        roleDescription: {type: string}
-        seniority: {type: string}
-        area: {type: string}
-        notes: {type: string}
+        roleDescription: {type: [string, "null"]}
+        seniority: {type: [string, "null"]}
+        area: {type: [string, "null"]}
+        notes: {type: [string, "null"]}
         recordState: {$ref: "#/components/schemas/RecordState"}
 
     ColleaguePatch:
       type: object
       properties:
         displayName: {type: string}
-        roleDescription: {type: string}
-        seniority: {type: string}
-        area: {type: string}
-        notes: {type: string}
+        roleDescription: {type: [string, "null"]}
+        seniority: {type: [string, "null"]}
+        area: {type: [string, "null"]}
+        notes: {type: [string, "null"]}
         recordState: {$ref: "#/components/schemas/RecordState"}
 
     EventTypeInput:
@@ -916,8 +916,8 @@ components:
       properties:
         name: {type: string}
         defaultDurationMinutes: {type: integer, minimum: 1}
-        defaultPreparationNote: {type: string}
-        defaultRequirements: {type: string}
+        defaultPreparationNote: {type: [string, "null"]}
+        defaultRequirements: {type: [string, "null"]}
         recordState: {$ref: "#/components/schemas/RecordState"}
         sortOrder: {type: integer}
 
@@ -926,8 +926,8 @@ components:
       properties:
         name: {type: string}
         defaultDurationMinutes: {type: integer, minimum: 1}
-        defaultPreparationNote: {type: string}
-        defaultRequirements: {type: string}
+        defaultPreparationNote: {type: [string, "null"]}
+        defaultRequirements: {type: [string, "null"]}
         recordState: {$ref: "#/components/schemas/RecordState"}
         sortOrder: {type: integer}
 
@@ -1020,16 +1020,16 @@ components:
         eventTypeId: {type: [string, "null"], format: uuid}
         title: {type: string}
         startDateTimeUtc: {type: string, format: date-time}
-        endDateTimeUtc: {type: string, format: date-time}
+        endDateTimeUtc: {type: [string, "null"], format: date-time}
         timezone: {type: string, minLength: 1}
-        location: {type: string}
+        location: {type: [string, "null"]}
         locationPending: {type: boolean}
-        mapsUrl: {type: string, format: uri}
+        mapsUrl: {type: [string, "null"], format: uri}
         lifecycleStatus: {$ref: "#/components/schemas/EventLifecycleStatus"}
         clientConfirmationStatus: {$ref: "#/components/schemas/ClientConfirmationStatus"}
-        requirements: {type: string}
-        assistantVisibleNotes: {type: string}
-        internalNotes: {type: string}
+        requirements: {type: [string, "null"]}
+        assistantVisibleNotes: {type: [string, "null"]}
+        internalNotes: {type: [string, "null"]}
         coverageRequired: {type: boolean}
         calendarProjectionRequired: {type: boolean}
 

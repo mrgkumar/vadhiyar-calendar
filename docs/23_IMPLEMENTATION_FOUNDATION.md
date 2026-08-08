@@ -1101,6 +1101,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Assignment assistant notes and task waiting/note context now support explicit
   clearing through the same nullable patch semantics; required assignment roles
   remain non-empty.
+- OpenAPI PATCH schemas now explicitly declare these clearable fields as
+  nullable, matching backend Pydantic models and frontend outbox payloads.
 - New series creation now rejects archived/deleted clients and event types,
   matching one-time ceremony reference validation; existing historical series
   are not rewritten by this check.
