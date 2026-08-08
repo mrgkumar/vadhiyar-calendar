@@ -88,3 +88,12 @@ def test_google_repository_rejects_worksheet_drift() -> None:
     service = FakeService({"Clients": [["ClientID"]]}, ["Clients"])
     with pytest.raises(SheetSchemaError, match="column drift"):
         GoogleSheetsRepository("fixture-sheet", service, schema).list_rows("Clients")
+
+
+def test_google_repository_verification_rejects_duplicate_active_ids() -> None:
+    columns = client_header()
+    client_id = str(uuid4())
+    service = FakeService({"Clients": [columns, client_row(client_id), client_row(client_id)]}, ["Clients"])
+    from app.repositories.sheet_schema import SheetSchema
+    with pytest.raises(SheetSchemaError, match="duplicate active ID"):
+        GoogleSheetsRepository("fixture-sheet", service, SheetSchema({"Clients": columns})).verify_workbook()

@@ -177,6 +177,10 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
 - Google client creation is injected, so local tests use a fake transport and
   no credentialed request is represented as proven;
 - the adapter is backend-only and is not imported by frontend code.
+- Live workbook verification now applies the shared cross-row gate as well as
+  headers: enum values, active IDs, and configured foreign-key references are
+  rejected before the adapter reports the workbook usable. Export verification
+  remains available through `scripts/verify_sheets.py` for the broader report.
 
 ## Credentialed Sheets composition
 

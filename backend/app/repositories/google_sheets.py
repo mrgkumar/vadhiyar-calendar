@@ -38,8 +38,11 @@ class GoogleSheetsRepository:
         extra = actual - expected
         if missing or extra:
             raise SheetSchemaError(f"workbook worksheet drift: missing={sorted(missing)}, extra={sorted(extra)}")
+        workbook: dict[str, dict[str, Any]] = {}
         for sheet_name in self.schema.worksheets:
-            self._read_rows(sheet_name)
+            headers, rows = self._read_rows(sheet_name)
+            workbook[sheet_name] = {"columns": headers, "rows": rows}
+        self.schema.validate_workbook(workbook)
 
     def list_rows(self, sheet_name: str) -> list[dict[str, Any]]:
         return self._read_rows(sheet_name)[1]

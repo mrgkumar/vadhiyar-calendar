@@ -43,6 +43,23 @@ def test_schema_headers_are_exact_and_ordered() -> None:
         schema.validate_headers("Clients", ["FamilyName", "ClientID"])
 
 
+def test_workbook_gate_rejects_enum_and_foreign_key_drift() -> None:
+    schema = SheetSchema()
+    workbook = {name: {"columns": columns, "rows": []} for name, columns in schema.worksheets.items()}
+    client = {column: None for column in schema.worksheets["Clients"]}
+    client.update({"ClientID": str(uuid4()), "RecordState": "NOT_A_RECORD_STATE"})
+    workbook["Clients"]["rows"] = [client]
+    with pytest.raises(SheetSchemaError, match="unknown recordStates"):
+        schema.validate_workbook(workbook)
+
+    client["RecordState"] = "ACTIVE"
+    event = {column: None for column in schema.worksheets["Events"]}
+    event.update({"EventID": str(uuid4()), "ClientID": str(uuid4())})
+    workbook["Events"]["rows"] = [event]
+    with pytest.raises(SheetSchemaError, match="foreign-key violation"):
+        schema.validate_workbook(workbook)
+
+
 def test_row_mapper_has_explicit_models_for_core_records() -> None:
     mapped = RowMapper().parse("ClientContacts", {
         "ClientContactID": str(uuid4()), "ClientID": str(uuid4()), "ContactType": "EMAIL",
