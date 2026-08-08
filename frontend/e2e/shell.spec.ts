@@ -27,21 +27,21 @@ test("Compact Field Mode preserves the mobile action-count contract", async ({ p
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/today");
   const row = page.getByTestId("compact-event-row");
-  await expect(row).toHaveCount(1);
-  await expect(row.getByRole("link", { name: "View" })).toHaveCount(1);
-  await expect(row.getByRole("button")).toHaveCount(2);
-  await expect(row.getByRole("button", { name: "Map" })).toHaveCount(1);
-  await expect(row.getByRole("button", { name: "WhatsApp" })).toHaveCount(1);
+  await expect(row).toHaveCount(2);
+  await expect(row.first().getByRole("link", { name: "View" })).toHaveCount(1);
+  await expect(row.first().getByRole("button")).toHaveCount(2);
+  await expect(row.first().getByRole("button", { name: "Map" })).toHaveCount(1);
+  await expect(row.first().getByRole("button", { name: "WhatsApp" })).toHaveCount(1);
 });
 
 test("Compact Field Mode opens Map and WhatsApp targets", async ({ page }) => {
   const requests: string[] = [];
   page.context().on("request", (request) => requests.push(request.url()));
   await page.goto("/today");
-  await page.getByRole("button", { name: "Map" }).click();
+  await page.getByTestId("compact-event-row").first().getByRole("button", { name: "Map" }).click();
   await expect.poll(() => requests).toContain("https://maps.example.test/fictional-whitefield");
 
-  await page.getByRole("button", { name: "WhatsApp" }).click();
+  await page.getByTestId("compact-event-row").first().getByRole("button", { name: "WhatsApp" }).click();
   await expect.poll(() => requests).toContain("https://wa.me/919000000001");
 });
 

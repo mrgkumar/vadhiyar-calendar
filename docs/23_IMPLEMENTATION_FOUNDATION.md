@@ -510,6 +510,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 ## Cache-first UX foundation
 
 - The React shell now renders Home, Today, This Week, Clients, and More from IndexedDB-backed fixture records without a blocking network request.
+- Today filters the authorized cached events by each event's local timezone date
+  and renders every matching ceremony; it does not truncate the day to one row.
 - Event rows retain the authoritative `ClientID` relationship while the shell
   resolves the visible family label from the authorized cached Clients
   projection; a missing client record leaves the server-provided fallback
