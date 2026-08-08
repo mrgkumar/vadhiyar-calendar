@@ -62,6 +62,11 @@ def main() -> int:
             fail(f"worksheet {name} has missing or duplicate columns")
 
     schemas = openapi["components"]["schemas"]
+    security_schemes = openapi["components"].get("securitySchemes", {})
+    if security_schemes.get("SessionCookie", {}).get("in") != "cookie" or security_schemes.get("SessionCookie", {}).get("name") != "vadhiyar_session":
+        fail("OpenAPI must declare the HttpOnly application session cookie")
+    if security_schemes.get("CsrfHeader", {}).get("in") != "header" or security_schemes.get("CsrfHeader", {}).get("name") != "X-CSRF-Token":
+        fail("OpenAPI must declare the CSRF header scheme")
     for enum_name, values in enums.items():
         if not isinstance(values, list) or len(values) != len(set(values)):
             fail(f"duplicate or malformed enum values: {enum_name}")

@@ -693,6 +693,17 @@ paths:
         "200": {description: Explainable Series Health}
 
 components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: vadhiyar_session
+      description: HttpOnly application session cookie established by /auth/exchange.
+    CsrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Readable CSRF cookie value echoed by browser state-changing requests.
   parameters:
     ClientId:
       in: path

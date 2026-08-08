@@ -8,6 +8,9 @@ The machine-readable baseline is `contracts/openapi.yaml`. Base path: `/api/v1`.
 - `/auth/me` returns current application identity/role.
 - `/auth/logout` invalidates the session.
 - State-changing requests require CSRF token and Origin validation.
+- The OpenAPI contract declares the `vadhiyar_session` HttpOnly cookie and
+  `X-CSRF-Token` header schemes. Ordinary users receive no Google API scopes;
+  the browser only carries the application session.
 
 ## Mutation protocol
 
