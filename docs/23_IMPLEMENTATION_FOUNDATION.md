@@ -1043,3 +1043,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   UTC start/end values.
 - Timezone changes are treated as material changes for confirmed ceremonies,
   preserving client follow-up and Calendar-projection reconciliation rules.
+
+## Task blocking-state editing
+
+- ADMIN task detail now exposes the authoritative `isBlocking` edit alongside
+  status, waiting-on, and note fields.
+- ASSISTANT task detail remains limited to lightweight progress fields; the
+  blocking flag and archive control remain ADMIN-only.

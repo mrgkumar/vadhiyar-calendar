@@ -332,6 +332,7 @@ describe("cache-first role views", () => {
     expect(screen.getByText("Status: OPEN")).toBeInTheDocument();
     expect(screen.getByText("Update task")).toBeInTheDocument();
     expect(screen.getByLabelText("Task status")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Task blocking")).not.toBeInTheDocument();
     expect(screen.queryByText("Create workflow")).not.toBeInTheDocument();
   });
 
@@ -340,6 +341,7 @@ describe("cache-first role views", () => {
     fireEvent.click(screen.getByRole("link", { name: "More" }));
     fireEvent.click(await screen.findByText("Confirm fictional client details"));
     expect(await screen.findByText("Task detail · cached")).toBeInTheDocument();
+    expect(screen.getByLabelText("Task blocking")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Queue archive"));
     expect(await screen.findByText("Task archive saved locally and queued for authoritative synchronization.")).toBeInTheDocument();
     expect(screen.getByText("Confirm fictional client details")).toBeInTheDocument();
