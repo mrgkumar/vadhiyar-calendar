@@ -922,6 +922,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   and secure session cookies are explicitly configured.
 - The Calendar service identity uses the narrower `calendar.events` scope for
   projection operations; browser users still receive no Google scopes.
+- Credential-free factory tests assert that Sheets and Calendar use separate
+  ADC scope lists and contain no Drive, user-profile, or browser OAuth scope.
 - Credential-free local/test settings now start without Google identifiers and
   use a backend-only development session secret; production rejects empty or
   `.env.example` placeholder identifiers and session secrets before startup.
