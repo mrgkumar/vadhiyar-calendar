@@ -1004,3 +1004,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The mutation remains versioned and nested under the owning client; the
   source-driven date model is unchanged and no recurrence date is invented in
   the browser.
+
+## Client-contact primary status
+
+- ADMIN contact create/edit forms now expose `isPrimary` while retaining the
+  phone-only WhatsApp control.
+- The browser queues the requested primary state, but duplicate-primary and
+  contact-normalization enforcement remains authoritative in the backend.

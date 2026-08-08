@@ -195,6 +195,7 @@ describe("cache-first role views", () => {
     fireEvent.click(screen.getByRole("link", { name: "Clients" }));
     fireEvent.click((await screen.findAllByText("View"))[0]);
     fireEvent.change(screen.getByLabelText("Edit client contact contact-1"), { target: { value: "+91 90000 00008" } });
+    fireEvent.click(screen.getByLabelText("Edit client contact primary contact-1"));
     fireEvent.click(screen.getAllByText("Save contact")[0]);
     expect(await screen.findByText("Contact change queued.")).toBeInTheDocument();
     fireEvent.click(screen.getAllByText("Queue archive")[0]);
