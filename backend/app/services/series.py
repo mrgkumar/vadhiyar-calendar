@@ -367,6 +367,8 @@ class SeriesServiceUnavailable(RuntimeError):
 
 class UnavailableSeriesService:
     def list_panchangam(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
+    def list_series(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
+    def health(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def import_panchangam(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def create_series(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def generate(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")

@@ -1084,6 +1084,8 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   Google credentials.
 - Series listing and health reads now stay inside `SeriesService`; recurrence
   API handlers no longer inspect worksheet-backed repository rows directly.
+- The unavailable recurrence service implements the same read seam and fails
+  closed with the API’s controlled `503` response when no repository is configured.
 - New series creation now rejects archived/deleted clients and event types,
   matching one-time ceremony reference validation; existing historical series
   are not rewritten by this check.

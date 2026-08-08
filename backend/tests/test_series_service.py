@@ -7,7 +7,7 @@ from app.auth.models import ApplicationUser
 from app.models.enums import RecurrenceMode, Role, SeriesHealthStatus
 from app.repositories.transactional import IdempotencyConflict, MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
-from app.services.series import EventSeriesCreate, ReconciliationRequiredError, SeriesService
+from app.services.series import EventSeriesCreate, ReconciliationRequiredError, SeriesService, SeriesServiceUnavailable, UnavailableSeriesService
 from app.api import series as series_api
 from app.tests_support import client_create_input
 
@@ -19,6 +19,14 @@ def admin() -> ApplicationUser:
 def test_series_management_reads_are_admin_only() -> None:
     assert inspect.signature(series_api.list_series).parameters["session"].default.dependency is series_api.require_admin_session
     assert inspect.signature(series_api.series_health).parameters["session"].default.dependency is series_api.require_admin_session
+
+
+def test_unavailable_series_reads_fail_closed() -> None:
+    service = UnavailableSeriesService()
+    with pytest.raises(SeriesServiceUnavailable):
+        service.list_series(admin())
+    with pytest.raises(SeriesServiceUnavailable):
+        service.health(uuid4())
 
 
 def test_series_reads_are_service_owned_and_hide_archived_rows() -> None:
