@@ -1,8 +1,9 @@
 from uuid import UUID, uuid4
+import pytest
 
 from app.auth.models import ApplicationUser
 from app.models.enums import IntakeStatus, Role
-from app.repositories.transactional import TransactionalInMemorySheetsRepository
+from app.repositories.transactional import IdempotencyConflict, TransactionalInMemorySheetsRepository
 from app.services.intake import IntakeService
 
 
@@ -68,3 +69,16 @@ def test_admin_can_review_reject_and_promote_intake_idempotently() -> None:
         expected_version=2, request_id=uuid4())
     assert promoted.status is IntakeStatus.PROMOTED and repo.list_rows("Clients")
     assert repo.list_rows("IntakeRequests")[0]["PromotedEntityRefsJSON"]
+
+
+def test_intake_review_retry_is_repository_validated() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = IntakeService(repo)
+    service.import_records(owner, "fictional-form", [{"sourceResponseId": "retry", "requestType": "NEW_CLIENT"}], apply=True, request_id=uuid4())
+    intake_id = UUID(repo.list_rows("IntakeRequests")[0]["IntakeRequestID"])
+    request_id = uuid4()
+    first = service.review(owner, intake_id, "REVIEW", {}, expected_version=1, request_id=request_id)
+    replay = service.review(owner, intake_id, "REVIEW", {}, expected_version=1, request_id=request_id)
+    assert first.version == replay.version and replay.replayed is True
+    with pytest.raises(IdempotencyConflict):
+        service.review(owner, intake_id, "REJECT", {}, expected_version=1, request_id=request_id)

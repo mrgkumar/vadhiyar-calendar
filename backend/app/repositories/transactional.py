@@ -238,6 +238,6 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
                         "AuthorizationVersion", "AssistantCoverageStatus", "ReadinessStatus", "ReadinessReasonJSON",
                         "ClientConfirmationStatus", "CalendarProjectionRequired", "CalendarSyncStatus",
                         "SeriesHealthStatus", "SeriesHealthReasonJSON", "LastCalculatedAt", "LastGeneratedAt",
-                        "LastOperationalCalculatedAt", "LaunchedAt", "Version", "DeletedAt"):
+                        "LastOperationalCalculatedAt", "LaunchedAt", "ReviewedAt", "Version", "DeletedAt"):
                 record.pop(key, None)
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

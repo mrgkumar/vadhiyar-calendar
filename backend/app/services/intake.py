@@ -87,12 +87,27 @@ class IntakeService:
         row = self.repository.get_row("IntakeRequests", intake_request_id)
         if row is None or row.get("DeletedAt"):
             raise IntakeNotFoundError(intake_request_id)
-        prior = self.repository.get_processed(request_id)
-        if prior is not None:
-            return IntakeReviewResult(intake_request_id=intake_request_id, version=prior.version,
-                                      status=IntakeStatus(str(prior.record.get("IntakeStatus"))),
-                                      promoted_entity_refs=prior.record.get("PromotedEntityRefsJSON") or [], replayed=True)
         action = action.upper()
+        prior = self.repository.get_processed(request_id)
+        expected_replay_status = {
+            "REVIEW": IntakeStatus.IN_REVIEW,
+            "REJECT": IntakeStatus.REJECTED,
+            "PROMOTE": IntakeStatus.PROMOTED,
+        }.get(action)
+        if prior is not None and expected_replay_status is not None and IntakeStatus(str(prior.record.get("IntakeStatus"))) is expected_replay_status:
+            replay_request = MutationRequest(
+                request_id=request_id, user_id=user.user_id, user_email=user.email,
+                action=f"intake.{action.lower()}", entity_type="IntakeRequests", entity_id=intake_request_id,
+                operation="UPDATE", record={"IntakeStatus": prior.record.get("IntakeStatus"),
+                                             "ReviewedBy": prior.record.get("ReviewedBy"),
+                                             "ReviewedAt": prior.record.get("ReviewedAt"),
+                                             "PromotedEntityRefsJSON": prior.record.get("PromotedEntityRefsJSON") or []},
+                expected_version=max(1, prior.version - 1),
+            )
+            result = self.repository.apply(replay_request, now=now)
+            return IntakeReviewResult(intake_request_id=intake_request_id, version=result.version,
+                                      status=IntakeStatus(str(result.record.get("IntakeStatus"))),
+                                      promoted_entity_refs=result.record.get("PromotedEntityRefsJSON") or [], replayed=result.replayed)
         current_status = IntakeStatus(str(row.get("IntakeStatus", IntakeStatus.NEW.value)))
         if action == "REVIEW":
             if current_status is not IntakeStatus.NEW:
