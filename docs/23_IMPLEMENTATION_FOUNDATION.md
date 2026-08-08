@@ -1084,6 +1084,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   Google credentials.
 - Series listing and health reads now stay inside `SeriesService`; recurrence
   API handlers no longer inspect worksheet-backed repository rows directly.
+- New series creation now rejects archived/deleted clients and event types,
+  matching one-time ceremony reference validation; existing historical series
+  are not rewritten by this check.
 
 The OpenAPI `EventSeriesInput` now explicitly includes duration, location, map,
 and default-requirements fields already supported by the backend and sheet

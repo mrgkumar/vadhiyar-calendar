@@ -13,6 +13,7 @@ from app.auth.models import ApplicationUser
 from app.models.enums import CalendarSyncStatus, ClientConfirmationStatus, EventLifecycleStatus, OccurrenceSource, RecordState, RecurrenceMode, SeriesHealthStatus
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.recurrence.service import EventSeriesDefinition, GeneratedOccurrence, PanchangamDate, RecurrenceGenerator
+from app.services.clients import ClientNotFoundError
 from app.services.events import EventNotFoundError
 
 
@@ -163,8 +164,13 @@ class SeriesService:
         if self.repository.get_processed(request_id) is not None:
             result = self.repository.apply(request, now=now)
         else:
-            if self.repository.get_row("Clients", data.client_id) is None: raise EventNotFoundError(data.client_id)
-            if data.event_type_id and self.repository.get_row("EventTypes", data.event_type_id) is None: raise EventNotFoundError(data.event_type_id)
+            client = self.repository.get_row("Clients", data.client_id)
+            if client is None or client.get("DeletedAt") or client.get("RecordState") == RecordState.ARCHIVED.value:
+                raise ClientNotFoundError(data.client_id)
+            if data.event_type_id:
+                event_type = self.repository.get_row("EventTypes", data.event_type_id)
+                if event_type is None or event_type.get("DeletedAt") or event_type.get("RecordState") == RecordState.ARCHIVED.value:
+                    raise EventNotFoundError(data.event_type_id)
             result = self.repository.apply(request, now=now)
         return SeriesMutationResult(series_id=series_id, version=result.version, replayed=result.replayed)
 

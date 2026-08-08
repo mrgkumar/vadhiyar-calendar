@@ -12,6 +12,7 @@ from app.auth.models import AuthenticatedSession
 from app.config import Settings, get_settings
 from app.models.enums import RecurrenceMode
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict
+from app.services.clients import ClientNotFoundError
 from app.services.events import EventNotFoundError
 from app.services.series import (EventSeriesCreate, PanchangamImportResult, ReconciliationRequiredError, SeriesGenerationResult,
                                  SeriesMutationResult, SeriesNotFoundError, SeriesReconciliationPreview, SeriesReconciliationResult,
@@ -85,7 +86,8 @@ def list_series(session: AuthenticatedSession = Depends(require_admin_session), 
 def create_series(payload: EventSeriesInput, idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
     try: return service.create_series(session.user, payload.to_domain(), request_id=idempotency_key)
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
-    except EventNotFoundError as error: raise HTTPException(status_code=404, detail="RELATED_RECORD_NOT_FOUND") from error
+    except ClientNotFoundError as error: raise HTTPException(status_code=404, detail="CLIENT_NOT_FOUND") from error
+    except EventNotFoundError as error: raise HTTPException(status_code=404, detail="EVENT_TYPE_NOT_FOUND") from error
     except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
 

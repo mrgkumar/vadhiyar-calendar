@@ -55,6 +55,28 @@ def test_series_create_retry_replays_after_parent_validation_has_become_stale() 
     assert replay.series_id == first.series_id and replay.replayed is True
 
 
+def test_series_create_rejects_archived_client_and_event_type_references() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = SeriesService(repo)
+    data = EventSeriesCreate(client_id=client_id, title="Fictional archived-reference series",
+        recurrence_mode=RecurrenceMode.GREGORIAN_ANNUAL_DATE, start_date=date(2026, 8, 1), default_start_time=time(10))
+    repo.apply(MutationRequest(request_id=uuid4(), action="fixture.archive-client", entity_type="Clients", entity_id=client_id,
+        operation="DELETE", record={}, expected_version=1))
+    with pytest.raises(KeyError):
+        service.create_series(owner, data, request_id=uuid4())
+
+    active_client = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    event_type_id = uuid4()
+    repo.append_rows("EventTypes", [{"EventTypeID": str(event_type_id), "Name": "Fictional archived type",
+        "DefaultDurationMinutes": 60, "DefaultPreparationNote": None, "DefaultRequirements": None,
+        "RecordState": "ARCHIVED", "SortOrder": 0, "Version": 1, "CreatedAt": "2026-01-01T00:00:00+00:00",
+        "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-01-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
+    archived_type_data = data.model_copy(update={"client_id": active_client, "event_type_id": event_type_id})
+    with pytest.raises(KeyError):
+        service.create_series(owner, archived_type_data, request_id=uuid4())
+
+
 def test_panchangam_preview_writes_zero_and_source_driven_series_generates_idempotently() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
