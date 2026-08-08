@@ -5,6 +5,7 @@ import pytest
 
 from app.auth.models import ApplicationUser
 from app.models.enums import EventLifecycleStatus, Role, TaskRelatedEntityType, TaskStatus
+from app.services.users import UserAccessCreate, UserAccessService
 from app.repositories.transactional import RepositoryVersionConflict, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
 from app.services.events import EventCreate, EventService
@@ -43,3 +44,15 @@ def test_task_rejects_missing_target_and_enforces_versioned_archive() -> None:
         service.archive(owner, created.task_id, expected_version=1, request_id=uuid4())
     service.archive(owner, created.task_id, expected_version=2, request_id=uuid4())
     assert repo.get_row("Tasks", created.task_id)["DeletedAt"]
+
+
+def test_task_update_revalidates_changed_target_and_assignee() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    task_service = TaskService(repo)
+    task = task_service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE, title="Review", task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4())
+    with pytest.raises(TaskTargetError, match="related entity was not found"):
+        task_service.update(owner, task.task_id, {"RelatedEntityType": "CLIENT", "RelatedEntityID": str(uuid4())}, expected_version=1, request_id=uuid4())
+    user = UserAccessService(repo).create(owner, UserAccessCreate(google_subject="inactive-subject", email="inactive@example.test", display_name="Inactive", role=Role.ASSISTANT, active=False), request_id=uuid4())
+    with pytest.raises(TaskTargetError, match="inactive"):
+        task_service.update(owner, task.task_id, {"AssignedUserID": str(user.user_id)}, expected_version=1, request_id=uuid4())
+    assert repo.get_row("Tasks", task.task_id)["RelatedEntityType"] == "NONE"

@@ -94,9 +94,11 @@ class TaskService:
                                       task_status=TaskStatus(str(existing["TaskStatus"])), replayed=True)
         merged = dict(existing)
         merged.update(patch)
-        if "RelatedEntityType" in patch:
+        if "RelatedEntityType" in patch or "RelatedEntityID" in patch:
             self._validate_target(TaskRelatedEntityType(str(merged["RelatedEntityType"])),
                                   UUID(str(merged["RelatedEntityID"])) if merged.get("RelatedEntityID") else None)
+        if "AssignedUserID" in patch and merged.get("AssignedUserID"):
+            self._require_user(UUID(str(merged["AssignedUserID"])))
         result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="task.update", entity_type="Tasks", entity_id=task_id, operation="UPDATE", record=patch,
             expected_version=expected_version), now=now)
