@@ -5,9 +5,13 @@ Phase 0B deployment is not yet verified. The eventual deployment must use Python
 Required smoke command after external setup:
 
 ```bash
-gcloud run deploy vadhiyar-calendar-api --source backend --region REGION --max 1 --concurrency 1
+gcloud run deploy vadhiyar-calendar-api --source . --region REGION --max 1 --concurrency 1
 curl -fsS https://api.example.in/api/v1/health/live
 ```
+
+The source must be the repository root: the image build copies the canonical
+`contracts/` directory alongside `backend/app` so backend enum and schema
+validation cannot fail because the contract package was omitted.
 
 The image installs the optional `backend[google]` dependencies. Production
 configuration must be supplied through Secret Manager/environment wiring, at
