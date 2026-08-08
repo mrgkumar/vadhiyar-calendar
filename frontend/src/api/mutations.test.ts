@@ -179,4 +179,15 @@ describe("HttpMutationTransport", () => {
     await new HttpMutationTransport("https://api.example.test", syncTransport("clientDetails"), async () => 2, fetcher).send(request);
     expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/clients/${clientId}/contacts/${contactId}`, expect.objectContaining({ method: "DELETE", headers: expect.objectContaining({ "If-Match-Version": "2" }) }));
   });
+
+  it("sends client contact updates with the owning client scope and version", async () => {
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ contact_id: eventId, version: 3 }), { status: 200 }));
+    const clientId = "00000000-0000-4000-8000-000000000003";
+    const contactId = eventId;
+    const payload = { clientId, contactValue: "+91 90000 00008", whatsAppEnabled: false };
+    const request: MutationRequest & { idempotencyKey: string } = { requestId: "client-contact-update", entityType: "clientDetails", operation: "UPDATE", entityId: contactId, baseVersion: 2, payload, idempotencyKey: "client-contact-update" };
+    await new HttpMutationTransport("https://api.example.test", syncTransport("clientDetails"), async () => 2, fetcher).send(request);
+    expect(fetcher).toHaveBeenCalledWith(`https://api.example.test/api/v1/clients/${clientId}/contacts/${contactId}`, expect.objectContaining({ method: "PATCH", body: JSON.stringify(payload), headers: expect.objectContaining({ "If-Match-Version": "2" }) }));
+  });
 });
