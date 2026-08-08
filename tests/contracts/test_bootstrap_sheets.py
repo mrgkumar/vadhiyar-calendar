@@ -2,7 +2,7 @@ from pathlib import Path
 
 import yaml
 
-from scripts.bootstrap_sheets import ROOT, build_bootstrap_plan, existing_header
+from scripts.bootstrap_sheets import ROOT, build_bootstrap_plan, credential_free_workbook, existing_header
 
 
 def test_bootstrap_plan_creates_missing_sheets_and_blank_headers_only() -> None:
@@ -32,3 +32,11 @@ def test_bootstrap_rejects_data_below_a_blank_header() -> None:
         assert str(error) == "existing worksheet has data but no header: Clients"
     else:
         raise AssertionError("headerless data must not be overwritten")
+
+
+def test_credential_free_plan_contains_the_same_defaults_as_apply() -> None:
+    schema = yaml.safe_load((ROOT / "contracts/sheet_schema.yaml").read_text())["worksheets"]
+    workbook = credential_free_workbook(schema)
+    assert len(workbook["worksheets"]["SystemState"]["rows"]) == 4
+    assert len(workbook["worksheets"]["EventTypes"]["rows"]) == 5
+    assert len(workbook["worksheets"]["ConflictRules"]["rows"]) == 4

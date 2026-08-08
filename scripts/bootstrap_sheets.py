@@ -49,6 +49,18 @@ def build_bootstrap_plan(schema: dict[str, list[str]], existing_titles: set[str]
     return {"addSheets": add_sheets, "headerUpdates": header_updates}
 
 
+def credential_free_workbook(schema: dict[str, list[str]]) -> dict[str, Any]:
+    """Build the same seeded workbook shape used by an explicit apply."""
+    sys.path.insert(0, str(ROOT / "backend"))
+    from app.bootstrap.defaults import default_seed_rows
+
+    workbook = {"worksheets": {name: {"columns": columns, "rows": []} for name, columns in schema.items()}}
+    seeds = default_seed_rows({name: [] for name in ("SystemState", "EventTypes", "ConflictRules")}, dataset_generation="bootstrap-plan")
+    for sheet_name, rows in seeds.items():
+        workbook["worksheets"][sheet_name]["rows"].extend(rows)
+    return workbook
+
+
 def apply_bootstrap(spreadsheet_id: str) -> tuple[int, int, int]:
     """Create missing worksheets and blank headers using ADC-backed Sheets."""
     sys.path.insert(0, str(ROOT / "backend"))
@@ -103,7 +115,7 @@ def main() -> int:
         return 0
     if not args.output:
         raise SystemExit("--output is required unless --apply is used")
-    args.output.write_text(json.dumps({"worksheets": {name: {"columns": columns, "rows": []} for name, columns in schema["worksheets"].items()}}, indent=2) + "\n")
+    args.output.write_text(json.dumps(credential_free_workbook(schema["worksheets"]), indent=2) + "\n")
     print(f"wrote credential-free bootstrap plan to {args.output}")
     return 0
 

@@ -203,6 +203,8 @@ dedicated operational workbook and service identity are configured.
 The same explicit apply seeds only missing `SystemState` markers, stable
 fictional-safe EventTypes, and configurable ConflictRules. Existing rows are
 never overwritten; repeated bootstrap runs are idempotent.
+Credential-free bootstrap plans contain the same defaults, using a stable
+fixture dataset generation marker for reproducible local verification.
 
 ## Credentialed Sheets composition
 

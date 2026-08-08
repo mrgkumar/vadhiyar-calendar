@@ -71,7 +71,7 @@ def default_seed_rows(
             continue
         result["ConflictRules"].append({
             "RuleID": rule_id, "Name": name, "ConflictType": conflict_type.value,
-            "Enabled": True, "ThresholdMinutes": threshold, "ConfigJSON": {},
+            "Enabled": True, "ThresholdMinutes": threshold, "ConfigJSON": "{}",
             "SortOrder": sort_order, "Version": 1, "CreatedAt": timestamp,
             "CreatedBy": actor, "UpdatedAt": timestamp, "UpdatedBy": actor, "DeletedAt": None,
         })
