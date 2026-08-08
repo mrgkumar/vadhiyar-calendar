@@ -2,14 +2,13 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# The backend imports the canonical root contracts at runtime. Build from the
-# repository root so the image cannot accidentally ship a second vocabulary.
+# Cloud Run source deployment uses the repository root as its build context.
+# Keep the canonical contracts beside the backend package in the image.
 COPY backend/pyproject.toml ./
 COPY backend/app ./app
 COPY contracts ./contracts
 
 RUN pip install --no-cache-dir '.[google]'
-
 RUN addgroup --system app && adduser --system --ingroup app app
 USER app
 
