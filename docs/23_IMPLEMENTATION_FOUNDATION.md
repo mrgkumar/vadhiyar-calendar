@@ -1207,6 +1207,9 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   Google credentials.
 - Series listing and health reads now stay inside `SeriesService`; recurrence
   API handlers no longer inspect worksheet-backed repository rows directly.
+- Recurring-series detail reads now use the same admin-only `SeriesService`
+  seam, so the future recurrence editor can load authoritative series state
+  without reaching into worksheet coordinates.
 - The unavailable recurrence service implements the same read seam and fails
   closed with the API’s controlled `503` response when no repository is configured.
 - The unavailable recurrence service also implements the reconciliation preview

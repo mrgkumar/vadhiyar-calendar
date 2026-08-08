@@ -632,6 +632,19 @@ paths:
       responses:
         "201": {description: Series created}
 
+  /event-series/{seriesId}:
+    get:
+      operationId: getEventSeries
+      description: ADMIN-only authoritative recurring-series detail read.
+      parameters:
+        - in: path
+          name: seriesId
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        "200": {description: Authoritative event series detail}
+        "404": {description: Event series not found}
+
   /event-series/{seriesId}/generate:
     post:
       operationId: generateSeriesOccurrences

@@ -82,6 +82,17 @@ def list_series(session: AuthenticatedSession = Depends(require_admin_session), 
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
 
 
+@router.get("/event-series/{series_id}", operation_id="getEventSeries", response_model=dict[str, object])
+def get_series(series_id: Annotated[UUID, Path(alias="seriesId")], session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
+    try:
+        result = service.get_series(session.user, series_id)
+    except SeriesServiceUnavailable as error:
+        raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+    if result is None:
+        raise HTTPException(status_code=404, detail="NOT_FOUND")
+    return result
+
+
 @router.post("/event-series", operation_id="createEventSeries", response_model=SeriesMutationResult, status_code=status.HTTP_201_CREATED)
 def create_series(payload: EventSeriesInput, idempotency_key: UUID = Header(alias="Idempotency-Key"), session: AuthenticatedSession = Depends(require_admin_session), _csrf: str = Depends(require_csrf), service=Depends(get_series_service)):
     try: return service.create_series(session.user, payload.to_domain(), request_id=idempotency_key)

@@ -112,6 +112,12 @@ class SeriesService:
     def list_series(self, user: ApplicationUser) -> list[dict[str, Any]]:
         return [dict(row) for row in self.repository.list_rows("EventSeries") if not row.get("DeletedAt")]
 
+    def get_series(self, user: ApplicationUser, series_id: UUID) -> dict[str, Any] | None:
+        row = self.repository.get_row("EventSeries", series_id)
+        if row is None or row.get("DeletedAt"):
+            return None
+        return dict(row)
+
     def health(self, series_id: UUID) -> dict[str, Any]:
         row = self.repository.get_row("EventSeries", series_id)
         if row is None or row.get("DeletedAt"):
@@ -374,6 +380,7 @@ class SeriesServiceUnavailable(RuntimeError):
 class UnavailableSeriesService:
     def list_panchangam(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def list_series(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
+    def get_series(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def health(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def import_panchangam(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def create_series(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")

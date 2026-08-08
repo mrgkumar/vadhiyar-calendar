@@ -26,6 +26,8 @@ def test_unavailable_series_reads_fail_closed() -> None:
     with pytest.raises(SeriesServiceUnavailable):
         service.list_series(admin())
     with pytest.raises(SeriesServiceUnavailable):
+        service.get_series(admin(), uuid4())
+    with pytest.raises(SeriesServiceUnavailable):
         service.health(uuid4())
     with pytest.raises(SeriesServiceUnavailable):
         service.preview_reconciliation(uuid4(), {})
@@ -42,6 +44,7 @@ def test_series_reads_are_service_owned_and_hide_archived_rows() -> None:
 
     listed = service.list_series(owner)
     assert [row["EventSeriesID"] for row in listed] == [str(created.series_id)]
+    assert service.get_series(owner, created.series_id)["EventSeriesID"] == str(created.series_id)
     health = service.health(created.series_id)
     assert health["seriesId"] == str(created.series_id)
     assert health["healthStatus"] == SeriesHealthStatus.NOT_EVALUATED.value
@@ -51,6 +54,7 @@ def test_series_reads_are_service_owned_and_hide_archived_rows() -> None:
     assert service.list_series(owner) == []
     with pytest.raises(KeyError):
         service.health(created.series_id)
+    assert service.get_series(owner, created.series_id) is None
 
 
 def test_series_create_retry_replays_after_parent_validation_has_become_stale() -> None:
