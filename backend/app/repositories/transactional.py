@@ -233,6 +233,7 @@ class TransactionalInMemorySheetsRepository(InMemorySheetRepository):
         # mutation. Client-supplied mutation fields remain part of the hash.
         record = payload.get("record")
         if isinstance(record, dict):
-            for key in ("CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "AssignedAt", "RespondedAt", "Version", "DeletedAt"):
+            for key in ("CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "AssignedAt", "RespondedAt",
+                        "LastCalculatedAt", "LastGeneratedAt", "LastOperationalCalculatedAt", "Version", "DeletedAt"):
                 record.pop(key, None)
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

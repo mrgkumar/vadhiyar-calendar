@@ -147,7 +147,6 @@ class ClientContactService:
 
     def create(self, user: ApplicationUser, client_id: UUID, contact: ContactInput, *, request_id: UUID,
                now: datetime | None = None) -> ContactMutationResult:
-        self._require_client(client_id)
         contact_id = uuid5(NAMESPACE_URL, f"vadhiyar/contact/{request_id}")
         existing = self.repository.get_row("ClientContacts", contact_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
@@ -160,6 +159,7 @@ class ClientContactService:
         if self.repository.get_processed(request_id) is not None:
             result = self.repository.apply(request, now=now)
         else:
+            self._require_client(client_id)
             self._validate_contact(client_id, contact, exclude_id=contact_id)
             result = self.repository.apply(request, now=now)
         return ContactMutationResult(contact_id=contact_id, version=result.version, replayed=result.replayed)

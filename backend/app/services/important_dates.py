@@ -53,12 +53,11 @@ class ImportantDateService:
 
     def create(self, user: ApplicationUser, client_id: UUID, data: ImportantDateCreate, *, request_id: UUID,
                now: datetime | None = None) -> ImportantDateResult:
-        self._require_client(client_id)
         important_date_id = uuid5(NAMESPACE_URL, f"vadhiyar/important-date/{request_id}")
         existing = self.repository.get_row("ClientImportantDates", important_date_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         actor = str(user.user_id)
-        result = self.repository.apply(MutationRequest(
+        request = MutationRequest(
             request_id=request_id, user_id=user.user_id, user_email=user.email,
             action="client-important-date.create", entity_type="ClientImportantDates",
             entity_id=important_date_id, operation="CREATE", record={
@@ -68,7 +67,12 @@ class ImportantDateService:
                 "Notes": data.notes, "RecordState": "ACTIVE", "Version": 1, "CreatedAt": timestamp,
                 "CreatedBy": actor, "UpdatedAt": timestamp, "UpdatedBy": actor, "DeletedAt": None,
             },
-        ), now=now)
+        )
+        if self.repository.get_processed(request_id) is not None:
+            result = self.repository.apply(request, now=now)
+        else:
+            self._require_client(client_id)
+            result = self.repository.apply(request, now=now)
         return ImportantDateResult(important_date_id=important_date_id, version=result.version, replayed=result.replayed)
 
     def _require_client(self, client_id: UUID) -> None:

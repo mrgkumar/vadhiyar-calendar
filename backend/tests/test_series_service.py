@@ -21,6 +21,20 @@ def test_series_management_reads_are_admin_only() -> None:
     assert inspect.signature(series_api.series_health).parameters["session"].default.dependency is series_api.require_admin_session
 
 
+def test_series_create_retry_replays_after_parent_validation_has_become_stale() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = SeriesService(repo)
+    request_id = uuid4()
+    data = EventSeriesCreate(client_id=client_id, title="Fictional retry series", recurrence_mode=RecurrenceMode.GREGORIAN_ANNUAL_DATE,
+                             recurrence_config={"month": 8, "day": 8}, start_date=date(2026, 8, 1), default_start_time=time(10))
+    first = service.create_series(owner, data, request_id=request_id)
+    repo.apply(MutationRequest(request_id=uuid4(), action="fixture.archive-client", entity_type="Clients", entity_id=client_id,
+                               operation="DELETE", record={}, expected_version=1))
+    replay = service.create_series(owner, data, request_id=request_id)
+    assert replay.series_id == first.series_id and replay.replayed is True
+
+
 def test_panchangam_preview_writes_zero_and_source_driven_series_generates_idempotently() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id

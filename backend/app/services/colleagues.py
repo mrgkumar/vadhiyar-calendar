@@ -120,7 +120,6 @@ class ColleagueContactService:
 
     def create(self, user: ApplicationUser, colleague_id: UUID, contact: ContactInput, *, request_id: UUID,
                now: datetime | None = None):
-        self._require_colleague(colleague_id)
         contact_id = uuid5(NAMESPACE_URL, f"vadhiyar/colleague-contact/{request_id}")
         existing = self.repository.get_row("ColleagueContacts", contact_id)
         timestamp = (existing or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
@@ -138,6 +137,7 @@ class ColleagueContactService:
         if self.repository.get_processed(request_id) is not None:
             result = self.repository.apply(request, now=now)
         else:
+            self._require_colleague(colleague_id)
             active = [row for row in self.repository.list_rows("ColleagueContacts")
                       if str(row.get("ColleagueID")) == str(colleague_id) and not row.get("DeletedAt")]
             if contact.contact_type is ContactType.PHONE and any(row.get("NormalizedValue") == contact.contact_value for row in active):

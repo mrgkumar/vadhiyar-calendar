@@ -86,3 +86,19 @@ def test_confirmed_event_requires_duration_and_location_decision() -> None:
         lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
     with pytest.raises(ValueError, match="valid end time"):
         EventService(repo).update(owner, tentative.event_id, {"LifecycleStatus": "CONFIRMED"}, expected_version=1, request_id=uuid4())
+
+
+def test_event_create_retry_replays_without_reapplying_calendar_queue() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
+    service = EventService(repo)
+    request_id = uuid4()
+    data = EventCreate(client_id=client_id, title="Fictional projected ceremony",
+                       start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC),
+                       end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata",
+                       location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED,
+                       client_confirmation_status="CONFIRMED", calendar_projection_required=True)
+    first = service.create(owner, data, request_id=request_id)
+    replay = service.create(owner, data, request_id=request_id)
+    assert first.event_id == replay.event_id and replay.replayed is True
+    assert len(repo.list_rows("CalendarSyncQueue")) == 1

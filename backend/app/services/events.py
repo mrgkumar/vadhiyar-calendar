@@ -148,6 +148,9 @@ class EventService:
             request_id=request_id, user_id=user.user_id, user_email=user.email, action="event.create",
             entity_type="Events", entity_id=event_id, operation="CREATE", record=record,
         )
+        if getattr(self.repository, "get_processed", lambda _request_id: None)(request_id) is not None:
+            result = self.repository.apply(event_request, now=now)
+            return self._result_from_record(result.record, result.version, replayed=result.replayed)
         requests = [event_request]
         queue_request = self._calendar_queue_request(user, event_id, record, request_id=request_id, now=now)
         if queue_request is not None:
@@ -217,6 +220,12 @@ class EventService:
             action="event.archive", entity_type="Events", entity_id=event_id,
             operation="DELETE", record={}, expected_version=expected_version,
         )
+        if getattr(self.repository, "get_processed", lambda _request_id: None)(request_id) is not None:
+            result = self.repository.apply(event_request, now=now)
+            return EventMutationResultWithArchive(event_id=event_id, version=result.version,
+                                                  coverage_status=AssistantCoverageStatus(existing.get("AssistantCoverageStatus", "NOT_REQUIRED")),
+                                                  readiness_status=EventReadinessStatus(existing.get("ReadinessStatus", "NOT_EVALUATED")),
+                                                  readiness_reasons=existing.get("ReadinessReasonJSON") or [], replayed=result.replayed, archived=True)
         requests = [event_request]
         queue_request = self._calendar_queue_request(user, event_id, existing, request_id=request_id, now=now, force_delete=True)
         if queue_request is not None:

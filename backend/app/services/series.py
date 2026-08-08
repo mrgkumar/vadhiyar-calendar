@@ -130,8 +130,6 @@ class SeriesService:
         return PanchangamImportResult(preview=False, received=len(records), accepted=len(normalized) + replayed_count, written=len(requests) + replayed_count, warnings=warnings)
 
     def create_series(self, user: ApplicationUser, data: EventSeriesCreate, *, request_id: UUID, now: datetime | None = None) -> SeriesMutationResult:
-        if self.repository.get_row("Clients", data.client_id) is None: raise EventNotFoundError(data.client_id)
-        if data.event_type_id and self.repository.get_row("EventTypes", data.event_type_id) is None: raise EventNotFoundError(data.event_type_id)
         definition = EventSeriesDefinition(series_id=uuid5(NAMESPACE_URL, f"vadhiyar/series/{request_id}"), recurrence_mode=data.recurrence_mode,
             recurrence_config=data.recurrence_config, start_date=data.start_date, end_date=data.end_date, default_start_time=data.default_start_time)
         series_id = definition.series_id
@@ -144,7 +142,13 @@ class SeriesService:
             "SeriesHealthStatus": SeriesHealthStatus.NOT_EVALUATED.value,
             "SeriesHealthReasonJSON": [], "LastGeneratedAt": None, "LastCalculatedAt": timestamp, "RecordState": RecordState.ACTIVE.value,
             "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
-        result = self.repository.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email, action="series.create", entity_type="EventSeries", entity_id=series_id, operation="CREATE", record=row), now=now)
+        request = MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email, action="series.create", entity_type="EventSeries", entity_id=series_id, operation="CREATE", record=row)
+        if self.repository.get_processed(request_id) is not None:
+            result = self.repository.apply(request, now=now)
+        else:
+            if self.repository.get_row("Clients", data.client_id) is None: raise EventNotFoundError(data.client_id)
+            if data.event_type_id and self.repository.get_row("EventTypes", data.event_type_id) is None: raise EventNotFoundError(data.event_type_id)
+            result = self.repository.apply(request, now=now)
         return SeriesMutationResult(series_id=series_id, version=result.version, replayed=result.replayed)
 
     def generate(self, user: ApplicationUser, series_id: UUID, *, request_id: UUID, now: datetime | None = None) -> SeriesGenerationResult:
