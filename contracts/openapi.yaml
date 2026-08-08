@@ -1073,6 +1073,10 @@ components:
         startDate: {type: string, format: date}
         endDate: {type: [string, "null"], format: date}
         defaultStartTime: {type: string}
+        defaultDurationMinutes: {type: integer, minimum: 1}
+        defaultLocation: {type: string}
+        defaultMapsUrl: {type: string, format: uri}
+        defaultRequirements: {type: string}
         defaultCoverageRequired: {type: boolean}
 
     SeriesReconciliationInput:

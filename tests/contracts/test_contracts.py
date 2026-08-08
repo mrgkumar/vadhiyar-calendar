@@ -46,3 +46,11 @@ def test_important_date_lifecycle_is_contractually_scoped() -> None:
     assert path["patch"]["operationId"] == "updateClientImportantDate"
     assert path["delete"]["operationId"] == "archiveClientImportantDate"
     assert "required" not in contract["components"]["schemas"]["ImportantDatePatch"]
+
+
+def test_event_series_contract_includes_authoritative_defaults() -> None:
+    import yaml
+
+    contract = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text())
+    properties = contract["components"]["schemas"]["EventSeriesInput"]["properties"]
+    assert {"defaultDurationMinutes", "defaultLocation", "defaultMapsUrl", "defaultRequirements", "defaultCoverageRequired"} <= set(properties)
