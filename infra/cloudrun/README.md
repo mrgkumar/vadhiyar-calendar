@@ -74,3 +74,6 @@ GCP_DEPLOY_SERVICE_ACCOUNT
 
 The workflow is manual and remains `NOT YET VERIFIED` until the project,
 workload identity, runtime service account, and Secret Manager secret exist.
+Before deployment it runs contract, backend, and frontend checks; after
+deployment it probes the public Cloud Run liveness endpoint. These workflow
+checks do not prove Sheets, Calendar, or GIS behavior.

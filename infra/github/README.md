@@ -6,3 +6,7 @@ Live GitHub Pages deployment is Phase 0B and remains NOT YET VERIFIED.
 
 The repository CI workflow runs the credential-free frontend E2E shell suite
 with Playwright. It does not require Google credentials or a deployed API.
+
+The manual Pages workflow runs lint, TypeScript, unit tests, and the production
+Vite build before uploading the artifact. A successful workflow still does not
+prove the deployed API or Google integrations.

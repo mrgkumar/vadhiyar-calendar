@@ -30,3 +30,15 @@ def test_cloud_run_workflow_is_manual_and_secret_safe() -> None:
     assert "--concurrency 1" in workflow
     assert "--set-secrets \"SESSION_SECRET=" in workflow
     assert "SESSION_SECRET:" not in workflow
+    assert "python scripts/validate_contracts.py" in workflow
+    assert "python -m pytest -q backend/tests tests/contracts" in workflow
+    assert "npm run lint" in workflow
+    assert "/api/v1/health/live" in workflow
+
+
+def test_pages_workflow_runs_frontend_quality_gates_before_upload() -> None:
+    workflow = (ROOT / "infra/github/pages.yml").read_text()
+    assert "npm run lint" in workflow
+    assert "npm run typecheck" in workflow
+    assert "npm run test" in workflow
+    assert "npm run build" in workflow

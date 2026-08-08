@@ -210,6 +210,9 @@ Cloud Run now has a manual GitHub Actions deployment workflow using OIDC/WIF,
 Secret Manager injection for the session secret, repository-root source build,
 and the required max-instance/concurrency limits. Live deployment remains
 `NOT YET VERIFIED` until the documented project variables and secrets exist.
+The Cloud Run workflow runs local contract/backend/frontend gates before deploy
+and probes `/api/v1/health/live` afterward; the Pages workflow likewise gates
+the frontend artifact before upload.
 
 ## Credentialed Sheets composition
 
