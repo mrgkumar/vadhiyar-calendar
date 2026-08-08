@@ -589,6 +589,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Lead Home shows Command Center sections and explainable attention reasons; assistant Home is assigned-ceremony-first.
 - Today/This Week use Compact Field Mode rows with one primary action and two secondary communication/map actions.
 - Assistant client views use the authorized fixture projection; no broader client list is exposed by the local UI seam.
+- Authenticated bootstrap and delta payloads now include `ClientContacts`
+  for authorized clients, preserving phone/email/WhatsApp communication
+  actions after the workspace leaves local fixtures; assistant contact rows
+  remain assignment-scoped.
 
 ## Background delta reconciliation
 

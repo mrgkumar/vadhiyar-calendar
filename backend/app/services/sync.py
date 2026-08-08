@@ -76,6 +76,7 @@ class AuthorizedSyncService:
         records: dict[str, list[dict[str, Any]]] = {
             "Events": [self._project_event(user, row, assignments) for row in allowed_events],
             "Clients": [],
+            "ClientContacts": [],
             "ClientImportantDates": [],
             "PanchangamDates": [],
             "EventAssignments": [],
@@ -93,6 +94,8 @@ class AuthorizedSyncService:
             projected = project_client(user, row, authorized_client_ids=allowed_client_ids)
             if projected is not None and not row.get("DeletedAt"):
                 records["Clients"].append(projected)
+        records["ClientContacts"] = [dict(row) for row in self.repository.list_rows("ClientContacts")
+                                      if self._id(row, "ClientID") in allowed_client_ids and not row.get("DeletedAt")]
         records["EventAssignments"] = [projected for row in assignments
                                         for projected in [project_assignment(user, row)]
                                         if self._id(row, "EventID") in allowed_event_ids
@@ -208,6 +211,12 @@ class AuthorizedSyncService:
                          if self._id(row, "EventID") in assigned_event_ids
                          }
             return project_client(user, payload, authorized_client_ids=event_ids)
+        if entity_type == "ClientContacts":
+            assigned_event_ids = {self._id(a, "EventID") for a in current_assignments
+                                  if self._id(a, "ColleagueID") == str(user.colleague_id) and not a.get("DeletedAt")}
+            client_ids = {self._id(row, "ClientID") for row in current_events
+                          if self._id(row, "EventID") in assigned_event_ids and not row.get("DeletedAt")}
+            return payload if self._id(payload, "ClientID") in client_ids else None
         if entity_type == "ClientImportantDates":
             assigned_event_ids = {self._id(a, "EventID") for a in current_assignments
                                   if self._id(a, "ColleagueID") == str(user.colleague_id) and not a.get("DeletedAt")}
@@ -264,7 +273,7 @@ class AuthorizedSyncService:
         if entity_type == "Tasks":
             return (self._id(payload, "AssignedUserID") == str(user.user_id)
                     or self._id(payload, "RelatedEntityID") in assigned_event_ids)
-        if entity_type == "ClientImportantDates":
+        if entity_type in {"ClientContacts", "ClientImportantDates"}:
             authorized_client_ids = {
                 self._id(row, "ClientID") for row in current_events
                 if self._id(row, "EventID") in assigned_event_ids and not row.get("DeletedAt")

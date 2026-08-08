@@ -36,6 +36,12 @@ def test_assistant_bootstrap_is_assignment_scoped_and_removes_internal_notes() -
         "PreferredContactMethod": None, "AddressLine": None, "Locality": None, "City": None, "PostalCode": None,
         "MapsURL": None, "GeneralNotes": "private", "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
         "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}))
+    repo.append_rows("ClientContacts", [{
+        "ClientContactID": str(uuid4()), "ClientID": str(client), "ContactType": "PHONE", "Label": "Primary",
+        "ContactValue": "+91 90000 00001", "NormalizedValue": "+9190000000001", "IsPrimary": True,
+        "WhatsAppEnabled": True, "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
+        "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
+    }])
     event_row = {"EventID": str(event), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False,
                  "GeneratedFromSeriesVersion": None, "ClientID": str(client), "EventTypeID": None, "Title": "Fictional ceremony",
                  "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata",
@@ -53,6 +59,29 @@ def test_assistant_bootstrap_is_assignment_scoped_and_removes_internal_notes() -
     assert len(payload.records["Events"]) == 1
     assert "InternalNotes" not in payload.records["Events"][0]
     assert payload.records["Clients"][0]["DisplayName"] == "Fictional Family"
+    assert payload.records["ClientContacts"][0]["WhatsAppEnabled"] is True
+
+
+def test_assistant_contact_delta_is_scoped_to_assigned_client() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    colleague = uuid4(); client = uuid4(); event = uuid4(); contact = uuid4()
+    client_row = {column: None for column in repo.schema.worksheets["Clients"]}
+    client_row.update({"ClientID": str(client), "DisplayName": "Fictional Family", "RecordState": "ACTIVE", "Version": 1})
+    repo.append_rows("Clients", [client_row])
+    event_row = {column: None for column in repo.schema.worksheets["Events"]}
+    event_row.update({"EventID": str(event), "ClientID": str(client), "Version": 1})
+    repo.append_rows("Events", [event_row])
+    assignment_row = {column: None for column in repo.schema.worksheets["EventAssignments"]}
+    assignment_row.update({"AssignmentID": str(uuid4()), "EventID": str(event), "ColleagueID": str(colleague), "Version": 1})
+    repo.append_rows("EventAssignments", [assignment_row])
+    contact_row = {column: None for column in repo.schema.worksheets["ClientContacts"]}
+    contact_row.update({"ClientContactID": str(contact), "ClientID": str(client), "ContactType": "EMAIL",
+                        "ContactValue": "fictional@example.test", "NormalizedValue": "fictional@example.test",
+                        "IsPrimary": False, "WhatsAppEnabled": False, "RecordState": "ACTIVE", "Version": 1})
+    repo.apply(MutationRequest(request_id=uuid4(), action="seed.contact", entity_type="ClientContacts", entity_id=contact,
+                               operation="CREATE", record=contact_row))
+    changes = AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, colleague), 0).changes
+    assert any(change.entity_type == "ClientContacts" and change.operation is SyncOperation.UPSERT for change in changes)
 
 
 def test_admin_bootstrap_includes_authorized_rows() -> None:
