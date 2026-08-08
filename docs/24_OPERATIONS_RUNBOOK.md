@@ -36,6 +36,13 @@ cd frontend && npm run test:e2e
 The frontend commands must be run from `frontend/`; there is intentionally no
 root JavaScript package.
 
+The browser shell suite uses port `4173` by default. If that port is occupied,
+run it on an explicitly available local port, for example:
+
+```bash
+PLAYWRIGHT_PORT=4175 npm run test:e2e
+```
+
 ### Credential-free workbook backup/restore rehearsal
 
 The JSON export format can be backed up and restored locally before a future
