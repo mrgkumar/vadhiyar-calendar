@@ -206,6 +206,11 @@ never overwritten; repeated bootstrap runs are idempotent.
 Credential-free bootstrap plans contain the same defaults, using a stable
 fixture dataset generation marker for reproducible local verification.
 
+Cloud Run now has a manual GitHub Actions deployment workflow using OIDC/WIF,
+Secret Manager injection for the session secret, repository-root source build,
+and the required max-instance/concurrency limits. Live deployment remains
+`NOT YET VERIFIED` until the documented project variables and secrets exist.
+
 ## Credentialed Sheets composition
 
 - `build_sheets_service()` uses Cloud Run/Application Default Credentials with

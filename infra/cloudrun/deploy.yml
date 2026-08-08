@@ -1,0 +1,52 @@
+name: Deploy backend to Cloud Run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: cloud-run
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud with GitHub OIDC
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy API
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION }}
+          SERVICE_NAME: ${{ vars.CLOUD_RUN_SERVICE_NAME }}
+          RUNTIME_SERVICE_ACCOUNT: ${{ vars.CLOUD_RUN_RUNTIME_SERVICE_ACCOUNT }}
+          SESSION_SECRET_NAME: ${{ vars.SESSION_SECRET_NAME }}
+          GOOGLE_MUTATIONS_ENABLED: ${{ vars.GOOGLE_MUTATIONS_ENABLED }}
+          GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
+          OPERATIONAL_SPREADSHEET_ID: ${{ vars.OPERATIONAL_SPREADSHEET_ID }}
+          CALENDAR_ID: ${{ vars.CALENDAR_ID }}
+          PANCHANGAM_SOURCE_SPREADSHEET_ID: ${{ vars.PANCHANGAM_SOURCE_SPREADSHEET_ID }}
+          APP_ORIGIN: ${{ vars.APP_ORIGIN }}
+          API_ORIGIN: ${{ vars.API_ORIGIN }}
+          DEFAULT_TIMEZONE: ${{ vars.DEFAULT_TIMEZONE }}
+        run: >-
+          gcloud run deploy "${SERVICE_NAME}"
+          --project "${PROJECT_ID}"
+          --region "${REGION}"
+          --source .
+          --platform managed
+          --allow-unauthenticated
+          --service-account "${RUNTIME_SERVICE_ACCOUNT}"
+          --max 1
+          --concurrency 1
+          --min 0
+          --set-env-vars "ENVIRONMENT=production,AUTH_MODE=google,VADHIYAR_RUNTIME_MODE=google,GOOGLE_MUTATIONS_ENABLED=${GOOGLE_MUTATIONS_ENABLED},GOOGLE_OAUTH_CLIENT_ID=${GOOGLE_OAUTH_CLIENT_ID},OPERATIONAL_SPREADSHEET_ID=${OPERATIONAL_SPREADSHEET_ID},CALENDAR_ID=${CALENDAR_ID},PANCHANGAM_SOURCE_SPREADSHEET_ID=${PANCHANGAM_SOURCE_SPREADSHEET_ID},APP_ORIGIN=${APP_ORIGIN},API_ORIGIN=${API_ORIGIN},DEFAULT_TIMEZONE=${DEFAULT_TIMEZONE},SESSION_COOKIE_SECURE=true"
+          --set-secrets "SESSION_SECRET=${SESSION_SECRET_NAME}:latest"

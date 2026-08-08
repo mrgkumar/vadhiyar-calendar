@@ -44,3 +44,33 @@ conditions are verified) `GOOGLE_MUTATIONS_ENABLED=true`. The runtime must not s
 Sheets adapter with ADC only when the explicit mutation gate is enabled;
 missing configuration, ADC, or approval causes readiness/API dependencies to
 fail closed rather than selecting an in-memory repository.
+
+The manual GitHub Actions workflow at `infra/cloudrun/deploy.yml` uses GitHub
+OIDC/WIF for deployment authentication and injects only the Secret Manager
+reference for `SESSION_SECRET`. Configure these `cloud-run` environment values:
+
+```text
+GCP_PROJECT_ID
+GCP_REGION
+CLOUD_RUN_SERVICE_NAME
+CLOUD_RUN_RUNTIME_SERVICE_ACCOUNT
+SESSION_SECRET_NAME
+GOOGLE_MUTATIONS_ENABLED
+GOOGLE_OAUTH_CLIENT_ID
+OPERATIONAL_SPREADSHEET_ID
+CALENDAR_ID
+PANCHANGAM_SOURCE_SPREADSHEET_ID
+APP_ORIGIN
+API_ORIGIN
+DEFAULT_TIMEZONE
+```
+
+Configure these as GitHub Actions secrets:
+
+```text
+GCP_WORKLOAD_IDENTITY_PROVIDER
+GCP_DEPLOY_SERVICE_ACCOUNT
+```
+
+The workflow is manual and remains `NOT YET VERIFIED` until the project,
+workload identity, runtime service account, and Secret Manager secret exist.
