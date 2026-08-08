@@ -178,7 +178,7 @@ explicitly so readiness and configuration validation use production rules.
 The deployment smoke is:
 
 ```bash
-gcloud run deploy vadhiyar-calendar-api --source backend --region REGION --max 1 --concurrency 1
+gcloud run deploy vadhiyar-calendar-api --source . --region REGION --max 1 --concurrency 1
 curl -fsS https://api.example.in/api/v1/health/live
 ```
 

@@ -42,3 +42,9 @@ def test_pages_workflow_runs_frontend_quality_gates_before_upload() -> None:
     assert "npm run typecheck" in workflow
     assert "npm run test" in workflow
     assert "npm run build" in workflow
+
+
+def test_operations_runbook_uses_repository_root_for_cloud_run_source() -> None:
+    runbook = (ROOT / "docs/24_OPERATIONS_RUNBOOK.md").read_text()
+    assert "gcloud run deploy vadhiyar-calendar-api --source ." in runbook
+    assert "--source backend" not in runbook
