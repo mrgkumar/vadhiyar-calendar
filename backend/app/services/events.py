@@ -115,10 +115,17 @@ class EventService:
         event = project_event(user, row, assigned_colleague_ids=self._assigned_colleagues(event_id))
         if event is None:
             return None
+        assignments = [dict(item) for item in self.repository.list_rows("EventAssignments")
+                       if str(item.get("EventID")) == str(event_id) and not item.get("DeletedAt")]
+        if user.role.value != "ADMIN":
+            assignments = [item for item in assignments if str(item.get("ColleagueID")) == str(user.colleague_id)]
         return EventDetail(
             event=event,
-            assignments=[dict(item) for item in self.repository.list_rows("EventAssignments") if str(item.get("EventID")) == str(event_id) and not item.get("DeletedAt")],
-            tasks=[dict(item) for item in self.repository.list_rows("Tasks") if str(item.get("RelatedEntityID")) == str(event_id) and not item.get("DeletedAt")],
+            assignments=assignments,
+            tasks=[dict(item) for item in self.repository.list_rows("Tasks")
+                   if str(item.get("RelatedEntityID")) == str(event_id)
+                   and item.get("RelatedEntityType") == TaskRelatedEntityType.EVENT.value
+                   and not item.get("DeletedAt")],
             conflicts=[dict(item) for item in self.repository.list_rows("DetectedConflicts") if str(item.get("EventID")) == str(event_id) and not item.get("DeletedAt")],
         )
 

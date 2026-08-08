@@ -5,9 +5,11 @@ import pytest
 
 from app.api.events import EventInput, EventPatch, create_event, get_event, list_events, update_event, archive_event
 from app.auth.models import ApplicationUser, AuthenticatedSession, SessionClaims
-from app.models.enums import EventLifecycleStatus, Role
+from app.models.enums import AssignmentStatus, EventLifecycleStatus, RecordState, Role
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.services.clients import ClientCreationService
+from app.services.assignments import AssignmentCreate, AssignmentService
+from app.services.colleagues import ColleagueCreate, ColleagueMutationService
 from app.services.event_types import EventTypeCreate, EventTypeService
 from app.services.events import EventCreate, EventService
 from app.tests_support import client_create_input
@@ -48,6 +50,30 @@ def test_event_api_create_list_and_detail_routes_use_service() -> None:
     assert result.version == 1
     assert list_events(session(owner), service)[0]["EventID"] == str(result.event_id)
     assert get_event(result.event_id, session(owner), service).event["Title"] == "Fictional ceremony"
+
+
+def test_assistant_event_detail_contains_only_own_assignment_projection() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    event = EventService(repo).create(owner, EventCreate(
+        client_id=ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id,
+        title="Fictional assigned ceremony", start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC),
+        end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC), timezone="Asia/Kolkata",
+        location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED,
+        client_confirmation_status="CONFIRMED", coverage_required=True), request_id=uuid4())
+    colleagues = ColleagueMutationService(repo)
+    own_colleague = colleagues.create(owner, ColleagueCreate(display_name="Fictional Own Colleague", record_state=RecordState.ACTIVE), request_id=uuid4())
+    other_colleague = colleagues.create(owner, ColleagueCreate(display_name="Fictional Other Colleague", record_state=RecordState.ACTIVE), request_id=uuid4())
+    assignments = AssignmentService(repo)
+    own = assignments.create(owner, AssignmentCreate(event_id=event.event_id, colleague_id=own_colleague.colleague_id,
+        assigned_role="ASSISTANT", assignment_status=AssignmentStatus.CONFIRMED), request_id=uuid4())
+    assignments.create(owner, AssignmentCreate(event_id=event.event_id, colleague_id=other_colleague.colleague_id,
+        assigned_role="LEAD", assignment_status=AssignmentStatus.CONFIRMED), request_id=uuid4())
+    assistant = ApplicationUser(user_id=uuid4(), google_subject="own-assistant", email="own@example.test",
+                                display_name="Fictional Own Assistant", role=Role.ASSISTANT,
+                                colleague_id=own_colleague.colleague_id)
+    detail = EventService(repo).get(assistant, event.event_id)
+    assert detail is not None
+    assert [item["AssignmentID"] for item in detail.assignments] == [str(own.assignment_id)]
 
 
 def test_material_event_patch_requests_client_follow_up_and_calendar_projection() -> None:

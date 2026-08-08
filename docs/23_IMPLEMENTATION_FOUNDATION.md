@@ -75,6 +75,8 @@ Required setup: Google OAuth client ID, Cloud Run service, Secret Manager sessio
   drift or lookup failure revokes the session instead of trusting stale claims.
 - ADMIN and ASSISTANT projections are tested separately; assistant payloads
   exclude internal notes, unrelated clients/events, and intake payloads.
+- Assistant event detail limits nested assignments to the assistant’s own
+  colleague assignment while retaining event-level derived coverage/readiness.
 
 ## Phase 4 core domain foundation
 
