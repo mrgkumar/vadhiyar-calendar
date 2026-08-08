@@ -591,6 +591,10 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - Cursor or dataset reset is recovered by an atomic authorized bootstrap using
   the existing cache identity; transient bootstrap failures leave the prior
   cache untouched. No routine screen open performs a blocking full reload.
+- Authenticated workspaces continue reconciliation after initial load on a
+  60-second interval and on online/visible transitions; lifecycle listeners
+  are removed when the session or cache closes, and overlapping runs are
+  serialized.
 
 ## Browser mutation transport
 

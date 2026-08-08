@@ -12,6 +12,7 @@ import { buildSuggestedActions, enrichEventClientLabels, isActionableConflict, i
 import { flushOutboxInBackground, reconcileInBackground } from "../sync/background";
 import { enqueueMutation, outboxCoordinatorFor, readOutboxSnapshot, retryMutation, type OutboxSnapshot } from "../sync/outbox";
 import { bootstrapAuthenticatedCache } from "../sync/bootstrap";
+import { startBackgroundSyncLifecycle } from "../sync/lifecycle";
 import "./styles.css";
 
 function BrowserRouter({ children }: { children: ReactNode }) {
@@ -472,6 +473,15 @@ export default function App() {
     let db: VadhiyarDatabase | undefined; let cancelled = false;
     const refresh = async (database: VadhiyarDatabase) => { const [nextEvents, nextClients, nextClientDetails, nextClientImportantDates, nextAssignments, nextTasks, nextIntakeRequests, nextConflicts, nextCalendarQueue, nextSeries, nextColleagues, nextColleagueContacts, nextEventTypes, nextUsers, nextSync, nextOutbox] = await Promise.all([database.events.toArray(), database.clients.toArray(), database.clientDetails.toArray(), database.clientImportantDates.toArray(), database.assignments.toArray(), database.tasks.toArray(), database.intakeRequests.toArray(), database.detectedConflicts.toArray(), database.calendarQueue.toArray(), database.eventSeries.toArray(), database.colleagues.toArray(), database.colleagueDetails.toArray(), database.eventTypes.toArray(), database.users.toArray(), database.syncState.get("current"), readOutboxSnapshot(database)]); if (!cancelled) { setEvents(nextEvents); setClients(nextClients); setClientDetails(nextClientDetails); setClientImportantDates(nextClientImportantDates); setAssignments(nextAssignments); setTasks(nextTasks); setIntakeRequests(nextIntakeRequests); setConflicts(nextConflicts); setCalendarQueue(nextCalendarQueue); setSeries(nextSeries); setColleagues(nextColleagues); setColleagueContacts(nextColleagueContacts); setEventTypes(nextEventTypes); setUsers(nextUsers); setSync(nextSync); setOutbox(nextOutbox); } };
     let unsubscribeOutbox: () => void = () => undefined;
+    let stopBackgroundSync: () => void = () => undefined;
+    const synchronize = async () => {
+      if (cancelled || !db || session.status !== "AUTHENTICATED") return;
+      await reconcileInBackground(db);
+      if (cancelled) return;
+      await flushOutboxInBackground(db);
+      if (cancelled) return;
+      await refresh(db);
+    };
     const load = async () => {
       db = session.status === "FIXTURE"
         ? new VadhiyarDatabase({ environment: "local", googleSubject: "fixture-user", datasetGeneration: "fixture" })
@@ -487,14 +497,12 @@ export default function App() {
       await refresh(db);
       if (cancelled) return;
       setWorkspaceReady(true);
-      await reconcileInBackground(db);
+      await synchronize();
       if (cancelled) return;
-      await flushOutboxInBackground(db);
-      if (cancelled) return;
-      await refresh(db);
+      stopBackgroundSync = startBackgroundSyncLifecycle(synchronize);
     };
     void load().catch((error: unknown) => { if (!cancelled) { setWorkspaceError(error); console.error(error); } });
-    return () => { cancelled = true; unsubscribeOutbox(); if (db) outboxCoordinatorFor(db).close(); if (dbRef.current === db) dbRef.current = undefined; void db?.close(); };
+    return () => { cancelled = true; stopBackgroundSync(); unsubscribeOutbox(); if (db) outboxCoordinatorFor(db).close(); if (dbRef.current === db) dbRef.current = undefined; void db?.close(); };
   }, [role, session.status, sessionSubject, authenticatedUser]);
   const acceptAuthenticatedUser = (user: CurrentUser) => { setWorkspaceReady(false); setWorkspaceError(undefined); setSession({ status: "AUTHENTICATED", user }); };
   const clearWorkspaceState = () => { setEvents([]); setClients([]); setClientDetails([]); setClientImportantDates([]); setAssignments([]); setTasks([]); setIntakeRequests([]); setConflicts([]); setCalendarQueue([]); setSeries([]); setColleagues([]); setColleagueContacts([]); setEventTypes([]); setUsers([]); setSync(undefined); setOutbox({ pending: 0, needsReview: 0, scheduledRetry: 0, needsReviewIds: [] }); };
