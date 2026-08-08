@@ -8,7 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.models.enums import (
     AssistantCoverageStatus, CalendarSyncStatus, ClientConfirmationStatus,
-    ContactType, EventLifecycleStatus, EventReadinessStatus,
+    ContactType, EventLifecycleStatus, EventReadinessStatus, OccurrenceSource,
+    RecordState, TaskRelatedEntityType, TaskStatus,
 )
 
 
@@ -35,7 +36,7 @@ class ClientRow(RowModel):
     postal_code: str | None = Field(default=None, alias="PostalCode")
     maps_url: str | None = Field(default=None, alias="MapsURL")
     general_notes: str | None = Field(default=None, alias="GeneralNotes")
-    record_state: str = Field(alias="RecordState")
+    record_state: RecordState = Field(alias="RecordState")
     version: int = Field(alias="Version")
     created_at: datetime | None = Field(default=None, alias="CreatedAt")
     created_by: str | None = Field(default=None, alias="CreatedBy")
@@ -53,7 +54,7 @@ class ClientContactRow(RowModel):
     normalized_value: str | None = Field(default=None, alias="NormalizedValue")
     is_primary: bool = Field(alias="IsPrimary")
     whatsapp_enabled: bool = Field(alias="WhatsAppEnabled")
-    record_state: str = Field(alias="RecordState")
+    record_state: RecordState = Field(alias="RecordState")
     version: int = Field(alias="Version")
     created_at: datetime | None = Field(default=None, alias="CreatedAt")
     created_by: str | None = Field(default=None, alias="CreatedBy")
@@ -66,7 +67,7 @@ class EventRow(RowModel):
     event_id: UUID = Field(alias="EventID")
     event_series_id: UUID | None = Field(default=None, alias="EventSeriesID")
     occurrence_key: str | None = Field(default=None, alias="OccurrenceKey")
-    occurrence_source: str = Field(alias="OccurrenceSource")
+    occurrence_source: OccurrenceSource = Field(alias="OccurrenceSource")
     occurrence_override: bool = Field(alias="OccurrenceOverride")
     generated_from_series_version: int | None = Field(default=None, alias="GeneratedFromSeriesVersion")
     client_id: UUID = Field(alias="ClientID")
@@ -91,6 +92,7 @@ class EventRow(RowModel):
     calendar_projection_required: bool = Field(alias="CalendarProjectionRequired")
     calendar_event_id: str | None = Field(default=None, alias="CalendarEventID")
     calendar_sync_status: CalendarSyncStatus = Field(alias="CalendarSyncStatus")
+    record_state: RecordState = Field(alias="RecordState")
     version: int = Field(alias="Version")
     created_at: datetime | None = Field(default=None, alias="CreatedAt")
     created_by: str | None = Field(default=None, alias="CreatedBy")
@@ -109,13 +111,13 @@ class EventRow(RowModel):
 
 class TaskRow(RowModel):
     task_id: UUID = Field(alias="TaskID")
-    related_entity_type: str = Field(alias="RelatedEntityType")
+    related_entity_type: TaskRelatedEntityType = Field(alias="RelatedEntityType")
     related_entity_id: UUID | None = Field(default=None, alias="RelatedEntityID")
     title: str = Field(alias="Title")
     due_at_utc: datetime | None = Field(default=None, alias="DueAtUTC")
     timezone: str | None = Field(default=None, alias="Timezone")
     assigned_user_id: UUID | None = Field(default=None, alias="AssignedUserID")
-    task_status: str = Field(alias="TaskStatus")
+    task_status: TaskStatus = Field(alias="TaskStatus")
     is_blocking: bool = Field(alias="IsBlocking")
     waiting_on: str | None = Field(default=None, alias="WaitingOn")
     note: str | None = Field(default=None, alias="Note")

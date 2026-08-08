@@ -80,3 +80,13 @@ def test_row_mapper_has_explicit_models_for_core_records() -> None:
         "IsPrimary": "TRUE", "WhatsAppEnabled": "FALSE", "RecordState": "ACTIVE", "Version": 1,
     })
     assert mapped.contact_type.value == "EMAIL"
+
+
+def test_row_mapper_rejects_invalid_contract_enum_values() -> None:
+    with pytest.raises(ValueError):
+        RowMapper().parse("Tasks", {
+            "TaskID": str(uuid4()), "RelatedEntityType": "NOT_A_TARGET", "RelatedEntityID": None,
+            "Title": "Fictional task", "DueAtUTC": None, "Timezone": None, "AssignedUserID": None,
+            "TaskStatus": "OPEN", "IsBlocking": "FALSE", "WaitingOn": None, "Note": None, "Version": 1,
+            "CreatedAt": None, "CreatedBy": None, "UpdatedAt": None, "UpdatedBy": None, "DeletedAt": None,
+        })

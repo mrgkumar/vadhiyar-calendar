@@ -88,7 +88,7 @@ def test_google_repository_exposes_typed_event_rows_with_decoded_state() -> None
         "ClientID", "EventTypeID", "Title", "StartDateTimeUTC", "EndDateTimeUTC", "Timezone", "Location", "LocationPending",
         "MapsURL", "LifecycleStatus", "ClientConfirmationStatus", "AssistantCoverageStatus", "CoverageRequired", "ReadinessStatus",
         "ReadinessReasonJSON", "LastOperationalCalculatedAt", "Requirements", "AssistantVisibleNotes", "InternalNotes",
-        "CalendarProjectionRequired", "CalendarEventID", "CalendarSyncStatus", "Version", "CreatedAt", "CreatedBy", "UpdatedAt",
+        "CalendarProjectionRequired", "CalendarEventID", "CalendarSyncStatus", "RecordState", "Version", "CreatedAt", "CreatedBy", "UpdatedAt",
         "UpdatedBy", "DeletedAt",
     ]
     row = {column: None for column in columns}
@@ -97,7 +97,7 @@ def test_google_repository_exposes_typed_event_rows_with_decoded_state() -> None
         "Title": "Fictional ceremony", "StartDateTimeUTC": "2026-08-08T04:30:00+00:00", "Timezone": "Asia/Kolkata",
         "LocationPending": "TRUE", "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED",
         "AssistantCoverageStatus": "NOT_REQUIRED", "CoverageRequired": "FALSE", "ReadinessStatus": "READY",
-        "ReadinessReasonJSON": "[]", "CalendarProjectionRequired": "FALSE", "CalendarSyncStatus": "NOT_REQUIRED", "Version": "1",
+        "ReadinessReasonJSON": "[]", "CalendarProjectionRequired": "FALSE", "CalendarSyncStatus": "NOT_REQUIRED", "RecordState": "ACTIVE", "Version": "1",
     })
     typed = GoogleSheetsRepository(
         "fixture-sheet", FakeService({"Events": [columns, [row[column] for column in columns]]}, ["Events"]), SheetSchema({"Events": columns}),
