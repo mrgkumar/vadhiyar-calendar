@@ -94,3 +94,13 @@ def test_client_update_and_archive_are_admin_only_at_service_boundary() -> None:
         service.update(assistant(), creation.client_id, {"DisplayName": "Blocked"}, expected_version=1, request_id=uuid4())
     with pytest.raises(PermissionError, match="administrators"):
         service.archive(assistant(), creation.client_id, expected_version=1, request_id=uuid4())
+
+
+def test_client_creation_for_user_is_admin_only_while_system_import_remains_separate() -> None:
+    repo = TransactionalInMemorySheetsRepository()
+    service = ClientCreationService(repo)
+    with pytest.raises(PermissionError, match="administrators"):
+        service.create_for_user(assistant(), valid_input(), request_id=uuid4())
+    owner = admin()
+    created = service.create_for_user(owner, valid_input(), request_id=uuid4())
+    assert repo.get_row("Clients", created.client_id)["CreatedBy"] == str(owner.user_id)

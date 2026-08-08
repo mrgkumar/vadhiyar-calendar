@@ -63,6 +63,12 @@ class ClientCreationService:
                                     version=results[0].version,
                                     replayed=all(result.replayed for result in results))
 
+    def create_for_user(self, user: ApplicationUser, input_data: ClientCreateInput, *, request_id: UUID,
+                        now: datetime | None = None) -> ClientCreationResult:
+        if user.role is not Role.ADMIN:
+            raise PermissionError("only administrators may create clients")
+        return self.create(input_data, request_id=request_id, user_id=user.user_id, user_email=user.email, now=now)
+
 
 class ClientServiceUnavailable(RuntimeError):
     pass
@@ -70,6 +76,9 @@ class ClientServiceUnavailable(RuntimeError):
 
 class UnavailableClientCreationService:
     def create(self, *args, **kwargs) -> ClientCreationResult:
+        raise ClientServiceUnavailable("authoritative client repository is not configured")
+
+    def create_for_user(self, *args, **kwargs) -> ClientCreationResult:
         raise ClientServiceUnavailable("authoritative client repository is not configured")
 
 

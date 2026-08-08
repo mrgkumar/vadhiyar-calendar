@@ -413,12 +413,13 @@ def create_client(
     service: ClientCreationService | UnavailableClientCreationService = Depends(get_client_creation_service),
 ) -> ClientCreatedResponse:
     try:
-        result: ClientCreationResult = service.create(
-            payload.to_domain(), request_id=idempotency_key,
-            user_id=session.user.user_id, user_email=session.user.email,
+        result: ClientCreationResult = service.create_for_user(
+            session.user, payload.to_domain(), request_id=idempotency_key,
         )
     except ClientServiceUnavailable as error:
         raise HTTPException(status_code=503, detail="CLIENT_SERVICE_UNAVAILABLE") from error
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail="FORBIDDEN") from error
     except (IdempotencyConflict, RepositoryVersionConflict) as error:
         raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
     return ClientCreatedResponse.model_validate(result.model_dump())
