@@ -1,6 +1,6 @@
-/* global crypto */
+/* global crypto, JsonWebKey */
 
-import type { PilotEnvelope } from '../domain/pilotEncryption'
+import type { PilotRequestFile } from '../domain/pilotRequests'
 
 export function createPilotDrive(accessToken: () => string, request = fetch) {
   async function send(path: string, options: NonNullable<Parameters<typeof fetch>[1]>): Promise<Response> {
@@ -16,7 +16,7 @@ export function createPilotDrive(accessToken: () => string, request = fetch) {
   }
 
   return {
-    async create(fileName: string, envelope: PilotEnvelope, appProperties: Record<string, string> = {}): Promise<{ id: string }> {
+    async create(fileName: string, value: unknown, appProperties: Record<string, string> = {}): Promise<{ id: string }> {
       const boundary = `pilot-${crypto.randomUUID()}`
       const body = [
         `--${boundary}`,
@@ -26,7 +26,7 @@ export function createPilotDrive(accessToken: () => string, request = fetch) {
         `--${boundary}`,
         'Content-Type: application/json',
         '',
-        JSON.stringify(envelope),
+        JSON.stringify(value),
         `--${boundary}--`,
         '',
       ].join('\r\n')
@@ -45,11 +45,11 @@ export function createPilotDrive(accessToken: () => string, request = fetch) {
       const response = await send(`/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,appProperties`, {})
       return response.json() as Promise<{ id: string; name: string; appProperties?: Record<string, string> }>
     },
-    async write(fileId: string, envelope: PilotEnvelope): Promise<void> {
+    async write(fileId: string, value: unknown): Promise<void> {
       await send(`/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(envelope),
+        body: JSON.stringify(value),
       })
     },
     async share(fileId: string, emailAddress: string, role: 'reader' | 'writer' = 'reader'): Promise<void> {
@@ -61,4 +61,20 @@ export function createPilotDrive(accessToken: () => string, request = fetch) {
       })
     },
   }
+}
+
+export async function createPilotRequestChannel(
+  drive: ReturnType<typeof createPilotDrive>,
+  workspaceId: string,
+  assistantEmail: string,
+  publicKeyJwk: JsonWebKey,
+): Promise<{ id: string }> {
+  const created = await drive.create('vadhiyar-pilot-assistant-requests.enc', { version: 1, requests: [] } satisfies PilotRequestFile, {
+    purpose: 'assistant-requests',
+    workspaceId,
+    recipient: assistantEmail,
+    requestPublicKeyJwk: JSON.stringify(publicKeyJwk),
+  })
+  await drive.share(created.id, assistantEmail, 'writer')
+  return created
 }

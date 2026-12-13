@@ -1,4 +1,5 @@
 # SDD ledger — plan: docs/superpowers/plans/2026-12-13-serverless-pilot.md
 Pre-flight: Tasks 1→2 share the pilot envelope and key metadata interfaces; Tasks 3→7 share Drive file metadata, projection bootstrap, request states, and approval version semantics. No blocking conflict found against docs/26.
 Task 1: complete (commit 6112d77, tests: ./.venv/bin/python -m pytest -q tests/contracts/test_serverless_contract.py && ./.venv/bin/python scripts/validate_contracts.py → exit 0 — contracts: OK)
-Task 2: complete (commit pending, tests: npm run lint && npm run typecheck && npm test → exit 0 — 23 files, 144 tests passed)
+Task 2: complete (commit 9a7a5a8, tests: npm run lint && npm run typecheck && npm test → exit 0 — 23 files, 144 tests passed)
+Task 3: complete (commit pending, tests: npm run lint && npm run typecheck && npm test → exit 0 — 23 files, 145 tests passed)

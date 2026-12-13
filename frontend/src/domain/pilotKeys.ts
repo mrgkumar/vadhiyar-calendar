@@ -8,6 +8,14 @@ export interface AdminRequestKeyPair {
   privateKey: CryptoKey
 }
 
+export async function exportAdminPrivateKey(privateKey: CryptoKey): Promise<JsonWebKey> {
+  return await crypto.subtle.exportKey('jwk', privateKey)
+}
+
+export async function importAdminPrivateKey(privateJwk: JsonWebKey): Promise<CryptoKey> {
+  return await crypto.subtle.importKey('jwk', privateJwk, { name: 'RSA-OAEP', hash: 'SHA-256' }, true, ['decrypt'])
+}
+
 export async function createAdminRequestKeyPair(): Promise<AdminRequestKeyPair> {
   const pair = await crypto.subtle.generateKey(
     { name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },

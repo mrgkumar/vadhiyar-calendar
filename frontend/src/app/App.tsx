@@ -1,8 +1,10 @@
+/* global CryptoKey */
+
 import { BrowserRouter as ReactBrowserRouter, Link, NavLink, Route, Routes, useParams } from "react-router-dom";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createAuthClient, type CurrentUser } from "../api/auth";
 import { loadGoogleIdentity, requestPilotDriveToken } from "../auth/googleIdentity";
-import { createPilotDrive } from "../api/pilotDrive";
+import { createPilotDrive, createPilotRequestChannel } from "../api/pilotDrive";
 import { createPilotKeyFromPassphrase, derivePilotKey, encryptPilotData } from "../domain/pilotEncryption";
 import { EncryptedPilotWorkspace } from "../domain/pilotWorkspace";
 import { resolveSession, type SessionState } from "../auth/session";
@@ -18,6 +20,7 @@ import { bootstrapAuthenticatedCache } from "../sync/bootstrap";
 import { startBackgroundSyncLifecycle } from "../sync/lifecycle";
 import "./styles.css";
 import { PilotAssistantAccess } from "../components/PilotAssistantAccess";
+import { createAdminRequestKeyPair, exportAdminPrivateKey } from "../domain/pilotKeys";
 
 function BrowserRouter({ children }: { children: ReactNode }) {
   const basename = import.meta.env.BASE_URL === "/" ? undefined : import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -421,6 +424,8 @@ function PilotDriveConnectionCore() {
   const [assistantPassphrase, setAssistantPassphrase] = useState("");
   const [projectionState, setProjectionState] = useState<"IDLE" | "CREATING" | "CREATED" | "ERROR">("IDLE");
   const [projectionFileId, setProjectionFileId] = useState<string>();
+  const [requestChannelFileId, setRequestChannelFileId] = useState<string>();
+  const [workspaceKey, setWorkspaceKey] = useState<CryptoKey>();
   const connect = async () => {
     if (!clientId) return;
     setState("CONNECTING");
@@ -444,6 +449,7 @@ function PilotDriveConnectionCore() {
       const created = await workspace.create("vadhiyar-pilot-master.enc", "master", { workspaceId, version: 1, assignments: [], acceptedRequests: [], keySalt: material.salt });
       globalThis.localStorage?.setItem("vadhiyar-pilot-workspace", JSON.stringify({ workspaceId, masterFileId: created.id, salt: material.salt }));
       setFileId(created.id);
+      setWorkspaceKey(material.key);
       setPassphrase("");
       setWorkspaceState("CREATED");
     } catch { setWorkspaceState("ERROR"); }
@@ -457,6 +463,7 @@ function PilotDriveConnectionCore() {
       const key = await derivePilotKey(passphrase, storedWorkspace.salt);
       const workspace = new EncryptedPilotWorkspace(createPilotDrive(() => token), storedWorkspace.workspaceId, key);
       await workspace.read(storedWorkspace.masterFileId, "master");
+      setWorkspaceKey(key);
       setPassphrase("");
       setUnlockState("UNLOCKED");
     } catch { setUnlockState("ERROR"); }
@@ -468,16 +475,23 @@ function PilotDriveConnectionCore() {
     try {
       const material = await createPilotKeyFromPassphrase(assistantPassphrase);
       const drive = createPilotDrive(() => token);
-      const envelope = await encryptPilotData(material.key, storedWorkspace.workspaceId, "assistant-projection", { workspaceId: storedWorkspace.workspaceId, recipient: assistantEmail.trim(), version: 1, events: [], assignments: [], tasks: [] });
+      const requestKeys = await createAdminRequestKeyPair();
+      const envelope = await encryptPilotData(material.key, storedWorkspace.workspaceId, "assistant-projection", { workspaceId: storedWorkspace.workspaceId, recipient: assistantEmail.trim(), version: 1, events: [], assignments: [], tasks: [], requestPublicKeyJwk: requestKeys.publicKeyJwk });
       const created = await drive.create("vadhiyar-pilot-assistant-projection.enc", envelope, { purpose: "assistant-projection", workspaceId: storedWorkspace.workspaceId, recipient: assistantEmail.trim(), salt: JSON.stringify(material.salt) });
       await drive.share(created.id, assistantEmail.trim());
+      const requestChannel = await createPilotRequestChannel(drive, storedWorkspace.workspaceId, assistantEmail.trim(), requestKeys.publicKeyJwk);
+      if (workspaceKey) {
+        const privateKeyEnvelope = await encryptPilotData(workspaceKey, storedWorkspace.workspaceId, "admin-request-private-key", await exportAdminPrivateKey(requestKeys.privateKey));
+        globalThis.localStorage?.setItem("vadhiyar-pilot-request-private-key", JSON.stringify(privateKeyEnvelope));
+      }
       globalThis.localStorage?.setItem("vadhiyar-pilot-assistant-projection", JSON.stringify({ workspaceId: storedWorkspace.workspaceId, fileId: created.id, recipient: assistantEmail.trim(), salt: material.salt }));
       setProjectionFileId(created.id);
+      setRequestChannelFileId(requestChannel.id);
       setAssistantPassphrase("");
       setProjectionState("CREATED");
     } catch { setProjectionState("ERROR"); }
   };
-  return <section className="panel"><h2>Private Drive pilot</h2><p className="muted">Connect this browser to the encrypted pilot workspace. The access token and passphrase remain in memory only.</p><button type="button" onClick={() => void connect()} disabled={state === "CONNECTING" || state === "CONNECTED"}>{state === "CONNECTING" ? "Connecting…" : state === "CONNECTED" ? "Drive connected" : "Connect private Drive"}</button>{state === "CONNECTED" && !fileId && !storedWorkspace && <form onSubmit={(event) => void createWorkspace(event)}><label>Workspace passphrase<input aria-label="Pilot workspace passphrase" type="password" minLength={12} value={passphrase} onChange={(event) => setPassphrase(event.target.value)} autoComplete="new-password" /></label><button type="submit" disabled={workspaceState === "CREATING"}>{workspaceState === "CREATING" ? "Creating encrypted workspace…" : "Create encrypted workspace"}</button><p className="muted">Use at least 12 characters. This passphrase is never sent to the application or stored in GitHub Pages.</p></form>}{state === "CONNECTED" && storedWorkspace && unlockState !== "UNLOCKED" && <form onSubmit={(event) => void unlockWorkspace(event)}><label>Workspace passphrase<input aria-label="Pilot workspace passphrase" type="password" minLength={12} value={passphrase} onChange={(event) => setPassphrase(event.target.value)} autoComplete="current-password" /></label><button type="submit" disabled={unlockState === "UNLOCKING"}>{unlockState === "UNLOCKING" ? "Unlocking encrypted workspace…" : "Unlock encrypted workspace"}</button></form>}{fileId && <p className="muted">Encrypted master file created. ID: {fileId}</p>}{unlockState === "UNLOCKED" && <><p className="muted">Encrypted workspace unlocked successfully.</p>{!projectionFileId && <form onSubmit={(event) => void createProjection(event)}><h3>Create assistant projection</h3><label>Assistant Google account<input aria-label="Assistant Google account" type="email" value={assistantEmail} onChange={(event) => setAssistantEmail(event.target.value)} /></label><label>Assistant projection passphrase<input aria-label="Assistant projection passphrase" type="password" minLength={12} value={assistantPassphrase} onChange={(event) => setAssistantPassphrase(event.target.value)} autoComplete="new-password" /></label><button type="submit" disabled={projectionState === "CREATING"}>{projectionState === "CREATING" ? "Creating projection…" : "Create read-only assistant projection"}</button><p className="muted">Share this passphrase with the assistant through a private channel. It is never stored by this app.</p></form>}{projectionFileId && <p className="muted">Assistant projection created and shared read-only. ID: {projectionFileId}</p>}</>}{state === "ERROR" && <p className="reason">Drive authorization could not be completed.</p>}{workspaceState === "ERROR" && <p className="reason">Workspace creation failed. Check the passphrase and Drive authorization.</p>}{unlockState === "ERROR" && <p className="reason">Workspace unlock failed. Check the passphrase and Drive authorization.</p>}{projectionState === "ERROR" && <p className="reason">Assistant projection could not be created or shared.</p>}</section>;
+  return <section className="panel"><h2>Private Drive pilot</h2><p className="muted">Connect this browser to the encrypted pilot workspace. The access token and passphrase remain in memory only.</p><button type="button" onClick={() => void connect()} disabled={state === "CONNECTING" || state === "CONNECTED"}>{state === "CONNECTING" ? "Connecting…" : state === "CONNECTED" ? "Drive connected" : "Connect private Drive"}</button>{state === "CONNECTED" && !fileId && !storedWorkspace && <form onSubmit={(event) => void createWorkspace(event)}><label>Workspace passphrase<input aria-label="Pilot workspace passphrase" type="password" minLength={12} value={passphrase} onChange={(event) => setPassphrase(event.target.value)} autoComplete="new-password" /></label><button type="submit" disabled={workspaceState === "CREATING"}>{workspaceState === "CREATING" ? "Creating encrypted workspace…" : "Create encrypted workspace"}</button><p className="muted">Use at least 12 characters. This passphrase is never sent to the application or stored in GitHub Pages.</p></form>}{state === "CONNECTED" && storedWorkspace && unlockState !== "UNLOCKED" && <form onSubmit={(event) => void unlockWorkspace(event)}><label>Workspace passphrase<input aria-label="Pilot workspace passphrase" type="password" minLength={12} value={passphrase} onChange={(event) => setPassphrase(event.target.value)} autoComplete="current-password" /></label><button type="submit" disabled={unlockState === "UNLOCKING"}>{unlockState === "UNLOCKING" ? "Unlocking encrypted workspace…" : "Unlock encrypted workspace"}</button></form>}{fileId && <p className="muted">Encrypted master file created. ID: {fileId}</p>}{unlockState === "UNLOCKED" && <><p className="muted">Encrypted workspace unlocked successfully.</p>{!projectionFileId && <form onSubmit={(event) => void createProjection(event)}><h3>Create assistant projection</h3><label>Assistant Google account<input aria-label="Assistant Google account" type="email" value={assistantEmail} onChange={(event) => setAssistantEmail(event.target.value)} /></label><label>Assistant projection passphrase<input aria-label="Assistant projection passphrase" type="password" minLength={12} value={assistantPassphrase} onChange={(event) => setAssistantPassphrase(event.target.value)} autoComplete="new-password" /></label><button type="submit" disabled={projectionState === "CREATING"}>{projectionState === "CREATING" ? "Creating projection and request channel…" : "Create read-only assistant projection"}</button><p className="muted">Share this passphrase with the assistant through a private channel. It is never stored by this app.</p></form>}{projectionFileId && <p className="muted">Assistant projection created and shared read-only. ID: {projectionFileId}{requestChannelFileId ? ` · request channel ${requestChannelFileId}` : ""}</p>}</>}</section>;
 }
 
 function PilotDriveConnect() {
