@@ -52,12 +52,12 @@ export function createPilotDrive(accessToken: () => string, request = fetch) {
         body: JSON.stringify(envelope),
       })
     },
-    async share(fileId: string, emailAddress: string): Promise<void> {
+    async share(fileId: string, emailAddress: string, role: 'reader' | 'writer' = 'reader'): Promise<void> {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailAddress)) throw new Error('INVALID_ASSISTANT_EMAIL')
       await send(`/drive/v3/files/${encodeURIComponent(fileId)}/permissions?sendNotificationEmail=true`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'user', role: 'reader', emailAddress }),
+        body: JSON.stringify({ type: 'user', role, emailAddress }),
       })
     },
   }
