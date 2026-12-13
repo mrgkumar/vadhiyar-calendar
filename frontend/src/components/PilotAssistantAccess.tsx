@@ -3,8 +3,10 @@ import { requestPilotDriveToken } from "../auth/googleIdentity";
 import { chooseDriveFile } from "../auth/googlePicker";
 import { createPilotDrive } from "../api/pilotDrive";
 import { decryptPilotData, derivePilotKey, type PilotEnvelope } from "../domain/pilotEncryption";
+import { VadhiyarDatabase } from "../db/database";
+import { bootstrapPilotProjection, type PilotProjection } from "../sync/pilotBootstrap";
 
-export function PilotAssistantAccess() {
+export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnlocked?: (projection: PilotProjection) => Promise<void> | void }) {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   const [fileId, setFileId] = useState("");
   const [passphrase, setPassphrase] = useState("");
@@ -23,11 +25,16 @@ export function PilotAssistantAccess() {
       setToken(activeToken);
       const drive = createPilotDrive(() => activeToken);
       const metadata = await drive.metadata(fileId.trim());
+      const account = await drive.about();
+      if (!account.emailAddress) throw new Error("DRIVE_ACCOUNT_MISSING");
       const salt = JSON.parse(metadata.appProperties?.salt ?? "null") as number[] | null;
       if (!salt || !Array.isArray(salt)) throw new Error("PROJECTION_METADATA_INVALID");
       const key = await derivePilotKey(passphrase, salt);
-      const projection = await decryptPilotData(key, metadata.appProperties?.workspaceId ?? "", "assistant-projection", await drive.read(fileId.trim()) as PilotEnvelope) as { recipient?: string };
+      const projection = await decryptPilotData(key, metadata.appProperties?.workspaceId ?? "", "assistant-projection", await drive.read(fileId.trim()) as PilotEnvelope) as PilotProjection;
       if (!projection.recipient) throw new Error("PROJECTION_RECIPIENT_MISSING");
+      const database = new VadhiyarDatabase({ environment: import.meta.env.VITE_ENVIRONMENT || "production", googleSubject: account.permissionId ?? account.emailAddress, datasetGeneration: projection.datasetGeneration });
+      await bootstrapPilotProjection(database, projection, { environment: import.meta.env.VITE_ENVIRONMENT || "production", googleSubject: account.permissionId ?? account.emailAddress, accountEmail: account.emailAddress });
+      await onProjectionUnlocked?.(projection);
       setPassphrase("");
       setState("UNLOCKED");
     } catch (error) { setErrorMessage(error instanceof Error ? error.message : "UNKNOWN_ERROR"); setState("ERROR"); }

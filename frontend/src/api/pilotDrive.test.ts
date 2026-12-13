@@ -35,3 +35,8 @@ it('creates a request channel with public-key metadata and writer permission', a
     expect.objectContaining({ body: JSON.stringify({ type: 'user', role: 'writer', emailAddress: 'assistant@example.test' }) }),
   )
 })
+
+it('resolves the current Drive account without reading file content', async () => {
+  const request = vi.fn(async () => new Response(JSON.stringify({ user: { emailAddress: 'assistant@example.test', permissionId: 'permission-1' } }), { status: 200 }))
+  await expect(createPilotDrive(() => 'fictional-token', request).about()).resolves.toEqual({ emailAddress: 'assistant@example.test', permissionId: 'permission-1' })
+})

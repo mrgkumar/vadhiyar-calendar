@@ -45,6 +45,11 @@ export function createPilotDrive(accessToken: () => string, request = fetch) {
       const response = await send(`/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,appProperties`, {})
       return response.json() as Promise<{ id: string; name: string; appProperties?: Record<string, string> }>
     },
+    async about(): Promise<{ emailAddress?: string; permissionId?: string }> {
+      const response = await send('/drive/v3/about?fields=user(emailAddress,permissionId)', {})
+      const body = await response.json() as { user?: { emailAddress?: string; permissionId?: string } }
+      return body.user ?? {}
+    },
     async write(fileId: string, value: unknown): Promise<void> {
       await send(`/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`, {
         method: 'PATCH',
