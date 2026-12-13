@@ -57,6 +57,13 @@ export function databaseName(identity: { environment: string; googleSubject: str
 }
 
 export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promise<void> {
+  const fixtureDate = new Date().toISOString().slice(0, 10);
+  const fixtureStart = `${fixtureDate}T01:00:00.000Z`;
+  const fixtureEnd = `${fixtureDate}T02:00:00.000Z`;
+  const secondFixtureStart = `${fixtureDate}T05:00:00.000Z`;
+  const secondFixtureEnd = `${fixtureDate}T06:00:00.000Z`;
+  const fixtureCalculatedAt = `${fixtureDate}T00:00:00.000Z`;
+  const secondFixtureCalculatedAt = `${fixtureDate}T00:05:00.000Z`;
   await db.events.clear();
   await db.clients.clear();
   await db.clientDetails.clear();
@@ -76,9 +83,9 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   ]);
   await db.clientImportantDates.clear();
   await db.clientImportantDates.put({ id: "important-date-1", clientId: "client-1", label: "Fictional anniversary", dateMode: "GREGORIAN_ANNUAL", gregorianMonth: 8, gregorianDay: 15, notes: "Fictional fixture date.", recordState: "ACTIVE", version: 1 });
-  await db.events.bulkPut(role === "ASSISTANT" ? [{ id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", clientId: "client-1", location: "Whitefield", mapsUrl: "https://maps.example.test/fictional-whitefield", startDateTimeUtc: "2026-08-08T01:00:00.000Z", endDateTimeUtc: "2026-08-08T02:00:00.000Z", timezone: "Asia/Kolkata", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", coverageRequired: true, lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", lastOperationalCalculatedAt: "2026-08-08T00:00:00.000Z", version: 1 }] : [
-    { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", clientId: "client-1", location: "Whitefield", mapsUrl: "https://maps.example.test/fictional-whitefield", startDateTimeUtc: "2026-08-08T01:00:00.000Z", endDateTimeUtc: "2026-08-08T02:00:00.000Z", timezone: "Asia/Kolkata", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", internalNotes: "Fictional internal note.", coverageRequired: true, lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", lastOperationalCalculatedAt: "2026-08-08T00:00:00.000Z", version: 1 },
-    { id: "fixture-2", time: "10:30", title: "Upanayanam", client: "Fictional Narayan Family", clientId: "client-2", location: "Varthur", mapsUrl: "https://maps.example.test/fictional-varthur", startDateTimeUtc: "2026-08-08T05:00:00.000Z", endDateTimeUtc: "2026-08-08T06:00:00.000Z", timezone: "Asia/Kolkata", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", internalNotes: "Fictional internal note.", coverageRequired: true, lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "PENDING", readinessStatus: "AT_RISK", reason: "Assistant confirmation is pending.", lastOperationalCalculatedAt: "2026-08-08T00:05:00.000Z", version: 1 },
+  await db.events.bulkPut(role === "ASSISTANT" ? [{ id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", clientId: "client-1", location: "Whitefield", mapsUrl: "https://maps.example.test/fictional-whitefield", startDateTimeUtc: fixtureStart, endDateTimeUtc: fixtureEnd, timezone: "Asia/Kolkata", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", coverageRequired: true, lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", lastOperationalCalculatedAt: fixtureCalculatedAt, version: 1 }] : [
+    { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Fictional Srinivasan Family", clientId: "client-1", location: "Whitefield", mapsUrl: "https://maps.example.test/fictional-whitefield", startDateTimeUtc: fixtureStart, endDateTimeUtc: fixtureEnd, timezone: "Asia/Kolkata", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", internalNotes: "Fictional internal note.", coverageRequired: true, lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", lastOperationalCalculatedAt: fixtureCalculatedAt, version: 1 },
+    { id: "fixture-2", time: "10:30", title: "Upanayanam", client: "Fictional Narayan Family", clientId: "client-2", location: "Varthur", mapsUrl: "https://maps.example.test/fictional-varthur", startDateTimeUtc: secondFixtureStart, endDateTimeUtc: secondFixtureEnd, timezone: "Asia/Kolkata", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", internalNotes: "Fictional internal note.", coverageRequired: true, lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "PENDING", readinessStatus: "AT_RISK", reason: "Assistant confirmation is pending.", lastOperationalCalculatedAt: secondFixtureCalculatedAt, version: 1 },
   ]);
   await db.colleagues.clear();
   await db.colleagues.put({ id: "colleague-ramesh", displayName: "Fictional Ramesh", roleDescription: "Assistant purohit", area: "Whitefield", recordState: "ACTIVE", version: 1 });
