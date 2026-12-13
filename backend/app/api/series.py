@@ -16,7 +16,7 @@ from app.services.clients import ClientNotFoundError
 from app.services.events import EventNotFoundError
 from app.services.series import (EventSeriesCreate, PanchangamImportResult, ReconciliationRequiredError, SeriesGenerationResult,
                                  SeriesMutationResult, SeriesNotFoundError, SeriesReconciliationPreview, SeriesReconciliationResult,
-                                 SeriesService, SeriesServiceUnavailable, UnavailableSeriesService)
+                                 PanchangamReconciliationPreview, SeriesService, SeriesServiceUnavailable, UnavailableSeriesService)
 from app.services.panchangam import PanchangamCandidateRequest, PanchangamCandidateResult
 from app.runtime import get_runtime_repository
 
@@ -75,6 +75,13 @@ def import_panchangam(payload: PanchangamImportInput, idempotency_key: UUID = He
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
     except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
+
+
+@router.post("/panchangam/reconciliation-preview", operation_id="previewPanchangamReconciliation", response_model=PanchangamReconciliationPreview)
+def preview_panchangam_reconciliation(payload: PanchangamImportInput, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
+    try: return service.preview_panchangam_reconciliation(session.user, payload.records)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @router.post("/panchangam/candidates", operation_id="findPanchangamCandidates", response_model=PanchangamCandidateResult)

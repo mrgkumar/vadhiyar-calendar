@@ -209,6 +209,27 @@ def test_panchangam_import_reports_source_gaps_and_horizon_and_audits_apply() ->
     assert any(row["Action"] == "panchangam.import" for row in repo.list_rows("AuditLog"))
 
 
+def test_panchangam_source_reconciliation_preview_is_read_only_and_fingerprinted() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = SeriesService(repo)
+    source = [{"gregorianDate": "2027-07-18", "timezone": "Asia/Kolkata", "tithi": "AMAVASYA",
+               "sourceLabel": "Fictional Panchangam", "sourceVersion": "2027-v1", "panchangamProfileId": "vakya-thanjavur",
+               "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": True}]
+    service.import_panchangam(owner, source, apply=True, request_id=uuid4())
+    before_rows = [dict(row) for row in repo.list_rows("PanchangamDates")]
+    before_audit = [dict(row) for row in repo.list_rows("AuditLog")]
+
+    preview = service.preview_panchangam_reconciliation(owner, [{**source[0], "tithi": "ROHINI"}])
+
+    assert preview.requires_approval is True
+    assert len(preview.updates) == 1
+    assert preview.additions == []
+    assert preview.removals == []
+    assert len(preview.fingerprint) == 64
+    assert repo.list_rows("PanchangamDates") == before_rows
+    assert repo.list_rows("AuditLog") == before_audit
+
+
 def test_panchangam_import_deduplicates_new_retries_and_generation_uses_one_source_row_per_date() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = SeriesService(repo)

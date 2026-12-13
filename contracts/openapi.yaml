@@ -624,6 +624,38 @@ paths:
         "200": {description: Preview or applied import summary}
         "422": {description: PANCHANGAM_SOURCE_INVALID}
 
+  /panchangam/reconciliation-preview:
+    post:
+      operationId: previewPanchangamReconciliation
+      description: ADMIN-only, read-only diff of curated Panchangam source rows. It never writes or deletes authoritative rows.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records:
+                  type: array
+                  items: {type: object, additionalProperties: true}
+      responses:
+        "200":
+          description: Deterministic source reconciliation preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fingerprint, additions, updates, removals, warnings, requiresApproval]
+                properties:
+                  fingerprint: {type: string, minLength: 64, maxLength: 64}
+                  additions: {type: array, items: {type: string, format: uuid}}
+                  updates: {type: array, items: {type: string, format: uuid}}
+                  removals: {type: array, items: {type: string, format: uuid}}
+                  warnings: {type: array, items: {type: string}}
+                  requiresApproval: {type: boolean}
+        "422": {description: PANCHANGAM_SOURCE_INVALID}
+
   /panchangam/candidates:
     post:
       operationId: findPanchangamCandidates

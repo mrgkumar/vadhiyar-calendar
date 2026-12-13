@@ -102,7 +102,7 @@ general astrology dashboard.
 - [x] Add source coverage and horizon checks.
 - [x] Add `Series Health` for missing or stale Panchangam coverage.
 - [x] Preserve one-off occurrence overrides during regeneration.
-- [ ] Require reconciliation preview before destructive rule/source changes.
+- [x] Require reconciliation preview before destructive rule/source changes.
 - [x] Add audit records for import, approval, override, and reconciliation.
 
 ## Data shape to implement

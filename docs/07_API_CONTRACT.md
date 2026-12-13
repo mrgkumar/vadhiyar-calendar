@@ -122,6 +122,11 @@ Results are explicitly `SUGGESTED` and require explicit acceptance before any
 event or authoritative scheduling record is created. No browser-side astronomy
 or silent mutation is performed.
 
+`POST /panchangam/reconciliation-preview` provides a deterministic, read-only
+source diff and fingerprint. The current Panchangam importer is append-only and
+will not apply the reported updates or removals; any future destructive source
+reconciliation must require explicit approval against this preview.
+
 `POST /event-series/{id}/generate` generates only missing occurrences, preserves overrides, is retry-safe, and returns generation/Series Health summary. Material rule changes may return `409 RECURRENCE_RECONCILIATION_REQUIRED` with a keep/preserve/obsolete/create preview; destructive reconciliation requires explicit admin confirmation.
 
 The explicit material-change flow is:

@@ -36,6 +36,15 @@ class PanchangamImportResult(BaseModel):
     warnings: list[str] = Field(default_factory=list)
 
 
+class PanchangamReconciliationPreview(BaseModel):
+    fingerprint: str
+    additions: list[str] = Field(default_factory=list)
+    updates: list[str] = Field(default_factory=list)
+    removals: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    requires_approval: bool = True
+
+
 class EventSeriesCreate(BaseModel):
     client_id: UUID
     event_type_id: UUID | None = None
@@ -168,6 +177,35 @@ class SeriesService:
             action="panchangam.import", entity_type="PanchangamDates", entity_id=UUID(row["PanchangamDateID"]), operation="CREATE", record=row) for row in normalized]
         if requests: self.repository.apply_batch(requests, now=now)
         return PanchangamImportResult(preview=False, received=len(records), accepted=len(normalized), written=len(requests), warnings=warnings)
+
+    def preview_panchangam_reconciliation(self, user: ApplicationUser, records: list[dict[str, Any]], *, now: datetime | None = None) -> PanchangamReconciliationPreview:
+        """Diff source rows without writing; the append-only importer never applies these updates."""
+        self._require_admin(user)
+        normalized: list[dict[str, Any]] = []
+        warnings: list[str] = []
+        seen: set[str] = set()
+        for index, source in enumerate(records):
+            try:
+                row = self._normalize_panchangam(source, user, index, now=now)
+                if row["PanchangamDateID"] in seen:
+                    warnings.append(f"record {index}: duplicate Panchangam source row was skipped")
+                    continue
+                seen.add(row["PanchangamDateID"])
+                normalized.append(row)
+            except ValueError as error:
+                warnings.append(f"record {index}: {error}")
+        additions: list[str] = []
+        updates: list[str] = []
+        for row in normalized:
+            existing = self.repository.get_row("PanchangamDates", UUID(row["PanchangamDateID"]))
+            if existing is None or existing.get("DeletedAt"):
+                additions.append(row["PanchangamDateID"])
+                continue
+            comparable_keys = set(row) - {"PanchangamDateID", "ImportedAt", "RecordState", "Version", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "DeletedAt"}
+            if any(existing.get(key) != row.get(key) for key in comparable_keys):
+                updates.append(row["PanchangamDateID"])
+        fingerprint = hashlib.sha256(json.dumps({"additions": sorted(additions), "updates": sorted(updates), "removals": [], "warnings": warnings}, sort_keys=True).encode()).hexdigest()
+        return PanchangamReconciliationPreview(fingerprint=fingerprint, additions=additions, updates=updates, removals=[], warnings=warnings, requiresApproval=bool(updates))
 
     @staticmethod
     def _panchangam_coverage_warnings(records: list[dict[str, Any]], *, now: datetime | None) -> list[str]:
