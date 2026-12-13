@@ -436,6 +436,7 @@ function PilotDriveConnect() {
       const drive = createPilotDrive(() => token);
       const workspace = new EncryptedPilotWorkspace(drive, workspaceId, material.key);
       const created = await workspace.create("vadhiyar-pilot-master.enc", "master", { workspaceId, version: 1, assignments: [], acceptedRequests: [], keySalt: material.salt });
+      globalThis.localStorage?.setItem("vadhiyar-pilot-workspace", JSON.stringify({ workspaceId, masterFileId: created.id, salt: material.salt }));
       setFileId(created.id);
       setPassphrase("");
       setWorkspaceState("CREATED");
