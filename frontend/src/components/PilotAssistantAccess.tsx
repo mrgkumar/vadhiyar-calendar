@@ -8,12 +8,14 @@ export function PilotAssistantAccess() {
   const [fileId, setFileId] = useState("");
   const [passphrase, setPassphrase] = useState("");
   const [state, setState] = useState<"IDLE" | "CONNECTING" | "UNLOCKED" | "ERROR">("IDLE");
+  const [errorMessage, setErrorMessage] = useState<string>();
   if (!clientId) return null;
 
   const unlock = async (event: FormEvent) => {
     event.preventDefault();
     if (!fileId.trim() || passphrase.length < 12) { setState("ERROR"); return; }
     setState("CONNECTING");
+    setErrorMessage(undefined);
     try {
       const token = await requestPilotDriveToken(clientId);
       const drive = createPilotDrive(() => token);
@@ -25,8 +27,8 @@ export function PilotAssistantAccess() {
       if (!projection.recipient) throw new Error("PROJECTION_RECIPIENT_MISSING");
       setPassphrase("");
       setState("UNLOCKED");
-    } catch { setState("ERROR"); }
+    } catch (error) { setErrorMessage(error instanceof Error ? error.message : "UNKNOWN_ERROR"); setState("ERROR"); }
   };
 
-  return <section className="panel"><h2>Assistant projection</h2><p className="muted">Open the read-only encrypted projection shared by the admin.</p><form onSubmit={(event) => void unlock(event)}><label>Projection file ID<input aria-label="Assistant projection file ID" value={fileId} onChange={(event) => setFileId(event.target.value)} /></label><label>Assistant projection passphrase<input aria-label="Assistant projection passphrase" type="password" minLength={12} value={passphrase} onChange={(event) => setPassphrase(event.target.value)} autoComplete="current-password" /></label><button type="submit" disabled={state === "CONNECTING"}>{state === "CONNECTING" ? "Unlocking projection…" : "Unlock assistant projection"}</button></form>{state === "UNLOCKED" && <p className="muted">Assistant projection unlocked successfully.</p>}{state === "ERROR" && <p className="reason">Projection could not be opened. Check the file ID, account permission, and passphrase.</p>}</section>;
+  return <section className="panel"><h2>Assistant projection</h2><p className="muted">Open the read-only encrypted projection shared by the admin.</p><form onSubmit={(event) => void unlock(event)}><label>Projection file ID<input aria-label="Assistant projection file ID" value={fileId} onChange={(event) => setFileId(event.target.value)} /></label><label>Assistant projection passphrase<input aria-label="Assistant projection passphrase" type="password" minLength={12} value={passphrase} onChange={(event) => setPassphrase(event.target.value)} autoComplete="current-password" /></label><button type="submit" disabled={state === "CONNECTING"}>{state === "CONNECTING" ? "Unlocking projection…" : "Unlock assistant projection"}</button></form>{state === "UNLOCKED" && <p className="muted">Assistant projection unlocked successfully.</p>}{state === "ERROR" && <p className="reason">Projection could not be opened. {errorMessage ?? "Check the file ID, account permission, and passphrase."}</p>}</section>;
 }
