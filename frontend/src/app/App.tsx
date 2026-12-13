@@ -14,6 +14,7 @@ import { importPanchangam, previewSeriesReconciliation, type PanchangamImportRes
 import { VadhiyarDatabase, seedLocalFixtures, type AssignmentRecord, type CalendarQueueRecord, type ClientContactRecord, type ClientImportantDateRecord, type ClientRecord, type ColleagueContactRecord, type ColleagueRecord, type ConflictRecord, type EventSeriesRecord, type EventTypeRecord, type IntakeRequestRecord, type SyncState, type TaskRecord, type UserRecord } from "../db/database";
 import type { AssignmentStatus, EventSummary, OperationalConflictStatus, OutreachChannel, RecordState, RecurrenceMode, Role, TaskStatus } from "../domain/enums";
 import { buildSuggestedActions, enrichEventClientLabels, isActionableConflict, isAttentionTask } from "../domain/presentations";
+import { parsePanchangamRows } from "../domain/panchangamImport";
 import { flushOutboxInBackground, reconcileInBackground } from "../sync/background";
 import { enqueueMutation, outboxCoordinatorFor, readOutboxSnapshot, retryMutation, type OutboxSnapshot } from "../sync/outbox";
 import { bootstrapAuthenticatedCache } from "../sync/bootstrap";
@@ -389,7 +390,7 @@ function PanchangamImportForm() {
   const submit = async (event: FormEvent, apply: boolean) => {
     event.preventDefault();
     let records: unknown;
-    try { records = JSON.parse(raw); } catch { setMessage("Panchangam rows must be valid JSON."); return; }
+    try { records = parsePanchangamRows(raw); } catch { setMessage("Panchangam rows must be valid JSON."); return; }
     if (!Array.isArray(records)) { setMessage("Panchangam rows must be a JSON array."); return; }
     const origin = import.meta.env.VITE_API_ORIGIN;
     if (!origin) { setMessage("Panchangam import requires the authenticated API."); return; }
