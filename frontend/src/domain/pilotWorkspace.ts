@@ -5,7 +5,7 @@ import { decryptPilotData, encryptPilotData, type PilotEnvelope } from './pilotE
 export interface PilotFileStore {
   create(fileName: string, envelope: PilotEnvelope): Promise<{ id: string }>
   read(fileId: string): Promise<unknown>
-  write(fileId: string, envelope: PilotEnvelope): Promise<void>
+  write(fileId: string, value: unknown): Promise<void>
 }
 
 export class EncryptedPilotWorkspace {

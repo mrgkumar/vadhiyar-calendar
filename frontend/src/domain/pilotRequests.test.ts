@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, it } from 'vitest'
-import { createPilotKeyFromPassphrase, encryptPilotData } from './pilotEncryption'
+import { createAdminRequestKeyPair, decryptRequestAsAdmin } from './pilotKeys'
 import { appendPilotRequest, readPilotRequests, type PilotMutationRequest } from './pilotRequests'
 import type { PilotEnvelope } from './pilotEncryption'
 import type { PilotFileStore } from './pilotWorkspace'
@@ -13,11 +13,14 @@ class MemoryFiles implements PilotFileStore {
 }
 
 it('appends an idempotent encrypted assistant request', async () => {
-  const material = await createPilotKeyFromPassphrase('fictional-request-passphrase')
+  const keyPair = await createAdminRequestKeyPair()
   const files = new MemoryFiles()
-  await files.create('requests', await encryptPilotData(material.key, 'workspace', 'assistant-requests', { requests: [] }))
+  await files.create('requests', { requests: [] })
   const request: PilotMutationRequest = { requestId: 'request-1', workspaceId: 'workspace', assistantId: 'assistant', assignmentId: 'assignment-1', expectedVersion: 1, type: 'CONFIRM_ASSIGNMENT', createdAt: '2026-01-01T00:00:00Z' }
-  await appendPilotRequest(files, material.key, 'workspace', 'requests', request)
-  await appendPilotRequest(files, material.key, 'workspace', 'requests', request)
-  expect(await readPilotRequests(files, material.key, 'workspace', 'requests')).toEqual([request])
+  await appendPilotRequest(files, keyPair.publicKeyJwk, 'workspace', 'requests', request)
+  await appendPilotRequest(files, keyPair.publicKeyJwk, 'workspace', 'requests', request)
+  const requests = await readPilotRequests(files, keyPair.privateKey, 'workspace', 'requests')
+  expect(requests).toEqual([request])
+  const stored = (await files.read('requests')) as { requests: Array<{ envelope: PilotEnvelope & { wrappedKey: number[] } }> }
+  expect(await decryptRequestAsAdmin(keyPair.privateKey, 'workspace', stored.requests[0].envelope)).toEqual(request)
 })

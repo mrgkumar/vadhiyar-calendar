@@ -4,6 +4,7 @@ export interface PilotEnvelope {
   version: 1
   iv: number[]
   ciphertext: number[]
+  wrappedKey?: number[]
 }
 
 export interface PilotKeyMaterial {
