@@ -149,12 +149,38 @@ class SeriesService:
                     continue
                 normalized.append(row)
             except ValueError as error: warnings.append(f"record {index}: {error}")
+        warnings.extend(self._panchangam_coverage_warnings(normalized, now=now))
         if not apply:
             return PanchangamImportResult(preview=True, received=len(records), accepted=len(normalized), written=0, warnings=warnings)
         requests = [MutationRequest(request_id=uuid5(NAMESPACE_URL, f"{request_id}/{row['PanchangamDateID']}"), user_id=user.user_id, user_email=user.email,
             action="panchangam.import", entity_type="PanchangamDates", entity_id=UUID(row["PanchangamDateID"]), operation="CREATE", record=row) for row in normalized]
         if requests: self.repository.apply_batch(requests, now=now)
         return PanchangamImportResult(preview=False, received=len(records), accepted=len(normalized), written=len(requests), warnings=warnings)
+
+    @staticmethod
+    def _panchangam_coverage_warnings(records: list[dict[str, Any]], *, now: datetime | None) -> list[str]:
+        """Report source gaps without inventing or mutating any dates."""
+        grouped: dict[tuple[str, str], list[date]] = {}
+        for row in records:
+            try:
+                key = (str(row["PanchangamProfileID"]), str(row["SourceVersion"]))
+                grouped.setdefault(key, []).append(date.fromisoformat(str(row["GregorianDate"])))
+            except (KeyError, TypeError, ValueError):
+                continue
+        horizon = (now or datetime.now(UTC)).astimezone(UTC).date() + timedelta(days=365)
+        warnings: list[str] = []
+        for (profile_id, source_version), dates in grouped.items():
+            ordered = sorted(set(dates))
+            for previous, current in zip(ordered, ordered[1:]):
+                if current - previous > timedelta(days=1):
+                    warnings.append(
+                        f"PANCHANGAM_SOURCE_GAP: profile {profile_id} source {source_version} has no curated rows between {previous.isoformat()} and {current.isoformat()}"
+                    )
+            if ordered and ordered[-1] < horizon:
+                warnings.append(
+                    f"PANCHANGAM_SOURCE_COVERAGE_END_BEFORE_HORIZON: profile {profile_id} source {source_version} ends on {ordered[-1].isoformat()}; required horizon is {horizon.isoformat()}"
+                )
+        return warnings
 
     def create_series(self, user: ApplicationUser, data: EventSeriesCreate, *, request_id: UUID, now: datetime | None = None) -> SeriesMutationResult:
         self._require_admin(user)

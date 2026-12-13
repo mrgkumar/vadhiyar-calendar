@@ -198,11 +198,14 @@ Completed in this slice:
 4. Vara, Tithi/Nakshatra boundary timestamps, Yoga, Karana, local
    sunrise-to-next-sunrise boundaries, and source audit flags are now carried
    through the adapter, import schema, backend, and frontend cache contracts.
+5. Import preview/apply now reports source gaps and coverage ending before the
+   365-day horizon. Apply mutations produce the existing authoritative audit
+   records; preview remains zero-write.
 
 Remaining work:
 
-1. Confirm source corrections, horizon gaps, overrides, and historical
-   completed-occurrence handling in the reconciliation workflow.
+1. Confirm source corrections, overrides, and historical completed-occurrence
+   handling in the reconciliation workflow.
 2. Add profile-approved ritual windows and candidate-date matching only after
    the ritual requirements and source evidence are explicitly modeled.
 

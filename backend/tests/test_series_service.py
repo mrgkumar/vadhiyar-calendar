@@ -191,6 +191,24 @@ def test_panchangam_import_rejects_missing_profile_metadata() -> None:
     assert preview.accepted == 0 and any("PanchangamProfileID" in warning for warning in preview.warnings)
 
 
+def test_panchangam_import_reports_source_gaps_and_horizon_and_audits_apply() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = SeriesService(repo)
+    source = [
+        {"gregorianDate": "2027-07-18", "timezone": "Asia/Kolkata", "sourceLabel": "Vakya Panchangam", "sourceVersion": "v24.12.0", "panchangamProfileId": "vakya-thanjavur", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": False},
+        {"gregorianDate": "2027-07-20", "timezone": "Asia/Kolkata", "sourceLabel": "Vakya Panchangam", "sourceVersion": "v24.12.0", "panchangamProfileId": "vakya-thanjavur", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": False},
+    ]
+    request_id = uuid4()
+    preview = service.import_panchangam(owner, source, apply=False, request_id=request_id, now=datetime(2027, 7, 18, tzinfo=UTC))
+    assert preview.written == 0
+    assert any("PANCHANGAM_SOURCE_GAP" in warning for warning in preview.warnings)
+    assert any("PANCHANGAM_SOURCE_COVERAGE_END_BEFORE_HORIZON" in warning for warning in preview.warnings)
+    assert repo.list_rows("AuditLog") == []
+    applied = service.import_panchangam(owner, source, apply=True, request_id=uuid4(), now=datetime(2027, 7, 18, tzinfo=UTC))
+    assert applied.written == 2
+    assert any(row["Action"] == "panchangam.import" for row in repo.list_rows("AuditLog"))
+
+
 def test_panchangam_import_deduplicates_new_retries_and_generation_uses_one_source_row_per_date() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = SeriesService(repo)

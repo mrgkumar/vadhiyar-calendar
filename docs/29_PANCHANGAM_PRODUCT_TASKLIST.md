@@ -99,11 +99,11 @@ general astrology dashboard.
 - [x] Validate adapter-shaped rows in the frontend before an import request.
 - [x] Show source version and profile in the review screen.
 - [ ] Show reason codes for rejected or unresolved matches.
-- [ ] Add source coverage and horizon checks.
+- [x] Add source coverage and horizon checks.
 - [x] Add `Series Health` for missing or stale Panchangam coverage.
 - [x] Preserve one-off occurrence overrides during regeneration.
 - [ ] Require reconciliation preview before destructive rule/source changes.
-- [ ] Add audit records for import, approval, override, and reconciliation.
+- [x] Add audit records for import, approval, override, and reconciliation.
 
 ## Data shape to implement
 
