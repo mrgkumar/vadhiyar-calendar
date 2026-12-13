@@ -191,6 +191,46 @@ Before implementation:
 
 No files in the Vakya repository were modified during this assessment.
 
+## Decision update: integrate Vakya Panchangam
+
+The project will integrate Vakya Panchangam as the Panchangam source pipeline.
+This moves Panchangam from a deferred idea to the next implementation stream,
+while preserving the v1.2 authority boundary.
+
+The integration will be layered:
+
+```text
+Vakya source modules
+        ↓
+versioned adapter / export boundary
+        ↓
+curated PanchangamDate records
+        ↓
+review + provenance validation
+        ↓
+calendar hub recurrence matcher
+        ↓
+generated event occurrences
+```
+
+The first implementation target is a read-only adapter that produces the MVP
+source modes:
+
+```text
+PANCHANGAM_AMAVASYA
+PANCHANGAM_NAKSHATRA
+PANCHANGAM_TITHI
+```
+
+The adapter must retain source version, source location/profile, source date,
+observance date, matching rule, generation timestamp, and audit/provenance
+metadata. It must never silently overwrite approved historical occurrences.
+
+The Vakya engine remains a separately tested dependency boundary. Any generated
+date must enter the hub through the curated import/review path before it can
+become authoritative. Direct unreviewed browser calculation is not part of the
+integration.
+
 ## Recommended execution order
 
 ### P0 — Finish and verify the serverless pilot
@@ -198,10 +238,11 @@ No files in the Vakya repository were modified during this assessment.
 Complete the live Drive review/publish loop, connect the projection cache to
 operational screens, deploy GitHub Pages, and perform the two-account smoke.
 
-### P1 — Panchangam adapter spike
+### P1 — Panchangam adapter and curated import
 
-Use the Vakya repository to define and test a curated export/import boundary,
-without embedding astronomical calculations into the calendar hub runtime.
+Use the Vakya repository to implement and test the curated export/import
+boundary, then add the approved `PanchangamDates` import path without embedding
+unreviewed astronomical calculations into the calendar hub runtime.
 
 ### P2 — Pilot hardening
 
