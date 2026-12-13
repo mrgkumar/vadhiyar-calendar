@@ -608,7 +608,7 @@ export default function App() {
       if (cancelled) return;
       stopBackgroundSync = startBackgroundSyncLifecycle(synchronize);
     };
-    void load().catch((error: unknown) => { if (!cancelled) { setWorkspaceError(error); console.error(error); } });
+    void load().catch((error: unknown) => { if (!cancelled) setWorkspaceError(error); });
     return () => { cancelled = true; stopBackgroundSync(); unsubscribeOutbox(); if (db) outboxCoordinatorFor(db).close(); if (dbRef.current === db) dbRef.current = undefined; void db?.close(); };
   }, [role, session.status, sessionSubject, authenticatedUser]);
   const acceptAuthenticatedUser = (user: CurrentUser) => { setWorkspaceReady(false); setWorkspaceError(undefined); setSession({ status: "AUTHENTICATED", user }); };

@@ -1,6 +1,6 @@
 # GitHub Pages deployment scaffold
 
-The frontend will be built with Vite and deployed by GitHub Actions. Configure the repository Pages source as GitHub Actions and provide only public values (`VITE_API_ORIGIN`, `VITE_GOOGLE_CLIENT_ID`, `VITE_ENVIRONMENT`) to the frontend build.
+The frontend will be built with Vite and deployed by GitHub Actions. Configure the repository Pages source as GitHub Actions and provide only public values (`VITE_GOOGLE_CLIENT_ID`, restricted `VITE_GOOGLE_PICKER_API_KEY`, `VITE_ENVIRONMENT`). Leave `VITE_API_ORIGIN` empty for the browser-only pilot. Never publish passphrases, tokens, private keys, ciphertext contents, or client data.
 
 Live GitHub Pages deployment is Phase 0B and remains NOT YET VERIFIED.
 
