@@ -19,13 +19,13 @@ general astrology dashboard.
 
 ### Tradition and location profiles
 
-- [ ] Define a typed Panchangam profile.
-- [ ] Store city/location, latitude, longitude, and timezone.
-- [ ] Store calculation tradition: `VAKYA` or future `DRIK`.
-- [ ] Store regional calendar preference: Tamil, Kannada, Telugu, Malayalam.
-- [ ] Store solar/lunar month convention.
-- [ ] Store sunrise/sunset source and profile version.
-- [ ] Store language and transliteration preferences.
+- [x] Define a typed Panchangam profile.
+- [x] Define city/location, latitude, longitude, and timezone fields.
+- [x] Define calculation tradition: `VAKYA` or future `DRIK`.
+- [x] Define regional calendar preference: Tamil, Kannada, Telugu, Malayalam.
+- [x] Define solar/lunar month convention.
+- [x] Define sunrise/sunset source and profile version.
+- [x] Define language and transliteration preferences.
 - [ ] Require the profile when importing or generating Panchangam data.
 
 ### Daily Panchangam record
