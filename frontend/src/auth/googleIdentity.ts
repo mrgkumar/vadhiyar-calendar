@@ -9,7 +9,23 @@ export interface GoogleIdentityApi {
       renderButton(element: object, options: { theme: string; size: string; text: string; shape: string }): void;
       cancel(): void;
     };
+    oauth2: {
+      initTokenClient(options: {
+        client_id: string;
+        scope: string;
+        callback: (response: GoogleTokenResponse) => void;
+      }): GoogleTokenClient;
+    };
   };
+}
+
+export interface GoogleTokenResponse {
+  access_token?: string;
+  error?: string;
+}
+
+export interface GoogleTokenClient {
+  requestAccessToken(options?: { prompt?: string }): void;
 }
 
 declare global {
@@ -38,4 +54,21 @@ export function loadGoogleIdentity(): Promise<GoogleIdentityApi> {
     if (!existing) document.head.appendChild(script);
   }).catch((error) => { scriptPromise = undefined; throw error; });
   return scriptPromise;
+}
+
+export const PILOT_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+
+export async function requestPilotDriveToken(clientId: string): Promise<string> {
+  const api = await loadGoogleIdentity();
+  return new Promise((resolve, reject) => {
+    const tokenClient = api.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: PILOT_DRIVE_SCOPE,
+      callback: (response) => {
+        if (response.access_token) resolve(response.access_token);
+        else reject(new Error(response.error ?? "GOOGLE_DRIVE_TOKEN_FAILED"));
+      },
+    });
+    tokenClient.requestAccessToken({ prompt: "consent" });
+  });
 }
