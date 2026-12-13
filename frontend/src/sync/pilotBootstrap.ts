@@ -1,3 +1,5 @@
+/* global JsonWebKey */
+
 import type { VadhiyarDatabase } from '../db/database'
 
 export interface PilotProjection {
@@ -5,6 +7,7 @@ export interface PilotProjection {
   recipient: string
   datasetGeneration: string
   authorizationVersion: number
+  requestPublicKeyJwk?: JsonWebKey
   expiresAt?: string
   events?: Array<Record<string, unknown>>
   clients?: Array<Record<string, unknown>>
