@@ -5,6 +5,19 @@ import { VadhiyarDatabase } from "../db/database";
 
 describe("foundation shell", () => { it("renders primary navigation", async () => { render(<App />); expect(screen.getByText("Home")).toBeInTheDocument(); expect(await screen.findByText("Command Center")).toBeInTheDocument(); }); });
 
+describe("Panchangam overview", () => {
+  it("shows the cached fictional Thanjavur reference in More", async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+    expect(await screen.findByTestId("panchangam-overview")).toBeInTheDocument();
+    expect(screen.getByText("Panchangam")).toBeInTheDocument();
+    expect(screen.getByText("Thanjavur")).toBeInTheDocument();
+    expect(await screen.findByText("Fictional Tithi")).toBeInTheDocument();
+    expect(screen.getByText("Fictional Nakshatra")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+  });
+});
+
 describe("lead command center", () => {
   it("surfaces cached operational attention categories", async () => {
     render(<App />);
