@@ -78,6 +78,14 @@ def main() -> int:
     requirements = yaml.safe_load((ROOT / "contracts/requirements.yaml").read_text())
     sheet = yaml.safe_load((ROOT / "contracts/sheet_schema.yaml").read_text())
     openapi = yaml.safe_load((ROOT / "contracts/openapi.yaml").read_text())
+    serverless = yaml.safe_load((ROOT / "contracts/serverless_pilot.yaml").read_text())
+
+    if serverless["filePurposes"] != ["master", "assistant-projection", "assistant-requests"]:
+        fail("serverless pilot file purposes drift")
+    if serverless["requestStates"] != ["QUEUED", "SUBMITTED", "APPROVED", "REJECTED", "STALE", "REVOKED"]:
+        fail("serverless pilot request states drift")
+    if serverless["encryption"]["algorithm"] != "AES-256-GCM" or serverless["encryption"]["requestKeyWrapping"] != "RSA-OAEP-SHA-256":
+        fail("serverless pilot encryption contract drift")
 
     requirement_ids = [item["id"] for item in requirements["functionalRequirements"]]
     catalog_ids = sorted(set(re.findall(r"\bFR-\d{3}\b", (ROOT / "docs/18_REQUIREMENTS_CATALOG.md").read_text())))

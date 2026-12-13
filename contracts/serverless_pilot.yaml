@@ -1,0 +1,65 @@
+version: 1
+runtime: browser-only-pilot
+filePurposes:
+  - master
+  - assistant-projection
+  - assistant-requests
+requestStates:
+  - QUEUED
+  - SUBMITTED
+  - APPROVED
+  - REJECTED
+  - STALE
+  - REVOKED
+encryption:
+  algorithm: AES-256-GCM
+  requestKeyWrapping: RSA-OAEP-SHA-256
+  signatures: DEFERRED
+  aad: [vadhiyar-pilot, version, workspaceId, filePurpose]
+schemas:
+  WorkspaceManifest:
+    required: [version, workspaceId, datasetGeneration, authorizationVersion, expiresAt]
+    properties:
+      version: integer
+      workspaceId: string
+      datasetGeneration: string
+      authorizationVersion: integer
+      expiresAt: string
+      members: array
+  AssistantProjection:
+    required: [version, workspaceId, recipient, datasetGeneration, authorizationVersion, expiresAt, events, assignments, tasks]
+    properties:
+      version: integer
+      workspaceId: string
+      recipient: string
+      datasetGeneration: string
+      authorizationVersion: integer
+      expiresAt: string
+      events: array
+      assignments: array
+      tasks: array
+  MutationRequest:
+    required: [version, requestId, workspaceId, assistantId, assignmentId, expectedVersion, type, createdAt, state]
+    properties:
+      version: integer
+      requestId: string
+      workspaceId: string
+      assistantId: string
+      assignmentId: string
+      expectedVersion: integer
+      type: string
+      createdAt: string
+      state: string
+      note: string
+  MutationDecision:
+    required: [requestId, state, decidedAt]
+    properties:
+      requestId: string
+      state: string
+      decidedAt: string
+      reason: string
+  PilotKeyMetadata:
+    required: [algorithm, publicKeyJwk]
+    properties:
+      algorithm: string
+      publicKeyJwk: object
