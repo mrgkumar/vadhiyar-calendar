@@ -58,8 +58,14 @@ export function databaseName(identity: { environment: string; googleSubject: str
   return `vadhiyar-${identity.environment}-${identity.googleSubject}-${identity.datasetGeneration}`;
 }
 
+function todayInDefaultTimezone(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promise<void> {
-  const fixtureDate = new Date().toISOString().slice(0, 10);
+  const fixtureDate = todayInDefaultTimezone();
   const fixtureStart = `${fixtureDate}T01:00:00.000Z`;
   const fixtureEnd = `${fixtureDate}T02:00:00.000Z`;
   const secondFixtureStart = `${fixtureDate}T05:00:00.000Z`;

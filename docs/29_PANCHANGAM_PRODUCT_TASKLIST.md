@@ -79,7 +79,7 @@ general astrology dashboard.
 - [x] Show candidate date and time window.
 - [x] Show the reason the candidate matched.
 - [x] Show applicable exclusions or warnings.
-- [ ] Include priest availability and travel buffer when scheduling.
+- [x] Include priest availability and travel buffer when scheduling.
 - [x] Keep suggestions non-authoritative until explicitly accepted.
 
 ### Daily and ritual windows

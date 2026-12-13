@@ -1182,6 +1182,9 @@ components:
         requiredNakshatra: {type: [string, "null"]}
         requireAmavasya: {type: boolean, default: false}
         familyTradition: {type: [string, "null"]}
+        priestAvailableStartLocal: {type: [string, "null"], format: time, description: Optional local availability boundary for the priest being scheduled}
+        priestAvailableEndLocal: {type: [string, "null"], format: time, description: Optional local availability boundary for the priest being scheduled}
+        travelBufferMinutes: {type: integer, minimum: 0, maximum: 720, default: 0, description: Conservative buffer applied on both sides of the available window}
 
     PanchangamCandidateResult:
       type: object

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, time
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class PanchangamCandidateRequest(BaseModel):
@@ -20,6 +20,17 @@ class PanchangamCandidateRequest(BaseModel):
     required_nakshatra: str | None = Field(default=None, alias="requiredNakshatra")
     require_amavasya: bool = Field(default=False, alias="requireAmavasya")
     family_tradition: str | None = Field(default=None, alias="familyTradition")
+    priest_available_start_local: time | None = Field(default=None, alias="priestAvailableStartLocal")
+    priest_available_end_local: time | None = Field(default=None, alias="priestAvailableEndLocal")
+    travel_buffer_minutes: int = Field(default=0, ge=0, le=720, alias="travelBufferMinutes")
+
+    @model_validator(mode="after")
+    def validate_scheduling_context(self) -> "PanchangamCandidateRequest":
+        if (self.priest_available_start_local is None) != (self.priest_available_end_local is None):
+            raise ValueError("priest availability requires both start and end local times")
+        if self.priest_available_start_local is not None and self.priest_available_end_local <= self.priest_available_start_local:
+            raise ValueError("priest availability end must be after start")
+        return self
 
 
 class PanchangamCandidate(BaseModel):
@@ -66,6 +77,20 @@ def _warnings(row: dict[str, Any]) -> list[str]:
     return [str(item) for item in parsed] if isinstance(parsed, list) else ["SOURCE_WARNING_METADATA_INVALID"]
 
 
+def _local_minutes(value: Any) -> int | None:
+    if value in (None, ""):
+        return None
+    try:
+        parsed = value if isinstance(value, time) else time.fromisoformat(str(value))
+    except ValueError:
+        return None
+    return parsed.hour * 60 + parsed.minute
+
+
+def _format_local_minutes(value: int) -> str:
+    return f"{value // 60:02d}:{value % 60:02d}"
+
+
 def apply_event_type_requirements(request: PanchangamCandidateRequest, event_type: dict[str, Any]) -> PanchangamCandidateRequest:
     """Apply only an explicit structured panchangam block from EventTypes."""
     raw = event_type.get("DefaultRequirements")
@@ -98,6 +123,7 @@ def find_panchangam_candidates(rows: list[dict[str, Any]], request: PanchangamCa
         raise ValueError("requestedEnd must not precede requestedStart")
 
     candidates: list[PanchangamCandidate] = []
+    scheduling_rejections = 0
     for row in rows:
         try:
             observance_date = date.fromisoformat(str(_value(row, "observanceDate", "GregorianDate")))
@@ -127,16 +153,35 @@ def find_panchangam_candidates(rows: list[dict[str, Any]], request: PanchangamCa
             reason_codes.append("AMAVASYA_MATCH")
         if not reason_codes:
             reason_codes.append("PROFILE_DATE_MATCH")
+        warnings = _warnings(row)
+        window_start = _local_minutes(_value(row, "sunriseLocal", "SunriseLocal"))
+        window_end = _local_minutes(_value(row, "sunsetLocal", "SunsetLocal"))
+        if request.priest_available_start_local is not None and request.priest_available_end_local is not None:
+            availability_start = _local_minutes(request.priest_available_start_local)
+            availability_end = _local_minutes(request.priest_available_end_local)
+            if window_start is None or window_end is None or availability_start is None or availability_end is None:
+                scheduling_rejections += 1
+                continue
+            availability_start += request.travel_buffer_minutes
+            availability_end -= request.travel_buffer_minutes
+            window_start = max(window_start, availability_start)
+            window_end = min(window_end, availability_end)
+            if window_end <= window_start:
+                scheduling_rejections += 1
+                continue
+            reason_codes.append("PRIEST_AVAILABILITY_MATCH")
+            if request.travel_buffer_minutes:
+                warnings.append("TRAVEL_BUFFER_APPLIED")
         family_context = f" for {request.family_tradition} family tradition" if request.family_tradition else ""
         conditions = ", ".join(reason_codes)
         candidates.append(PanchangamCandidate(
             observanceDate=observance_date,
             ritualType=request.ritual_type,
-            timeWindowStartLocal=_value(row, "sunriseLocal", "SunriseLocal"),
-            timeWindowEndLocal=_value(row, "sunsetLocal", "SunsetLocal"),
+            timeWindowStartLocal=_format_local_minutes(window_start) if window_start is not None else None,
+            timeWindowEndLocal=_format_local_minutes(window_end) if window_end is not None else None,
             reasonCodes=reason_codes,
-            explanation=f"Curated Panchangam row matches {conditions}{family_context}. This is a suggestion pending explicit acceptance.",
-            warnings=_warnings(row),
+            explanation=f"Curated Panchangam row matches {conditions}{family_context}. This is a scheduling suggestion pending explicit acceptance.",
+            warnings=warnings,
             panchangamProfileId=request.panchangam_profile_id,
             calendarTradition=str(_value(row, "calendarTradition", "CalendarTradition", "")),
             sourceLabel=str(_value(row, "sourceLabel", "SourceLabel", "")),
@@ -145,6 +190,11 @@ def find_panchangam_candidates(rows: list[dict[str, Any]], request: PanchangamCa
         ))
     if candidates:
         return PanchangamCandidateResult(candidates=candidates)
+    if scheduling_rejections:
+        return PanchangamCandidateResult(
+            unresolvedReasonCodes=["NO_SCHEDULABLE_MATCH"],
+            unresolvedExplanation=f"The approved Panchangam dates matched, but no date has a schedulable window within priest availability and the requested travel buffer for {request.ritual_type}.",
+        )
     conditions = request.required_tithi or request.required_nakshatra or ("Amavasya" if request.require_amavasya else "approved Panchangam conditions")
     return PanchangamCandidateResult(
         unresolvedReasonCodes=["NO_APPROVED_MATCH"],

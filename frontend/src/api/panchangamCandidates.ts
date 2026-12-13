@@ -33,6 +33,9 @@ export type PanchangamCandidateRequest = {
   requiredNakshatra?: string;
   requireAmavasya?: boolean;
   familyTradition?: string;
+  priestAvailableStartLocal?: string;
+  priestAvailableEndLocal?: string;
+  travelBufferMinutes?: number;
 };
 
 export type PanchangamCandidateResult = z.infer<typeof resultSchema>;
