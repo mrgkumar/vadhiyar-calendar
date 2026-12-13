@@ -41,6 +41,11 @@ test("normalizes a Vakya day into a provenance-bearing PanchangamDate row", () =
         yoga: { atSunrise: "Vaidhṛti" },
         karana: { atSunrise: "Viṣṭi" },
       },
+      solarWindows: {
+        rahuKala: { startLocal: "16:21", endLocal: "17:56", source: "solar-period-rules", evidenceStatus: "SOURCE_AUDITED" },
+        yamagandam: { startLocal: "11:40", endLocal: "13:15", source: "solar-period-rules", evidenceStatus: "SOURCE_AUDITED" },
+        gulika: { startLocal: "14:00", endLocal: "15:35", source: "solar-period-rules", evidenceStatus: "SOURCE_AUDITED_ARITHMETIC_CONTEXTUAL" },
+      },
     },
   });
 
@@ -71,6 +76,9 @@ test("normalizes a Vakya day into a provenance-bearing PanchangamDate row", () =
     PanchangamDayEndLocal: "2027-07-19T06:03:00+05:30",
     SourceWarningJSON: "[]",
     BoundaryAuditJSON: "{\"basis\":\"SOURCE_TRANSITIONS\",\"engine\":\"v017\",\"previousDate\":\"2027-07-17\",\"nextDate\":\"2027-07-19\"}",
+    RahuKalamJSON: "{\"startLocal\":\"16:21\",\"endLocal\":\"17:56\",\"source\":\"solar-period-rules\",\"evidenceStatus\":\"SOURCE_AUDITED\"}",
+    YamagandamJSON: "{\"startLocal\":\"11:40\",\"endLocal\":\"13:15\",\"source\":\"solar-period-rules\",\"evidenceStatus\":\"SOURCE_AUDITED\"}",
+    GulikaKalamJSON: "{\"startLocal\":\"14:00\",\"endLocal\":\"15:35\",\"source\":\"solar-period-rules\",\"evidenceStatus\":\"SOURCE_AUDITED_ARITHMETIC_CONTEXTUAL\"}",
     Verified: false,
     ImportedAt: "",
     RecordState: "INCOMPLETE",

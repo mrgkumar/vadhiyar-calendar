@@ -158,6 +158,7 @@ Masa | Paksha | Tithi | TithiStartLocal | TithiEndLocal | Nakshatra |
 NakshatraStartLocal | NakshatraEndLocal | Yoga | Karana | IsAmavasya |
 SourceLabel | SourceVersion | SourceRevision | SunriseLocal | SunsetLocal |
 PanchangamDayStartLocal | PanchangamDayEndLocal | SourceWarningJSON | BoundaryAuditJSON |
+RahuKalamJSON | YamagandamJSON | GulikaKalamJSON |
 Verified | ImportedAt | RecordState |
 Version | CreatedAt | CreatedBy | UpdatedAt | UpdatedBy | DeletedAt
 ```

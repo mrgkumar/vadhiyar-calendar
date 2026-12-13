@@ -4,9 +4,12 @@ import vm from "node:vm";
 
 const MODULES = [
   "src/core/dates.js",
+  "src/core/evidence-contract.js",
   "src/data/ravi.js",
   "src/engine/vakya-v017.js",
   "src/calendar/panchanga-intervals.js",
+  "src/muhurta/solar-period-rules.js",
+  "src/muhurta/solar-periods.js",
 ];
 
 const DAY_MS = 86_400_000;
@@ -89,6 +92,11 @@ function boundaryFor({ date, kind, sourceDay, previousSourceDay, nextSourceDay, 
   };
 }
 
+function solarWindowPayload(window) {
+  if (!window) return {};
+  return { startLocal: window.startLocal ?? "", endLocal: window.endLocal ?? "", source: window.source ?? "", evidenceStatus: window.evidenceStatus ?? "" };
+}
+
 export function validateVakyaRows(rows) {
   const errors = [];
   const dates = [];
@@ -151,6 +159,9 @@ export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, 
     PanchangamDayEndLocal: localDateTime(dateShift(date, 1), nextSourceDay?.sunrise ?? "", 0, utcOffset),
     SourceWarningJSON: JSON.stringify(warnings),
     BoundaryAuditJSON: JSON.stringify({ basis: "SOURCE_TRANSITIONS", engine: sourceDay.engine ?? "", previousDate: previousSourceDay?.date ?? null, nextDate: nextSourceDay?.date ?? null }),
+    RahuKalamJSON: JSON.stringify(solarWindowPayload(sourceDay.solarWindows?.rahuKala)),
+    YamagandamJSON: JSON.stringify(solarWindowPayload(sourceDay.solarWindows?.yamagandam)),
+    GulikaKalamJSON: JSON.stringify(solarWindowPayload(sourceDay.solarWindows?.gulika)),
     Verified: Boolean(verified),
     ImportedAt: importedAt,
     RecordState: recordState,
@@ -205,6 +216,13 @@ export function exportVakyaDates({ sourceRoot, startDate, endDate, timezone = DE
   const rows = [];
   for (let date = startDate; date <= endDate; date = dateShift(date, 1)) {
     const sourceDay = vakya.Engines.V017.rawDay(date);
+    const solar = vakya.Muhurta?.SolarPeriods?.computeSolarMuhurtas({ weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), sunriseMs: sourceDay.sunriseMs, sunsetMs: sourceDay.sunsetMs, nextSunriseMs: sourceDay.nextSunriseMs });
+    sourceDay.solarWindows = Object.fromEntries([["rahuKala", "rahuKala"], ["yamagandam", "yamaganda"], ["gulika", "gulika"]].map(([outputKey, sourceKey]) => {
+      const item = solar?.[sourceKey];
+      if (!item) return [outputKey, undefined];
+      const clock = (ms) => new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));
+      return [outputKey, { startLocal: clock(item.startMs), endLocal: clock(item.endMs), source: item.source, evidenceStatus: item.evidenceStatus }];
+    }));
     const previousSourceDay = vakya.Engines.V017.rawDay(dateShift(date, -1));
     const nextSourceDay = vakya.Engines.V017.rawDay(dateShift(date, 1));
     rows.push(normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, previousSourceDay, nextSourceDay, importedAt }));

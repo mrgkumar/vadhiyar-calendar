@@ -207,6 +207,9 @@ Completed in this slice:
 7. Candidate searches can reference a managed EventType; its structured
    `DefaultRequirements.panchangam` block supplies the approved conditions
    without adding a new worksheet or allowing arbitrary rule execution.
+8. The adapter now carries Vakya SolarPeriods provider output for Rahu Kalam,
+   Yamagandam, and Gulika Kalam with source/evidence metadata; it does not
+   label those windows universally auspicious.
 
 Remaining work:
 
