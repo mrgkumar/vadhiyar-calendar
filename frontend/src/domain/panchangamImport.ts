@@ -27,3 +27,16 @@ export function parsePanchangamRows(raw: string): PanchangamImportRow[] {
     return row;
   });
 }
+
+export function summarizePanchangamRows(rows: PanchangamImportRow[]) {
+  const sourceLabels = [...new Set(rows.map((row) => String(value(row, "sourceLabel", "SourceLabel"))))].sort();
+  const sourceVersions = [...new Set(rows.map((row) => String(value(row, "sourceVersion", "SourceVersion"))))].sort();
+  const profileIds = [...new Set(rows.map((row) => {
+    const provenance = row.provenance;
+    return provenance && typeof provenance === "object" && !Array.isArray(provenance) && typeof (provenance as Record<string, unknown>).locationProfileId === "string"
+      ? String((provenance as Record<string, unknown>).locationProfileId)
+      : String(row.locationProfileId ?? "");
+  }).filter(Boolean))].sort();
+  const dates = rows.map((row) => String(value(row, "gregorianDate", "GregorianDate"))).sort();
+  return { sourceLabels, sourceVersions, profileIds, startDate: dates[0] ?? "", endDate: dates.at(-1) ?? "", count: rows.length };
+}

@@ -97,7 +97,7 @@ general astrology dashboard.
 - [x] Add Panchangam import preview.
 - [x] Add explicit approval before authoritative import.
 - [x] Validate adapter-shaped rows in the frontend before an import request.
-- [ ] Show source version and profile in the review screen.
+- [x] Show source version and profile in the review screen.
 - [ ] Show reason codes for rejected or unresolved matches.
 - [ ] Add source coverage and horizon checks.
 - [x] Add `Series Health` for missing or stale Panchangam coverage.
