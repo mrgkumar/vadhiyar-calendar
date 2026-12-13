@@ -74,13 +74,13 @@ general astrology dashboard.
 
 ### Candidate dates and time windows
 
-- [ ] Accept requested date range.
-- [ ] Match ritual type to approved Panchangam conditions.
-- [ ] Show candidate date and time window.
-- [ ] Show the reason the candidate matched.
-- [ ] Show applicable exclusions or warnings.
+- [x] Accept requested date range.
+- [x] Match ritual type to approved Panchangam conditions.
+- [x] Show candidate date and time window.
+- [x] Show the reason the candidate matched.
+- [x] Show applicable exclusions or warnings.
 - [ ] Include priest availability and travel buffer when scheduling.
-- [ ] Keep suggestions non-authoritative until explicitly accepted.
+- [x] Keep suggestions non-authoritative until explicitly accepted.
 
 ### Daily and ritual windows
 
@@ -98,7 +98,7 @@ general astrology dashboard.
 - [x] Add explicit approval before authoritative import.
 - [x] Validate adapter-shaped rows in the frontend before an import request.
 - [x] Show source version and profile in the review screen.
-- [ ] Show reason codes for rejected or unresolved matches.
+- [x] Show reason codes for rejected or unresolved matches.
 - [x] Add source coverage and horizon checks.
 - [x] Add `Series Health` for missing or stale Panchangam coverage.
 - [x] Preserve one-off occurrence overrides during regeneration.

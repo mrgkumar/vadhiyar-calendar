@@ -17,6 +17,7 @@ from app.services.events import EventNotFoundError
 from app.services.series import (EventSeriesCreate, PanchangamImportResult, ReconciliationRequiredError, SeriesGenerationResult,
                                  SeriesMutationResult, SeriesNotFoundError, SeriesReconciliationPreview, SeriesReconciliationResult,
                                  SeriesService, SeriesServiceUnavailable, UnavailableSeriesService)
+from app.services.panchangam import PanchangamCandidateRequest, PanchangamCandidateResult
 from app.runtime import get_runtime_repository
 
 router = APIRouter(tags=["recurrence"])
@@ -74,6 +75,13 @@ def import_panchangam(payload: PanchangamImportInput, idempotency_key: UUID = He
     except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
     except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
     except (RepositoryVersionConflict, IdempotencyConflict) as error: raise HTTPException(status_code=409, detail="MUTATION_CONFLICT") from error
+
+
+@router.post("/panchangam/candidates", operation_id="findPanchangamCandidates", response_model=PanchangamCandidateResult)
+def candidate_dates(payload: PanchangamCandidateRequest, session: AuthenticatedSession = Depends(require_admin_session), service=Depends(get_series_service)):
+    try: return service.candidate_dates(session.user, payload)
+    except SeriesServiceUnavailable as error: raise HTTPException(status_code=503, detail="SERIES_SERVICE_UNAVAILABLE") from error
+    except ValueError as error: raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @router.get("/event-series", operation_id="listEventSeries", response_model=list[dict[str, object]])

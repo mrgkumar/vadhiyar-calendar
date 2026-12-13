@@ -201,13 +201,18 @@ Completed in this slice:
 5. Import preview/apply now reports source gaps and coverage ending before the
    365-day horizon. Apply mutations produce the existing authoritative audit
    records; preview remains zero-write.
+6. Admin candidate-date search now matches verified curated rows by profile,
+   Tithi/Nakshatra/Amavasya conditions and returns explainable, explicitly
+   non-authoritative suggestions through the API and More screen.
 
 Remaining work:
 
 1. Confirm source corrections, overrides, and historical completed-occurrence
    handling in the reconciliation workflow.
-2. Add profile-approved ritual windows and candidate-date matching only after
-   the ritual requirements and source evidence are explicitly modeled.
+2. Link candidate conditions to managed ceremony types and persisted family
+   ritual profiles.
+3. Add profile-approved ritual windows and priest availability/travel-buffer
+   checks.
 
 No files in the Vakya repository were modified during this assessment.
 

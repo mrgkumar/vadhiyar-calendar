@@ -624,6 +624,23 @@ paths:
         "200": {description: Preview or applied import summary}
         "422": {description: PANCHANGAM_SOURCE_INVALID}
 
+  /panchangam/candidates:
+    post:
+      operationId: findPanchangamCandidates
+      description: ADMIN-only, read-only candidate suggestions from verified curated Panchangam rows. Suggestions never create or mutate events.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PanchangamCandidateRequest"}
+      responses:
+        "200":
+          description: Non-authoritative candidate dates with reasons, warnings, and source provenance
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PanchangamCandidateResult"}
+        "422": {description: Invalid requested date range or candidate conditions}
+
   /event-series:
     get:
       operationId: listEventSeries
@@ -1135,3 +1152,43 @@ components:
           properties:
             previewFingerprint: {type: string, minLength: 64, maxLength: 64}
             approved: {type: boolean, const: true}
+
+    PanchangamCandidateRequest:
+      type: object
+      required: [ritualType, requestedStart, requestedEnd, panchangamProfileId]
+      properties:
+        ritualType: {type: string, minLength: 1}
+        requestedStart: {type: string, format: date}
+        requestedEnd: {type: string, format: date}
+        panchangamProfileId: {type: string, minLength: 1}
+        requiredTithi: {type: [string, "null"]}
+        requiredNakshatra: {type: [string, "null"]}
+        requireAmavasya: {type: boolean, default: false}
+        familyTradition: {type: [string, "null"]}
+
+    PanchangamCandidateResult:
+      type: object
+      required: [candidates, unresolvedReasonCodes, unresolvedExplanation]
+      properties:
+        candidates:
+          type: array
+          items:
+            type: object
+            required: [observanceDate, status, ritualType, reasonCodes, explanation, panchangamProfileId, calendarTradition, sourceLabel, sourceVersion, sourceRevision, requiresExplicitAcceptance]
+            properties:
+              observanceDate: {type: string, format: date}
+              status: {type: string, enum: [SUGGESTED]}
+              ritualType: {type: string}
+              timeWindowStartLocal: {type: [string, "null"]}
+              timeWindowEndLocal: {type: [string, "null"]}
+              reasonCodes: {type: array, items: {type: string}}
+              explanation: {type: string}
+              warnings: {type: array, items: {type: string}}
+              panchangamProfileId: {type: string}
+              calendarTradition: {type: string}
+              sourceLabel: {type: string}
+              sourceVersion: {type: string}
+              sourceRevision: {type: string}
+              requiresExplicitAcceptance: {type: boolean, const: true}
+        unresolvedReasonCodes: {type: array, items: {type: string}}
+        unresolvedExplanation: {type: string}

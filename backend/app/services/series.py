@@ -16,6 +16,7 @@ from app.repositories.transactional import MutationRequest, TransactionalInMemor
 from app.recurrence.service import EventSeriesDefinition, GeneratedOccurrence, PanchangamDate, RecurrenceGenerator
 from app.services.clients import ClientNotFoundError
 from app.services.events import EventNotFoundError
+from app.services.panchangam import PanchangamCandidateRequest, PanchangamCandidateResult, find_panchangam_candidates
 
 
 def _as_bool(value: Any) -> bool:
@@ -109,6 +110,11 @@ class SeriesService:
 
     def list_panchangam(self, user: ApplicationUser) -> list[dict[str, Any]]:
         return [dict(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
+
+    def candidate_dates(self, user: ApplicationUser, request: PanchangamCandidateRequest) -> PanchangamCandidateResult:
+        self._require_admin(user)
+        rows = [dict(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
+        return find_panchangam_candidates(rows, request)
 
     def list_series(self, user: ApplicationUser) -> list[dict[str, Any]]:
         return [dict(row) for row in self.repository.list_rows("EventSeries") if not row.get("DeletedAt")]
@@ -428,6 +434,7 @@ class UnavailableSeriesService:
     def get_series(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def health(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def import_panchangam(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
+    def candidate_dates(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def create_series(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def generate(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")
     def preview_reconciliation(self, *args, **kwargs): raise SeriesServiceUnavailable("authoritative recurrence repository is not configured")

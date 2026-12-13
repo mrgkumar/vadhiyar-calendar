@@ -105,6 +105,17 @@ No browser-direct source access.
 
 ## Recurrence generation
 
+## Panchangam candidate suggestions
+
+`POST /panchangam/candidates` is an ADMIN-only, read-only query over verified
+curated `PanchangamDates` rows. It accepts a ritual type, requested date range,
+profile, and optional Tithi/Nakshatra/Amavasya conditions. Each result includes
+reason codes, source provenance, source warnings, and a local daylight window.
+
+Results are explicitly `SUGGESTED` and require explicit acceptance before any
+event or authoritative scheduling record is created. No browser-side astronomy
+or silent mutation is performed.
+
 `POST /event-series/{id}/generate` generates only missing occurrences, preserves overrides, is retry-safe, and returns generation/Series Health summary. Material rule changes may return `409 RECURRENCE_RECONCILIATION_REQUIRED` with a keep/preserve/obsolete/create preview; destructive reconciliation requires explicit admin confirmation.
 
 The explicit material-change flow is:
