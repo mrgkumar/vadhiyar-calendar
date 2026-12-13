@@ -134,6 +134,33 @@ def test_panchangam_preview_writes_zero_and_source_driven_series_generates_idemp
     assert retry.replayed is True and len(repo.list_rows("Events")) == 1
 
 
+def test_panchangam_import_accepts_vakya_adapter_sheet_rows() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = SeriesService(repo)
+    source = [{
+        "PanchangamDateID": "vakya-v24.12.0-fictional-2027-07-18",
+        "GregorianDate": "2027-07-18",
+        "Timezone": "Asia/Kolkata",
+        "Masa": "",
+        "Paksha": "SHUKLA",
+        "Tithi": "SHUKLA_PANCHAMI",
+        "Nakshatra": "ROHINI",
+        "IsAmavasya": False,
+        "SourceLabel": "Vakya Panchangam",
+        "SourceVersion": "v24.12.0",
+        "Verified": False,
+    }]
+
+    preview = service.import_panchangam(owner, source, apply=False, request_id=uuid4())
+    assert preview.accepted == 1 and preview.written == 0
+    applied = service.import_panchangam(owner, source, apply=True, request_id=uuid4())
+    assert applied.written == 1
+    row = repo.list_rows("PanchangamDates")[0]
+    assert row["Timezone"] == "Asia/Kolkata"
+    assert row["Tithi"] == "SHUKLA_PANCHAMI"
+    assert row["Nakshatra"] == "ROHINI"
+
+
 def test_panchangam_import_deduplicates_new_retries_and_generation_uses_one_source_row_per_date() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = SeriesService(repo)

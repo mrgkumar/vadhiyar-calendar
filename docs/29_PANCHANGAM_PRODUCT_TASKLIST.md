@@ -41,15 +41,15 @@ general astrology dashboard.
 
 ### Vakya adapter
 
-- [ ] Identify the stable Vakya public interface for daily intervals.
-- [ ] Use `src/engine/vakya-v017.js` through an explicit adapter boundary.
-- [ ] Use `src/calendar/panchanga-intervals.js` for interval and Amavasya logic.
+- [x] Identify the stable Vakya public interface for daily intervals.
+- [x] Use `src/engine/vakya-v017.js` through an explicit adapter boundary.
+- [x] Use `src/calendar/panchanga-intervals.js` for interval and Amavasya logic.
 - [ ] Do not copy generated `dist` HTML into the calendar hub.
 - [ ] Do not modify the Vakya repository as part of calendar-hub work.
 - [ ] Pin the source revision/version used for an import.
-- [ ] Add an adapter fixture with fictional dates and locations.
-- [ ] Add protected regression cases from the Vakya repository.
-- [ ] Produce a normalized export suitable for `PanchangamDates`.
+- [x] Add an adapter fixture with fictional dates and locations.
+- [x] Add protected regression cases from the Vakya repository.
+- [x] Produce a normalized export suitable for `PanchangamDates`.
 
 ### MVP observances and recurrence inputs
 

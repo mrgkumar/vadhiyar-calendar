@@ -181,7 +181,13 @@ curated source data.
 
 ### Next Panchangam work
 
-Before implementation:
+The first adapter slice is now implemented in
+[`scripts/panchangam/vakya_adapter.mjs`](../scripts/panchangam/vakya_adapter.mjs)
+with focused Node tests and a real-source smoke export. The backend import
+normalizer also accepts the adapter's physical sheet-column output while
+retaining preview, admin authorization, idempotency, and audit behavior.
+
+Remaining work:
 
 1. Identify the exact Vakya export/API that can produce the three MVP source
    modes: Amavasya, Nakṣatra, and Tithi.
