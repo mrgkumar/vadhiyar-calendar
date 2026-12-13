@@ -113,6 +113,9 @@ These remain outside the current serverless pilot:
 The written sequence remains in
 [`docs/13_IMPLEMENTATION_PLAN.md`](13_IMPLEMENTATION_PLAN.md).
 
+The detailed Panchangam requirements are tracked in
+[`docs/29_PANCHANGAM_PRODUCT_TASKLIST.md`](29_PANCHANGAM_PRODUCT_TASKLIST.md).
+
 ## Vakya Panchangam reuse assessment
 
 ### Repository inspected

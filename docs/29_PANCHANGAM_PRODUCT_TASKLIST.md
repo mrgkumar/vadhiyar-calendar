@@ -1,0 +1,160 @@
+# Panchangam Product Task List
+
+**Status:** Planned for implementation  
+**Priority:** P1 after the serverless pilot integration loop  
+**Source implementation:** `/home/ganesh/Documents/Research/vakiya_panchangam`  
+**Primary source boundary:** curated, versioned Panchangam data; no silent date invention
+
+## Product goal
+
+For a South Indian purohit, Panchangam must answer:
+
+> Which date and time should I offer this family, according to their tradition
+> and location—and why?
+
+The system should be an explainable ritual-date and scheduling aid, not a
+general astrology dashboard.
+
+## MVP task list
+
+### Tradition and location profiles
+
+- [ ] Define a typed Panchangam profile.
+- [ ] Store city/location, latitude, longitude, and timezone.
+- [ ] Store calculation tradition: `VAKYA` or future `DRIK`.
+- [ ] Store regional calendar preference: Tamil, Kannada, Telugu, Malayalam.
+- [ ] Store solar/lunar month convention.
+- [ ] Store sunrise/sunset source and profile version.
+- [ ] Store language and transliteration preferences.
+- [ ] Require the profile when importing or generating Panchangam data.
+
+### Daily Panchangam record
+
+- [ ] Model Vara / weekday.
+- [ ] Model Tithi, including start and end timestamps.
+- [ ] Model Nakshatra, including start and end timestamps.
+- [ ] Model Yoga.
+- [ ] Model Karana.
+- [ ] Model sunrise, sunset, and the local Panchangam day boundary.
+- [ ] Preserve source version, profile, import timestamp, and provenance.
+- [ ] Preserve source warnings and boundary/audit flags.
+
+### Vakya adapter
+
+- [ ] Identify the stable Vakya public interface for daily intervals.
+- [ ] Use `src/engine/vakya-v017.js` through an explicit adapter boundary.
+- [ ] Use `src/calendar/panchanga-intervals.js` for interval and Amavasya logic.
+- [ ] Do not copy generated `dist` HTML into the calendar hub.
+- [ ] Do not modify the Vakya repository as part of calendar-hub work.
+- [ ] Pin the source revision/version used for an import.
+- [ ] Add an adapter fixture with fictional dates and locations.
+- [ ] Add protected regression cases from the Vakya repository.
+- [ ] Produce a normalized export suitable for `PanchangamDates`.
+
+### MVP observances and recurrence inputs
+
+- [ ] Support `PANCHANGAM_AMAVASYA`.
+- [ ] Support `PANCHANGAM_NAKSHATRA`.
+- [ ] Support `PANCHANGAM_TITHI`.
+- [ ] Record the matching rule and source condition for every result.
+- [ ] Record the Gregorian observance date selected by the curated source.
+- [ ] Never calculate a replacement date in the browser.
+- [ ] Never silently replace an approved historical occurrence.
+
+### Purohit/client ritual profile
+
+- [ ] Link Panchangam requirements to ceremony type.
+- [ ] Capture family tradition when it affects date selection.
+- [ ] Capture gotra only when required by the ritual workflow.
+- [ ] Capture pravara only when required by the ritual workflow.
+- [ ] Capture Janma Nakshatra and Janma Rashi only when required.
+- [ ] Capture previous annual observance date for recurring family rituals.
+- [ ] Avoid collecting a complete horoscope by default.
+
+### Candidate dates and time windows
+
+- [ ] Accept requested date range.
+- [ ] Match ritual type to approved Panchangam conditions.
+- [ ] Show candidate date and time window.
+- [ ] Show the reason the candidate matched.
+- [ ] Show applicable exclusions or warnings.
+- [ ] Include priest availability and travel buffer when scheduling.
+- [ ] Keep suggestions non-authoritative until explicitly accepted.
+
+### Daily and ritual windows
+
+- [ ] Import or derive profile-approved Rahu Kalam.
+- [ ] Import or derive profile-approved Yamagandam.
+- [ ] Import or derive profile-approved Gulika Kalam.
+- [ ] Add Durmuhurtham only when the selected profile provides the rule.
+- [ ] Add Varjyam only when the selected profile provides the rule.
+- [ ] Treat Abhijit and other favorable windows as profile-specific.
+- [ ] Never label a window universally “auspicious” without an explanation.
+
+### Review, provenance, and safety
+
+- [ ] Add Panchangam import preview.
+- [ ] Add explicit approval before authoritative import.
+- [ ] Show source version and profile in the review screen.
+- [ ] Show reason codes for rejected or unresolved matches.
+- [ ] Add source coverage and horizon checks.
+- [ ] Add `Series Health` for missing or stale Panchangam coverage.
+- [ ] Preserve one-off occurrence overrides during regeneration.
+- [ ] Require reconciliation preview before destructive rule/source changes.
+- [ ] Add audit records for import, approval, override, and reconciliation.
+
+## Data shape to implement
+
+Each normalized date should be able to explain itself:
+
+```json
+{
+  "id": "panchangam-date-example",
+  "observanceDate": "2027-07-18",
+  "locationProfileId": "fictional-bengaluru-vakya",
+  "calendarTradition": "VAKYA",
+  "sourceVersion": "v24.12.0",
+  "sourceRevision": "recorded-at-import",
+  "tithi": "SHUKLA_PANCHAMI",
+  "nakshatra": "ROHINI",
+  "yoga": "FICTIONAL_SOURCE_VALUE",
+  "karana": "FICTIONAL_SOURCE_VALUE",
+  "sunriseLocal": "06:02",
+  "sunsetLocal": "18:48",
+  "matchingBasis": "NAKSHATRA_AT_RITUAL_BOUNDARY",
+  "sourceRecordReference": "fictional-source-row-001",
+  "provenanceStatus": "IMPORTED_PENDING_REVIEW",
+  "auditFlags": []
+}
+```
+
+The example values are fictional and must not be treated as a real Panchangam
+prediction.
+
+## Later enhancements
+
+- [ ] Full Muhurta rule packs for Upanayanam, विवाह, Griha Pravesham,
+  Seemantham, Namakaranam, Ayushya Homam, and other ceremony types.
+- [ ] Profile-specific festival calendars.
+- [ ] Tamil solar month and Sankranti observances.
+- [ ] Ekadashi, Pournami, Pradosham, Shashti, and Sankashti rule packs.
+- [ ] Mahalaya and annual Shraddha assistance.
+- [ ] Multilingual Tamil, Kannada, Telugu, Malayalam, and English display.
+- [ ] Candidate comparison and family-facing share view.
+- [ ] Additional calculation traditions after explicit source and ADR review.
+- [ ] Horoscope or compatibility features only as a separately approved scope.
+
+## Exit criteria
+
+The Panchangam phase is complete only when:
+
+- a Vakya source can be imported through a versioned adapter;
+- the import is previewable and explicitly approvable;
+- Amavasya, Nakshatra, and Tithi records have provenance;
+- recurrence generation is idempotent;
+- overrides survive regeneration;
+- source gaps produce visible Series Health warnings;
+- historical completed occurrences are preserved;
+- the result is covered by unit, adapter, contract, and integration tests;
+- a purohit can understand why a candidate date was selected.
+
