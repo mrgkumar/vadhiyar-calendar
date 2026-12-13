@@ -26,7 +26,7 @@ general astrology dashboard.
 - [x] Define solar/lunar month convention.
 - [x] Define sunrise/sunset source and profile version.
 - [x] Define language and transliteration preferences.
-- [ ] Require the profile when importing or generating Panchangam data.
+- [x] Require the profile when importing or generating Panchangam data.
 
 ### Daily Panchangam record
 
@@ -36,7 +36,7 @@ general astrology dashboard.
 - [ ] Model Yoga.
 - [ ] Model Karana.
 - [ ] Model sunrise, sunset, and the local Panchangam day boundary.
-- [ ] Preserve source version, profile, import timestamp, and provenance.
+- [x] Preserve source version, profile, import timestamp, and provenance.
 - [ ] Preserve source warnings and boundary/audit flags.
 
 ### Vakya adapter
@@ -46,7 +46,7 @@ general astrology dashboard.
 - [x] Use `src/calendar/panchanga-intervals.js` for interval and Amavasya logic.
 - [ ] Do not copy generated `dist` HTML into the calendar hub.
 - [ ] Do not modify the Vakya repository as part of calendar-hub work.
-- [ ] Pin the source revision/version used for an import.
+- [x] Pin the source revision/version used for an import.
 - [x] Add an adapter fixture with fictional dates and locations.
 - [x] Add protected regression cases from the Vakya repository.
 - [x] Produce a normalized export suitable for `PanchangamDates`.

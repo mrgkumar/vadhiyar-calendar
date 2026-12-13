@@ -153,19 +153,23 @@ Canonical domain vocabulary for māsa/tithi/nakshatra must be defined by the Pan
 ## PanchangamDates
 
 ```text
-PanchangamDateID | GregorianDate | Timezone |
+PanchangamDateID | GregorianDate | Timezone | PanchangamProfileID | CalendarTradition |
 Masa | Paksha | Tithi | Nakshatra | IsAmavasya |
-SourceLabel | SourceVersion | Verified | ImportedAt | RecordState |
+SourceLabel | SourceVersion | SourceRevision | SunriseLocal | SunsetLocal |
+Verified | ImportedAt | RecordState |
 Version | CreatedAt | CreatedBy | UpdatedAt | UpdatedBy | DeletedAt
 ```
 
 Unique active constraint:
 
 ```text
-GregorianDate + Timezone + SourceVersion
+GregorianDate + Timezone + PanchangamProfileID + SourceVersion
 ```
 
-The source row is curated reference data. The application does not infer astronomical boundaries.
+The profile identifies the maintained location/tradition context. `SourceRevision`
+pins the exact source export or repository revision used for the import.
+`SunriseLocal` and `SunsetLocal` are source-provided local times; the application
+does not infer astronomical boundaries.
 
 ## Events
 

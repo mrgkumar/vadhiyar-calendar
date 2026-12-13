@@ -146,6 +146,8 @@ worksheets:
     - PanchangamDateID
     - GregorianDate
     - Timezone
+    - PanchangamProfileID
+    - CalendarTradition
     - Masa
     - Paksha
     - Tithi
@@ -153,6 +155,9 @@ worksheets:
     - IsAmavasya
     - SourceLabel
     - SourceVersion
+    - SourceRevision
+    - SunriseLocal
+    - SunsetLocal
     - Verified
     - ImportedAt
     - RecordState

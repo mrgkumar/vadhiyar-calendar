@@ -371,9 +371,15 @@ class SeriesService:
         source_label = str(field("sourceLabel", "SourceLabel", "") or "")
         source_version = str(field("sourceVersion", "SourceVersion", "") or "")
         if not source_label or not source_version: raise ValueError("sourceLabel and sourceVersion are required")
+        profile_id = str(field("panchangamProfileId", "PanchangamProfileID", "") or "")
+        tradition = str(field("calendarTradition", "CalendarTradition", "") or "")
+        source_revision = str(field("sourceRevision", "SourceRevision", "") or "")
+        if not profile_id: raise ValueError("PanchangamProfileID is required")
+        if not tradition: raise ValueError("CalendarTradition is required")
+        if not source_revision: raise ValueError("SourceRevision is required")
         timestamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         item_id = uuid5(NAMESPACE_URL, f"vadhiyar/panchangam/{source_label}/{source_version}/{parsed.isoformat()}")
-        return {"PanchangamDateID": str(item_id), "GregorianDate": parsed.isoformat(), "Timezone": field("timezone", "Timezone", "Asia/Kolkata") or "Asia/Kolkata", "Masa": field("masa", "Masa"), "Paksha": field("paksha", "Paksha"), "Tithi": field("tithi", "Tithi"), "Nakshatra": field("nakshatra", "Nakshatra"), "IsAmavasya": _as_bool(field("isAmavasya", "IsAmavasya", False)), "SourceLabel": source_label, "SourceVersion": source_version, "Verified": _as_bool(field("verified", "Verified", False)), "ImportedAt": timestamp, "RecordState": RecordState.ACTIVE.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
+        return {"PanchangamDateID": str(item_id), "GregorianDate": parsed.isoformat(), "Timezone": field("timezone", "Timezone", "Asia/Kolkata") or "Asia/Kolkata", "PanchangamProfileID": profile_id, "CalendarTradition": tradition, "Masa": field("masa", "Masa"), "Paksha": field("paksha", "Paksha"), "Tithi": field("tithi", "Tithi"), "Nakshatra": field("nakshatra", "Nakshatra"), "IsAmavasya": _as_bool(field("isAmavasya", "IsAmavasya", False)), "SourceLabel": source_label, "SourceVersion": source_version, "SourceRevision": source_revision, "SunriseLocal": field("sunriseLocal", "SunriseLocal", ""), "SunsetLocal": field("sunsetLocal", "SunsetLocal", ""), "Verified": _as_bool(field("verified", "Verified", False)), "ImportedAt": timestamp, "RecordState": RecordState.ACTIVE.value, "Version": 1, "CreatedAt": timestamp, "CreatedBy": str(user.user_id), "UpdatedAt": timestamp, "UpdatedBy": str(user.user_id), "DeletedAt": None}
 
     @staticmethod
     def _panchangam(row: dict[str, Any]) -> PanchangamDate:

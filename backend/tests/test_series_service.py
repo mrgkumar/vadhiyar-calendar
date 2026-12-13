@@ -115,7 +115,7 @@ def test_panchangam_preview_writes_zero_and_source_driven_series_generates_idemp
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = SeriesService(repo)
     source = [{"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True,
-               "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "verified": True}]
+               "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "panchangamProfileId": "fictional-thanjavur-vakya", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": True}]
     preview = service.import_panchangam(owner, source, apply=False, request_id=uuid4())
     assert preview.written == 0 and not repo.list_rows("PanchangamDates")
     applied = service.import_panchangam(owner, source, apply=True, request_id=uuid4())
@@ -141,6 +141,8 @@ def test_panchangam_import_accepts_vakya_adapter_sheet_rows() -> None:
         "PanchangamDateID": "vakya-v24.12.0-fictional-2027-07-18",
         "GregorianDate": "2027-07-18",
         "Timezone": "Asia/Kolkata",
+        "PanchangamProfileID": "vakya-thanjavur",
+        "CalendarTradition": "VAKYA",
         "Masa": "",
         "Paksha": "SHUKLA",
         "Tithi": "SHUKLA_PANCHAMI",
@@ -148,6 +150,9 @@ def test_panchangam_import_accepts_vakya_adapter_sheet_rows() -> None:
         "IsAmavasya": False,
         "SourceLabel": "Vakya Panchangam",
         "SourceVersion": "v24.12.0",
+        "SourceRevision": "fictional-revision",
+        "SunriseLocal": "06:02",
+        "SunsetLocal": "18:48",
         "Verified": False,
     }]
 
@@ -157,14 +162,28 @@ def test_panchangam_import_accepts_vakya_adapter_sheet_rows() -> None:
     assert applied.written == 1
     row = repo.list_rows("PanchangamDates")[0]
     assert row["Timezone"] == "Asia/Kolkata"
+    assert row["PanchangamProfileID"] == "vakya-thanjavur"
+    assert row["CalendarTradition"] == "VAKYA"
+    assert row["SourceRevision"] == "fictional-revision"
+    assert row["SunriseLocal"] == "06:02"
+    assert row["SunsetLocal"] == "18:48"
     assert row["Tithi"] == "SHUKLA_PANCHAMI"
     assert row["Nakshatra"] == "ROHINI"
+
+
+def test_panchangam_import_rejects_missing_profile_metadata() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    service = SeriesService(repo)
+    source = [{"gregorianDate": "2027-07-18", "sourceLabel": "Vakya Panchangam", "sourceVersion": "v24.12.0", "verified": False}]
+
+    preview = service.import_panchangam(owner, source, apply=False, request_id=uuid4())
+    assert preview.accepted == 0 and any("PanchangamProfileID" in warning for warning in preview.warnings)
 
 
 def test_panchangam_import_deduplicates_new_retries_and_generation_uses_one_source_row_per_date() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = SeriesService(repo)
-    source = [{"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True, "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "verified": True}]
+    source = [{"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True, "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "panchangamProfileId": "fictional-thanjavur-vakya", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": True}]
     request_id = uuid4()
     first = service.import_panchangam(owner, source, apply=True, request_id=request_id)
     replay = service.import_panchangam(owner, source, apply=True, request_id=request_id)
@@ -183,7 +202,7 @@ def test_panchangam_retry_validates_changed_curated_row() -> None:
     service = SeriesService(repo)
     request_id = uuid4()
     source = {"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True,
-              "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "verified": True}
+              "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "panchangamProfileId": "fictional-thanjavur-vakya", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": True}
     first = service.import_panchangam(owner, [source], apply=True, request_id=request_id)
     replay = service.import_panchangam(owner, [source], apply=True, request_id=request_id)
     assert first.written == replay.written == 1

@@ -47,10 +47,10 @@ describe("HttpSyncTransport", () => {
   it("maps curated Panchangam source rows without calculating dates", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-panchangam", cursor: 12,
-      records: { PanchangamDates: [{ PanchangamDateID: id, GregorianDate: "2026-08-15", Timezone: "Asia/Kolkata", Masa: "SHRAVANA", Paksha: "KRISHNA", Tithi: "ASHTAMI", Nakshatra: "ROHINI", IsAmavasya: "FALSE", SourceLabel: "Fictional curated source", SourceVersion: "2026-v1", Verified: "TRUE", RecordState: "ACTIVE", Version: 2 }] },
+      records: { PanchangamDates: [{ PanchangamDateID: id, GregorianDate: "2026-08-15", Timezone: "Asia/Kolkata", PanchangamProfileID: "fictional-thanjavur-vakya", CalendarTradition: "VAKYA", Masa: "SHRAVANA", Paksha: "KRISHNA", Tithi: "ASHTAMI", Nakshatra: "ROHINI", IsAmavasya: "FALSE", SourceLabel: "Fictional curated source", SourceVersion: "2026-v1", SourceRevision: "fictional-revision", SunriseLocal: "06:02", SunsetLocal: "18:48", Verified: "TRUE", RecordState: "ACTIVE", Version: 2 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.panchangamDates?.[0]).toMatchObject({ id, gregorianDate: "2026-08-15", timezone: "Asia/Kolkata", masa: "SHRAVANA", paksha: "KRISHNA", tithi: "ASHTAMI", nakshatra: "ROHINI", isAmavasya: false, sourceVersion: "2026-v1", verified: true, version: 2 });
+    expect(payload.records.panchangamDates?.[0]).toMatchObject({ id, gregorianDate: "2026-08-15", timezone: "Asia/Kolkata", panchangamProfileId: "fictional-thanjavur-vakya", calendarTradition: "VAKYA", masa: "SHRAVANA", paksha: "KRISHNA", tithi: "ASHTAMI", nakshatra: "ROHINI", isAmavasya: false, sourceVersion: "2026-v1", sourceRevision: "fictional-revision", sunriseLocal: "06:02", sunsetLocal: "18:48", verified: true, version: 2 });
   });
 
   it("maps assignment projections without turning derived coverage into writable assignment state", async () => {

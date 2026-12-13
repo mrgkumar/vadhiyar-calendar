@@ -86,6 +86,9 @@ export function validateVakyaRows(rows) {
     if (!row.Timezone) errors.push(`row ${index}: Timezone is required`);
     if (!row.SourceLabel) errors.push(`row ${index}: SourceLabel is required`);
     if (!row.SourceVersion) errors.push(`row ${index}: SourceVersion is required`);
+    if (!row.PanchangamProfileID) errors.push(`row ${index}: PanchangamProfileID is required`);
+    if (!row.CalendarTradition) errors.push(`row ${index}: CalendarTradition is required`);
+    if (!row.SourceRevision) errors.push(`row ${index}: SourceRevision is required`);
     if (seenDates.has(date)) errors.push(`row ${index}: duplicate GregorianDate ${date}`);
     seenDates.add(date);
     dates.push(date);
@@ -100,6 +103,8 @@ export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, 
     PanchangamDateID: `vakya-${sourceVersion}-${locationProfileId}-${date}`,
     GregorianDate: date,
     Timezone: timezone,
+    PanchangamProfileID: locationProfileId,
+    CalendarTradition: "VAKYA",
     Masa: "",
     Paksha: pakshaFor(tithi),
     Tithi: tithi,
@@ -107,6 +112,9 @@ export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, 
     IsAmavasya: tithi === "AMAVASYA",
     SourceLabel: sourceLabel,
     SourceVersion: sourceVersion,
+    SourceRevision: sourceRevision,
+    SunriseLocal: sourceDay.sunrise ?? "",
+    SunsetLocal: sourceDay.sunset ?? "",
     Verified: Boolean(verified),
     ImportedAt: importedAt,
     RecordState: recordState,

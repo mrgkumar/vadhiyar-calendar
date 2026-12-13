@@ -96,8 +96,10 @@ def test_curated_panchangam_rows_are_admin_only_in_bootstrap() -> None:
     panchangam_id = uuid4()
     repo.append_rows("PanchangamDates", [{
         "PanchangamDateID": str(panchangam_id), "GregorianDate": "2026-08-15", "Timezone": "Asia/Kolkata",
-        "Masa": "SHRAVANA", "Paksha": "KRISHNA", "Tithi": "ASHTAMI", "Nakshatra": "ROHINI",
-        "IsAmavasya": False, "SourceLabel": "Fictional curated source", "SourceVersion": "2026-v1",
+            "PanchangamProfileID": "fictional-thanjavur-vakya", "CalendarTradition": "VAKYA",
+            "Masa": "SHRAVANA", "Paksha": "KRISHNA", "Tithi": "ASHTAMI", "Nakshatra": "ROHINI",
+            "IsAmavasya": False, "SourceLabel": "Fictional curated source", "SourceVersion": "2026-v1",
+            "SourceRevision": "fictional-revision", "SunriseLocal": "06:02", "SunsetLocal": "18:48",
         "Verified": True, "ImportedAt": "2026-08-08T00:00:00+00:00", "RecordState": "ACTIVE", "Version": 1,
         "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }])

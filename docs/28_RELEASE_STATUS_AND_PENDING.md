@@ -187,15 +187,21 @@ with focused Node tests and a real-source smoke export. The backend import
 normalizer also accepts the adapter's physical sheet-column output while
 retaining preview, admin authorization, idempotency, and audit behavior.
 
+Completed in this slice:
+
+1. Approved profile/tradition/provenance fields are now part of the
+   `PanchangamDates` contract and documentation.
+2. Adapter rows require a profile, tradition, and pinned source revision;
+   backend import normalization preserves them.
+3. Source-provided sunrise/sunset fields are carried through the sheet and
+   frontend cache contracts.
+
 Remaining work:
 
-1. Define and approve the export schema and location/tradition profile fields
-   for `PanchangamDates`.
-2. Connect the adapter output to the controlled preview/import workflow.
-3. Add daily sunrise/sunset and Panchangam-day-boundary fields without
-   changing the authoritative sheet schema casually.
-4. Confirm how source corrections, horizon gaps, overrides, and historical
-   completed occurrences are handled.
+1. Add tithi/nakshatra boundary, Vara, Yoga, Karana, and local day-boundary
+   fields when the curated source contract is approved.
+2. Confirm source corrections, horizon gaps, overrides, and historical
+   completed-occurrence handling in the reconciliation workflow.
 
 No files in the Vakya repository were modified during this assessment.
 

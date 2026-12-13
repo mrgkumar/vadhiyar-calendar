@@ -107,7 +107,7 @@ def verify(payload: dict[str, Any], *, strict_rows: bool = True) -> list[str]:
         "Events": ["EventSeriesID", "OccurrenceKey"],
         "EventAssignments": ["EventID", "ColleagueID"],
         "IntakeRequests": ["SourceID", "SourceResponseID"],
-        "PanchangamDates": ["GregorianDate", "Timezone", "SourceVersion"],
+        "PanchangamDates": ["GregorianDate", "Timezone", "PanchangamProfileID", "SourceVersion"],
         "CalendarSyncQueue": ["EventID"],
     }.items():
         active_rows = [row for row in actual.get(table_name, {}).get("rows", []) if not row.get("DeletedAt")]

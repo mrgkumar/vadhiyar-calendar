@@ -126,12 +126,14 @@ Normalized curated reference rows imported from a maintained Google Sheet.
 Key fields:
 - Gregorian date;
 - timezone;
+- Panchangam profile and calendar tradition;
 - māsa;
 - paksha;
 - tithi;
 - nakshatra;
 - Amavasya flag;
-- source label/version;
+- source label/version/revision;
+- source-provided sunrise and sunset;
 - verification/import metadata.
 
 The app does **not** calculate astronomical Panchangam values.
