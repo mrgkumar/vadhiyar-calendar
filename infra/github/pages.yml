@@ -32,6 +32,7 @@ jobs:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           VITE_API_ORIGIN: ${{ vars.VITE_API_ORIGIN }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          VITE_GOOGLE_PICKER_API_KEY: ${{ vars.VITE_GOOGLE_PICKER_API_KEY }}
           VITE_ENVIRONMENT: production
       - name: Add SPA fallback for deep links
         run: cp frontend/dist/index.html frontend/dist/404.html

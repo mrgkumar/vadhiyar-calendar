@@ -188,6 +188,42 @@ curl -fsS https://api.example.in/api/v1/health/live
 Live deployment, Sheets mutation, Calendar projection, and GIS verification
 remain `NOT YET VERIFIED` until those external prerequisites exist.
 
+## Browser-only pilot verification
+
+The serverless pilot uses the static frontend, `drive.file`, Google Picker, and
+three private encrypted Drive files. No passphrase, OAuth token, private key,
+or client data is configured in GitHub Pages.
+
+Local smoke:
+
+```bash
+cd frontend
+npm run test:e2e
+```
+
+Two-account manual smoke, using fictional records only:
+
+1. Set the OAuth web client JavaScript origins to the exact local or Pages
+   origin, keep both pilot accounts as test users, and set the restricted
+   Picker key as `VITE_GOOGLE_PICKER_API_KEY`.
+2. As admin, connect Drive, create or unlock the encrypted master, and create
+   a projection. The app creates a separate request channel and shares it as
+   writer with the named assistant.
+3. As assistant, sign in with the named account. Select the projection and
+   request channel through Google Picker. Directly typing a shared file ID is
+   not a supported access path under `drive.file`.
+4. Unlock the projection with the out-of-band passphrase. Confirm only an
+   assigned ceremony. Airplane mode should leave a pending IndexedDB request.
+5. Reconnect, submit the encrypted request, then as admin decrypt the request
+   channel, approve or reject explicitly, and publish a refreshed projection.
+6. Repeat the same request ID, change the assignment version, use a wrong
+   passphrase, and remove the assistant Drive permission. Record each outcome.
+
+The local Playwright smoke is `PROVEN` for the static shell and secret-output
+checks. The Google OAuth, Picker, Drive ACL, offline two-account workflow, and
+revocation cases remain `READY TO TEST WHEN EXTERNAL SETUP EXISTS` until a
+manual run records them against the dedicated pilot accounts.
+
 ## Failure boundaries
 
 - A Google API failure must not remove or rewrite authoritative local/domain
