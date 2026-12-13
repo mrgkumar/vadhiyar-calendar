@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.auth.models import ApplicationUser
 from app.authorization.policy import is_admin, project_assignment, project_conflict, project_event, project_task
 from app.domain.entities import AssignmentState, CeremonyState, OperationalRisk, TaskState
+from app.domain.ritual_profile import validate_client_ritual_profile
 from app.domain.state import apply_material_change, derive_coverage, derive_readiness
 from app.models.enums import (
     AssistantCoverageStatus, AssignmentStatus, CalendarSyncStatus, ClientConfirmationStatus,
@@ -144,6 +145,7 @@ class EventService:
             event_type = self.repository.get_row("EventTypes", data.event_type_id)
             if event_type is None or event_type.get("DeletedAt"):
                 raise EventNotFoundError(data.event_type_id)
+            validate_client_ritual_profile(client, event_type)
         event_id = uuid5(NAMESPACE_URL, f"vadhiyar/event/{request_id}")
         timestamp = (self.repository.get_row("Events", event_id) or {}).get("CreatedAt") or (now or datetime.now(UTC)).astimezone(UTC).isoformat()
         state = CeremonyState(lifecycle_status=data.lifecycle_status, client_confirmation_status=data.client_confirmation_status,

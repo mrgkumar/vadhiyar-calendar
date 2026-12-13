@@ -12,6 +12,7 @@ from app.services.assignments import AssignmentCreate, AssignmentService
 from app.services.colleagues import ColleagueCreate, ColleagueMutationService
 from app.services.event_types import EventTypeCreate, EventTypeService
 from app.services.events import EventCreate, EventService
+from app.domain.entities import ClientCreateInput
 from app.tests_support import client_create_input
 
 
@@ -38,6 +39,22 @@ def test_tentative_event_persists_explainable_state_and_provenance() -> None:
     row = repo.get_row("Events", result.event_id)
     assert row["OccurrenceSource"] == "MANUAL" and row["ReadinessReasonJSON"]
     assert row["CoverageRequired"] is False
+
+
+def test_event_type_only_requests_ritual_profile_fields_when_configured() -> None:
+    repo, owner = TransactionalInMemorySheetsRepository(), admin()
+    client_input = ClientCreateInput.model_validate({**client_create_input().model_dump(), "panchangamRitualProfile": {"familyTradition": "TAMIL"}})
+    client_id = ClientCreationService(repo).create(client_input, request_id=uuid4()).client_id
+    event_type_id = EventTypeService(repo).create(owner, EventTypeCreate(
+        name="Fictional Shraddha", record_state=RecordState.ACTIVE,
+        default_requirements='{"panchangam":{"requiredClientProfileFields":["GOTRA"]}}',
+    ), request_id=uuid4()).event_type_id
+    data = EventCreate(client_id=client_id, event_type_id=event_type_id, title="Fictional ritual",
+                       start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), timezone="Asia/Kolkata",
+                       lifecycle_status=EventLifecycleStatus.TENTATIVE)
+    with pytest.raises(ValueError, match="gotra"):
+        EventService(repo).create(owner, data, request_id=uuid4())
+    assert repo.list_rows("Events") == []
 
 
 def test_event_api_create_list_and_detail_routes_use_service() -> None:

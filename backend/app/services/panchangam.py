@@ -7,6 +7,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.domain.ritual_profile import required_ritual_profile_fields
+
 
 class PanchangamCandidateRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
@@ -105,7 +107,8 @@ def apply_event_type_requirements(request: PanchangamCandidateRequest, event_typ
     conditions = parsed["panchangam"]
     if not isinstance(conditions, dict):
         raise ValueError("EventType panchangam requirements must be an object")
-    allowed = {"requiredTithi", "requiredNakshatra", "requireAmavasya", "familyTradition"}
+    required_ritual_profile_fields(event_type)
+    allowed = {"requiredTithi", "requiredNakshatra", "requireAmavasya", "familyTradition", "requiredClientProfileFields"}
     unknown = sorted(set(conditions) - allowed)
     if unknown:
         raise ValueError(f"Unsupported EventType panchangam requirement: {unknown[0]}")

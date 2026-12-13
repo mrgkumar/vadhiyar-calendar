@@ -112,6 +112,12 @@ curated `PanchangamDates` rows. It accepts a ritual type, requested date range,
 profile, and optional Tithi/Nakshatra/Amavasya conditions. Each result includes
 reason codes, source provenance, source warnings, and a local daylight window.
 
+An EventType may additionally declare `requiredClientProfileFields` inside its
+structured Panchangam requirements. Event or series creation validates those
+fields against the client's purpose-gated ritual profile before writing; the
+supported vocabulary is limited to family tradition, gotra, pravara, Janma
+Nakshatra, Janma Rashi, and previous annual observance date.
+
 Results are explicitly `SUGGESTED` and require explicit acceptance before any
 event or authoritative scheduling record is created. No browser-side astronomy
 or silent mutation is performed.

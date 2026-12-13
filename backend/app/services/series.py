@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.auth.models import ApplicationUser
 from app.authorization.policy import is_admin
+from app.domain.ritual_profile import validate_client_ritual_profile
 from app.models.enums import CalendarSyncStatus, ClientConfirmationStatus, EventLifecycleStatus, OccurrenceSource, RecordState, RecurrenceMode, SeriesHealthStatus
 from app.repositories.transactional import MutationRequest, TransactionalInMemorySheetsRepository
 from app.recurrence.service import EventSeriesDefinition, GeneratedOccurrence, PanchangamDate, RecurrenceGenerator
@@ -218,6 +219,7 @@ class SeriesService:
                 event_type = self.repository.get_row("EventTypes", data.event_type_id)
                 if event_type is None or event_type.get("DeletedAt") or event_type.get("RecordState") == RecordState.ARCHIVED.value:
                     raise EventNotFoundError(data.event_type_id)
+                validate_client_ritual_profile(client, event_type)
             result = self.repository.apply(request, now=now)
         return SeriesMutationResult(series_id=series_id, version=result.version, replayed=result.replayed)
 

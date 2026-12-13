@@ -1182,6 +1182,10 @@ components:
         requiredNakshatra: {type: [string, "null"]}
         requireAmavasya: {type: boolean, default: false}
         familyTradition: {type: [string, "null"]}
+        requiredClientProfileFields:
+          type: array
+          items: {type: string, enum: [FAMILY_TRADITION, GOTRA, PRAVARA, JANMA_NAKSHATRA, JANMA_RASHI, PREVIOUS_ANNUAL_OBSERVANCE_DATE]}
+          description: EventType-managed fields requested only for this ritual workflow; never a complete horoscope.
         priestAvailableStartLocal: {type: [string, "null"], format: time, description: Optional local availability boundary for the priest being scheduled}
         priestAvailableEndLocal: {type: [string, "null"], format: time, description: Optional local availability boundary for the priest being scheduled}
         travelBufferMinutes: {type: integer, minimum: 0, maximum: 720, default: 0, description: Conservative buffer applied on both sides of the available window}
