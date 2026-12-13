@@ -1,6 +1,6 @@
 # Panchangam Product Task List
 
-**Status:** Planned for implementation  
+**Status:** MVP implemented; later enhancements pending
 **Priority:** P1 after the serverless pilot integration loop  
 **Source implementation:** `/home/ganesh/Documents/Research/vakiya_panchangam`  
 **Primary source boundary:** curated, versioned Panchangam data; no silent date invention

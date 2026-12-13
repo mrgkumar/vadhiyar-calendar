@@ -116,8 +116,10 @@ These remain outside the current serverless pilot:
   data, audit log, processed-request ledger, and backups;
 - Google Calendar projection and retry operations;
 - operational conflict detection and readiness calculation engines;
-- curated Panchangam import, source provenance, recurrence generation,
-  reconciliation preview, overrides, and Series Health;
+- later Panchangam enhancements beyond the implemented MVP: full Muhurta rule
+  packs, festival calendars, additional observance rule packs, multilingual
+  display, candidate comparison/share views, and additional traditions after
+  ADR review;
 - Google Forms intake review/reject/promote workflow;
 - legacy migration preview/apply/verify tooling;
 - production security headers/CSP, observability, quotas, failure injection,
