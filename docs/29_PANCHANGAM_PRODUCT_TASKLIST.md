@@ -50,6 +50,7 @@ general astrology dashboard.
 - [x] Add an adapter fixture with fictional dates and locations.
 - [x] Add protected regression cases from the Vakya repository.
 - [x] Produce a normalized export suitable for `PanchangamDates`.
+- [x] Validate duplicate Gregorian dates and required provenance before import.
 
 ### MVP observances and recurrence inputs
 
@@ -93,13 +94,13 @@ general astrology dashboard.
 
 ### Review, provenance, and safety
 
-- [ ] Add Panchangam import preview.
-- [ ] Add explicit approval before authoritative import.
+- [x] Add Panchangam import preview.
+- [x] Add explicit approval before authoritative import.
 - [ ] Show source version and profile in the review screen.
 - [ ] Show reason codes for rejected or unresolved matches.
 - [ ] Add source coverage and horizon checks.
-- [ ] Add `Series Health` for missing or stale Panchangam coverage.
-- [ ] Preserve one-off occurrence overrides during regeneration.
+- [x] Add `Series Health` for missing or stale Panchangam coverage.
+- [x] Preserve one-off occurrence overrides during regeneration.
 - [ ] Require reconciliation preview before destructive rule/source changes.
 - [ ] Add audit records for import, approval, override, and reconciliation.
 

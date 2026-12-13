@@ -62,6 +62,29 @@ function assertIsoDate(date, name) {
   }
 }
 
+export function validateVakyaRows(rows) {
+  const errors = [];
+  const dates = [];
+  const seenDates = new Set();
+  if (!Array.isArray(rows)) return { valid: false, errors: ["rows must be an array"], dates };
+  rows.forEach((row, index) => {
+    const date = row?.GregorianDate;
+    if (!row || typeof row !== "object") {
+      errors.push(`row ${index}: must be an object`);
+      return;
+    }
+    if (!row.PanchangamDateID) errors.push(`row ${index}: PanchangamDateID is required`);
+    try { assertIsoDate(String(date), `row ${index} GregorianDate`); } catch (error) { errors.push(error.message); }
+    if (!row.Timezone) errors.push(`row ${index}: Timezone is required`);
+    if (!row.SourceLabel) errors.push(`row ${index}: SourceLabel is required`);
+    if (!row.SourceVersion) errors.push(`row ${index}: SourceVersion is required`);
+    if (seenDates.has(date)) errors.push(`row ${index}: duplicate GregorianDate ${date}`);
+    seenDates.add(date);
+    dates.push(date);
+  });
+  return { valid: errors.length === 0, errors, dates };
+}
+
 export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, importedAt = "", verified = false, recordState = "INCOMPLETE" }) {
   const tithi = canonicalToken(sourceDay.anga?.tithi?.atSunrise);
   const nakshatra = canonicalToken(sourceDay.anga?.nakshatra?.atSunrise);
@@ -132,6 +155,8 @@ export function exportVakyaDates({ sourceRoot, startDate, endDate, timezone = "A
     const sourceDay = vakya.Engines.V017.rawDay(date);
     rows.push(normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, importedAt }));
   }
+  const validation = validateVakyaRows(rows);
+  if (!validation.valid) throw new Error(`VAKYA_EXPORT_INVALID: ${validation.errors.join("; ")}`);
   return rows;
 }
 

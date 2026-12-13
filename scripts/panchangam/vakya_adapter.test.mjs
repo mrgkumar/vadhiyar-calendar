@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadVakyaRuntime, normalizeVakyaDay } from "./vakya_adapter.mjs";
+import { loadVakyaRuntime, normalizeVakyaDay, validateVakyaRows } from "./vakya_adapter.mjs";
 
 test("normalizes a Vakya day into a provenance-bearing PanchangamDate row", () => {
   const row = normalizeVakyaDay({
@@ -91,4 +91,18 @@ test("preserves the Vakya protected transition regressions when the source is av
   assert.equal(day.anga.nakshatra.transitions[0].time, "02:29");
   assert.equal(day.anga.nakshatra.transitions[0].dayOffset, 1);
   assert.equal(vakya.Engines.V017.rawDay("2027-04-14").ravi.next.time, "14:55");
+});
+
+test("rejects duplicate dates and incomplete provenance before import", () => {
+  const row = {
+    PanchangamDateID: "vakya-v24-fictional-2027-07-18",
+    GregorianDate: "2027-07-18",
+    Timezone: "Asia/Kolkata",
+    SourceLabel: "Vakya Panchangam",
+    SourceVersion: "v24.12.0",
+    Verified: false,
+  };
+  assert.deepEqual(validateVakyaRows([row]), { valid: true, errors: [], dates: ["2027-07-18"] });
+  assert.equal(validateVakyaRows([row, { ...row, PanchangamDateID: "duplicate" }]).valid, false);
+  assert.equal(validateVakyaRows([{ ...row, SourceVersion: "" }]).valid, false);
 });

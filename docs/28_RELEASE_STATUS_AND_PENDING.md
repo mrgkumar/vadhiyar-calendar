@@ -189,13 +189,12 @@ retaining preview, admin authorization, idempotency, and audit behavior.
 
 Remaining work:
 
-1. Identify the exact Vakya export/API that can produce the three MVP source
-   modes: Amavasya, Nakṣatra, and Tithi.
-2. Define the export schema and provenance fields for `PanchangamDates`.
-3. Build a read-only adapter or fixture importer in the calendar hub.
-4. Add golden tests using fictional/approved source rows and protected Vakya
-   regression cases.
-5. Confirm how source corrections, horizon gaps, overrides, and historical
+1. Define and approve the export schema and location/tradition profile fields
+   for `PanchangamDates`.
+2. Connect the adapter output to the controlled preview/import workflow.
+3. Add daily sunrise/sunset and Panchangam-day-boundary fields without
+   changing the authoritative sheet schema casually.
+4. Confirm how source corrections, horizon gaps, overrides, and historical
    completed occurrences are handled.
 
 No files in the Vakya repository were modified during this assessment.
