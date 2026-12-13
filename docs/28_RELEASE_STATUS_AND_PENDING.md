@@ -1,0 +1,216 @@
+# Release Status and Pending Work
+
+**Date:** 2026-12-13  
+**Repository:** Vadhiyar Calendar / Purohit Coordination Hub  
+**Current branch:** `serverless-pilot-completion`  
+**Latest implementation commit:** `b04cc46` (`feat: refine mobile-first application shell`)
+
+## Executive status
+
+The repository has a tested browser-only serverless pilot foundation. The static
+frontend, encrypted Drive-file contracts, local cache/outbox primitives, role
+projections, request encryption, and mobile-first shell are implemented.
+
+The project is **not yet live for real users**. Local checks are green, but the
+real two-account Google OAuth, Picker, Drive permission, offline request, admin
+review, projection refresh, and revocation workflow has not yet been completed
+against the configured Google accounts.
+
+The browser-only implementation is an accepted pilot overlay. It is not a
+claim that the complete v1.2 Sheets + FastAPI + Cloud Run architecture has been
+replaced or fully implemented.
+
+## Validation evidence
+
+The following checks passed after the UI refinement:
+
+```text
+frontend lint                 PASS
+frontend typecheck            PASS
+frontend unit tests           157 passed / 157
+frontend Playwright E2E       10 passed / 10
+frontend production build     PASS
+git diff --check              PASS
+```
+
+Earlier foundation validation also passed:
+
+```text
+backend pytest                293 passed
+contract validator             OK (46 requirements, 21 worksheets, 45 paths)
+```
+
+These are local/repository checks. They do not prove external Google
+integration.
+
+## Serverless pilot status
+
+### Implemented locally
+
+- Static React + TypeScript + Vite application shell.
+- GitHub Pages deployment scaffold.
+- Google Identity and Drive/Picker integration seams.
+- Encrypted admin master, assistant projection, and request-channel formats.
+- AES-GCM workspace encryption and RSA-OAEP request wrapping.
+- Assistant least-privilege projection shape.
+- Dexie cache schema and local fixture rendering.
+- Offline assistant request outbox.
+- Idempotent request review/domain decisions for approve, reject, stale,
+  duplicate, and revoked cases.
+- Projection expiry, authorization-version checks, and local cache locking.
+- Mobile-first Home, Today, This Week, Clients, and More shell.
+- Local test and E2E coverage.
+
+### Still required before pilot launch
+
+1. Wire the admin review component to the live Drive request file and encrypted
+   master file.
+2. Wire approved master changes to projection refresh/publication.
+3. Connect unlocked assistant projection data to the main Today and This Week
+   operational views instead of only bootstrapping a separate Dexie database.
+4. Publish the frontend to GitHub Pages with only public configuration:
+   OAuth client ID and restricted Picker API key.
+5. Confirm the exact GitHub Pages origin in the Google OAuth client and Picker
+   API-key restrictions.
+6. Run the real two-account smoke test using fictional records:
+   sign-in, projection unlock, request-channel selection, assignment
+   confirmation, airplane-mode queueing, reconnect, admin review, projection
+   refresh, duplicate request, stale version, wrong passphrase, and revocation.
+7. Confirm Drive ACL guarantees:
+   - assistant cannot read the master;
+   - assistant cannot write the projection;
+   - assistant can write only the request channel;
+   - admin remains the only authoritative writer during the pilot.
+8. Document recovery for a lost passphrase, lost admin device, deleted Drive
+   file, expired projection, and revoked assistant.
+9. Record the external smoke results in the operations runbook.
+
+The detailed manual procedure is in
+[`docs/24_OPERATIONS_RUNBOOK.md`](24_OPERATIONS_RUNBOOK.md), under
+“Browser-only pilot verification”.
+
+## Full v1.2 product backlog
+
+These remain outside the current serverless pilot:
+
+- authoritative production data model and full CRUD across clients, contacts,
+  colleagues, events, assignments, tasks, and intake;
+- complete cache bootstrap from authoritative data, cursor deltas, tombstones,
+  revocations, and freshness/storage controls;
+- production authentication and authorization management;
+- Google Sheets repository, workbook bootstrap, schema verification against live
+  data, audit log, processed-request ledger, and backups;
+- Google Calendar projection and retry operations;
+- operational conflict detection and readiness calculation engines;
+- curated Panchangam import, source provenance, recurrence generation,
+  reconciliation preview, overrides, and Series Health;
+- Google Forms intake review/reject/promote workflow;
+- legacy migration preview/apply/verify tooling;
+- production security headers/CSP, observability, quotas, failure injection,
+  accessibility audit, and recovery drills;
+- limited-user pilot observation and acceptance over roughly two weeks.
+
+The written sequence remains in
+[`docs/13_IMPLEMENTATION_PLAN.md`](13_IMPLEMENTATION_PLAN.md).
+
+## Vakya Panchangam reuse assessment
+
+### Repository inspected
+
+```text
+/home/ganesh/Documents/Research/vakiya_panchangam
+```
+
+The repository identifies the following as canonical editable source:
+
+```text
+src/**/*.js
+tests/**/*.test.js
+data/**
+```
+
+It contains a reusable Vākya engine and calendar layers, including:
+
+- `src/engine/vakya-v017.js`;
+- `src/calendar/panchanga-intervals.js`;
+- `src/calendar/day-timeline.js`;
+- `src/search/panchanga-search.js`;
+- `src/calendar/festival-rules.js`;
+- focused runtime, structure, calendar, timeline, and regression tooling.
+
+The source README reports 494 focused cases across 54 focused files. The
+repository also contains protected regressions for Tithi, Nakṣatra, multiple
+transition dates, and Saṅkrānti.
+
+### Safe integration boundary
+
+The v1.2 calendar hub must not calculate astronomical dates in the browser or
+invent an observance date. Its normative flow remains:
+
+```text
+curated Panchangam source
+        ↓
+controlled import / validation
+        ↓
+PanchangamDates
+        ↓
+recurrence matcher
+        ↓
+generated events with provenance
+```
+
+Therefore the Vakya implementation may be reused in one of these ways:
+
+1. **Offline source authoring/export:** generate or inspect a curated
+   Panchangam export outside the calendar hub, review it, then import the
+   approved Gregorian observance dates.
+2. **Import validation:** compare an incoming curated source against Vakya
+   intervals and protected regression cases without allowing the comparison to
+   silently change authoritative dates.
+3. **Shared future package:** extract only stable, tested interval/data
+   contracts into a separately versioned package after an explicit ADR,
+   licensing review, and compatibility tests.
+
+The current plan is **not** to copy the full Vakya astronomical engine into
+the frontend or use it as an unreviewed runtime date authority. That would
+conflict with the v1.2 requirement that Panchangam dates come from maintained
+curated source data.
+
+### Next Panchangam work
+
+Before implementation:
+
+1. Identify the exact Vakya export/API that can produce the three MVP source
+   modes: Amavasya, Nakṣatra, and Tithi.
+2. Define the export schema and provenance fields for `PanchangamDates`.
+3. Build a read-only adapter or fixture importer in the calendar hub.
+4. Add golden tests using fictional/approved source rows and protected Vakya
+   regression cases.
+5. Confirm how source corrections, horizon gaps, overrides, and historical
+   completed occurrences are handled.
+
+No files in the Vakya repository were modified during this assessment.
+
+## Recommended execution order
+
+### P0 — Finish and verify the serverless pilot
+
+Complete the live Drive review/publish loop, connect the projection cache to
+operational screens, deploy GitHub Pages, and perform the two-account smoke.
+
+### P1 — Panchangam adapter spike
+
+Use the Vakya repository to define and test a curated export/import boundary,
+without embedding astronomical calculations into the calendar hub runtime.
+
+### P2 — Pilot hardening
+
+Add recovery, revocation drills, CSP/security review, accessibility review,
+backup procedures, and a short real-user observation period.
+
+### P3 — Decide product architecture
+
+After pilot evidence, decide whether to continue the browser-only Drive-file
+model for a limited deployment or resume the complete Sheets + backend phases
+from the v1.2 implementation plan.
+
