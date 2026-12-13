@@ -89,6 +89,10 @@ Candidate-date suggestions now accept optional priest availability boundaries
 and a conservative travel buffer. The result remains non-authoritative and
 explains when the approved source window cannot fit the scheduling context.
 
+The normalized Panchangam contract also supports source-provided Durmuhurtham,
+Varjyam, and Abhijit windows only when they are explicitly profile-scoped and
+explained; missing or unscoped windows remain empty.
+
 The Panchangam implementation now also persists a purpose-gated family ritual
 profile on Clients, with contract/schema/model/cache coverage. Remaining
 profile work is the ritual-specific capture workflow: only ask for gotra,

@@ -87,10 +87,10 @@ general astrology dashboard.
 - [x] Import or derive profile-approved Rahu Kalam.
 - [x] Import or derive profile-approved Yamagandam.
 - [x] Import or derive profile-approved Gulika Kalam.
-- [ ] Add Durmuhurtham only when the selected profile provides the rule.
-- [ ] Add Varjyam only when the selected profile provides the rule.
-- [ ] Treat Abhijit and other favorable windows as profile-specific.
-- [ ] Never label a window universally “auspicious” without an explanation.
+- [x] Add Durmuhurtham only when the selected profile provides the rule.
+- [x] Add Varjyam only when the selected profile provides the rule.
+- [x] Treat Abhijit and other favorable windows as profile-specific.
+- [x] Never label a window universally “auspicious” without an explanation.
 
 ### Review, provenance, and safety
 

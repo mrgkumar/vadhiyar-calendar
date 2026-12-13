@@ -97,6 +97,11 @@ function solarWindowPayload(window) {
   return { startLocal: window.startLocal ?? "", endLocal: window.endLocal ?? "", source: window.source ?? "", evidenceStatus: window.evidenceStatus ?? "" };
 }
 
+function profileWindowPayload(window, profileId) {
+  if (!window || window.profileSpecific !== true || window.profileId !== profileId) return {};
+  return { ...solarWindowPayload(window), profileId, profileSpecific: true, explanation: window.explanation ?? "Profile-provided window; not a universal auspiciousness claim." };
+}
+
 export function validateVakyaRows(rows) {
   const errors = [];
   const dates = [];
@@ -162,6 +167,9 @@ export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, 
     RahuKalamJSON: JSON.stringify(solarWindowPayload(sourceDay.solarWindows?.rahuKala)),
     YamagandamJSON: JSON.stringify(solarWindowPayload(sourceDay.solarWindows?.yamagandam)),
     GulikaKalamJSON: JSON.stringify(solarWindowPayload(sourceDay.solarWindows?.gulika)),
+    DurmuhurthamJSON: JSON.stringify(profileWindowPayload(sourceDay.solarWindows?.durmuhurtham, locationProfileId)),
+    VarjyamJSON: JSON.stringify(profileWindowPayload(sourceDay.solarWindows?.varjyam, locationProfileId)),
+    AbhijitJSON: JSON.stringify(profileWindowPayload(sourceDay.solarWindows?.abhijit, locationProfileId)),
     Verified: Boolean(verified),
     ImportedAt: importedAt,
     RecordState: recordState,

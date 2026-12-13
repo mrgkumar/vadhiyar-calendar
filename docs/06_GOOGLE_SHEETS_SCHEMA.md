@@ -165,9 +165,15 @@ NakshatraStartLocal | NakshatraEndLocal | Yoga | Karana | IsAmavasya |
 SourceLabel | SourceVersion | SourceRevision | SunriseLocal | SunsetLocal |
 PanchangamDayStartLocal | PanchangamDayEndLocal | SourceWarningJSON | BoundaryAuditJSON |
 RahuKalamJSON | YamagandamJSON | GulikaKalamJSON |
+DurmuhurthamJSON | VarjyamJSON | AbhijitJSON |
 Verified | ImportedAt | RecordState |
 Version | CreatedAt | CreatedBy | UpdatedAt | UpdatedBy | DeletedAt
 ```
+
+The three profile-sensitive window columns contain `{}` unless the curated
+source explicitly supplies a matching `profileId` with `profileSpecific: true`.
+Imported windows carry an explanation and are never presented as universally
+auspicious. The adapter does not calculate or fill missing windows.
 
 Unique active constraint:
 

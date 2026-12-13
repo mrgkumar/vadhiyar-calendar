@@ -45,6 +45,9 @@ test("normalizes a Vakya day into a provenance-bearing PanchangamDate row", () =
         rahuKala: { startLocal: "16:21", endLocal: "17:56", source: "solar-period-rules", evidenceStatus: "SOURCE_AUDITED" },
         yamagandam: { startLocal: "11:40", endLocal: "13:15", source: "solar-period-rules", evidenceStatus: "SOURCE_AUDITED" },
         gulika: { startLocal: "14:00", endLocal: "15:35", source: "solar-period-rules", evidenceStatus: "SOURCE_AUDITED_ARITHMETIC_CONTEXTUAL" },
+        durmuhurtham: { startLocal: "08:00", endLocal: "09:00", source: "fictional-profile-rule", evidenceStatus: "SOURCE_AUDITED", profileId: "fictional-bengaluru-vakya", profileSpecific: true, explanation: "Fictional profile-specific avoidance window." },
+        varjyam: { startLocal: "10:00", endLocal: "11:00", source: "fictional-profile-rule", evidenceStatus: "SOURCE_AUDITED", profileId: "fictional-bengaluru-vakya", profileSpecific: true },
+        abhijit: { startLocal: "12:00", endLocal: "12:30", source: "fictional-profile-rule", evidenceStatus: "SOURCE_AUDITED", profileId: "fictional-bengaluru-vakya", profileSpecific: true },
       },
     },
   });
@@ -79,6 +82,9 @@ test("normalizes a Vakya day into a provenance-bearing PanchangamDate row", () =
     RahuKalamJSON: "{\"startLocal\":\"16:21\",\"endLocal\":\"17:56\",\"source\":\"solar-period-rules\",\"evidenceStatus\":\"SOURCE_AUDITED\"}",
     YamagandamJSON: "{\"startLocal\":\"11:40\",\"endLocal\":\"13:15\",\"source\":\"solar-period-rules\",\"evidenceStatus\":\"SOURCE_AUDITED\"}",
     GulikaKalamJSON: "{\"startLocal\":\"14:00\",\"endLocal\":\"15:35\",\"source\":\"solar-period-rules\",\"evidenceStatus\":\"SOURCE_AUDITED_ARITHMETIC_CONTEXTUAL\"}",
+    DurmuhurthamJSON: "{\"startLocal\":\"08:00\",\"endLocal\":\"09:00\",\"source\":\"fictional-profile-rule\",\"evidenceStatus\":\"SOURCE_AUDITED\",\"profileId\":\"fictional-bengaluru-vakya\",\"profileSpecific\":true,\"explanation\":\"Fictional profile-specific avoidance window.\"}",
+    VarjyamJSON: "{\"startLocal\":\"10:00\",\"endLocal\":\"11:00\",\"source\":\"fictional-profile-rule\",\"evidenceStatus\":\"SOURCE_AUDITED\",\"profileId\":\"fictional-bengaluru-vakya\",\"profileSpecific\":true,\"explanation\":\"Profile-provided window; not a universal auspiciousness claim.\"}",
+    AbhijitJSON: "{\"startLocal\":\"12:00\",\"endLocal\":\"12:30\",\"source\":\"fictional-profile-rule\",\"evidenceStatus\":\"SOURCE_AUDITED\",\"profileId\":\"fictional-bengaluru-vakya\",\"profileSpecific\":true,\"explanation\":\"Profile-provided window; not a universal auspiciousness claim.\"}",
     Verified: false,
     ImportedAt: "",
     RecordState: "INCOMPLETE",
@@ -152,4 +158,15 @@ test("rejects duplicate dates and incomplete provenance before import", () => {
   assert.deepEqual(validateVakyaRows([row]), { valid: true, errors: [], dates: ["2027-07-18"] });
   assert.equal(validateVakyaRows([row, { ...row, PanchangamDateID: "duplicate" }]).valid, false);
   assert.equal(validateVakyaRows([{ ...row, SourceVersion: "" }]).valid, false);
+});
+
+test("does not promote unscoped favorable windows into the normalized source row", () => {
+  const row = normalizeVakyaDay({
+    date: "2027-07-18", timezone: "Asia/Kolkata", sourceLabel: "Fictional source", sourceVersion: "v1",
+    sourceRevision: "fictional-revision", locationProfileId: "vakya-thanjavur",
+    sourceDay: { anga: { tithi: { atSunrise: "Amavasya" }, nakshatra: { atSunrise: "Rohini" } }, solarWindows: {
+      abhijit: { startLocal: "12:00", endLocal: "12:30", source: "unscoped-rule" },
+    } },
+  });
+  assert.equal(row.AbhijitJSON, "{}");
 });

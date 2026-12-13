@@ -106,7 +106,7 @@ def test_curated_panchangam_rows_are_admin_only_in_bootstrap() -> None:
             "SourceRevision": "fictional-revision", "SunriseLocal": "06:02", "SunsetLocal": "18:48",
             "PanchangamDayStartLocal": "2026-08-15T06:02:00+05:30", "PanchangamDayEndLocal": "2026-08-16T06:02:00+05:30",
             "SourceWarningJSON": "[]", "BoundaryAuditJSON": "{}",
-            "RahuKalamJSON": "{}", "YamagandamJSON": "{}", "GulikaKalamJSON": "{}",
+                "RahuKalamJSON": "{}", "YamagandamJSON": "{}", "GulikaKalamJSON": "{}", "DurmuhurthamJSON": "{}", "VarjyamJSON": "{}", "AbhijitJSON": "{}",
         "Verified": True, "ImportedAt": "2026-08-08T00:00:00+00:00", "RecordState": "ACTIVE", "Version": 1,
         "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }])

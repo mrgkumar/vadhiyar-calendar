@@ -173,6 +173,9 @@ worksheets:
     - RahuKalamJSON
     - YamagandamJSON
     - GulikaKalamJSON
+    - DurmuhurthamJSON
+    - VarjyamJSON
+    - AbhijitJSON
     - Verified
     - ImportedAt
     - RecordState
