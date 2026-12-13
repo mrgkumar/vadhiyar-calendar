@@ -4,6 +4,10 @@ This adapter loads the canonical Vakya source modules from the separately
 maintained repository and exports normalized `PanchangamDates`-compatible rows.
 It is an import/source tool, not a browser-side astronomy calculator.
 
+The default location profile is **Thanjavur, Tamil Nadu, India** using
+`Asia/Kolkata`. Override it only when an explicit location profile has been
+selected.
+
 ## Export a source window
 
 ```bash

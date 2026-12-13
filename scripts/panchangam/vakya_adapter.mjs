@@ -11,6 +11,14 @@ const MODULES = [
 
 const DAY_MS = 86_400_000;
 
+export const DEFAULT_VAKYA_PROFILE = Object.freeze({
+  id: "vakya-thanjavur",
+  name: "Thanjavur, Tamil Nadu, India",
+  timezone: "Asia/Kolkata",
+  latitude: 10.786999,
+  longitude: 79.137825,
+});
+
 function canonicalToken(value) {
   const ascii = String(value ?? "")
     .normalize("NFD")
@@ -145,7 +153,7 @@ export function loadVakyaRuntime(sourceRoot) {
   return context.window.Vakya;
 }
 
-export function exportVakyaDates({ sourceRoot, startDate, endDate, timezone = "Asia/Kolkata", sourceLabel = "Vakya Panchangam", sourceVersion = "unknown", sourceRevision = "unrecorded", locationProfileId = "vakya-default", importedAt = new Date().toISOString() }) {
+export function exportVakyaDates({ sourceRoot, startDate, endDate, timezone = DEFAULT_VAKYA_PROFILE.timezone, sourceLabel = "Vakya Panchangam", sourceVersion = "unknown", sourceRevision = "unrecorded", locationProfileId = DEFAULT_VAKYA_PROFILE.id, importedAt = new Date().toISOString() }) {
   assertIsoDate(startDate, "startDate");
   assertIsoDate(endDate, "endDate");
   if (startDate > endDate) throw new Error("startDate must not be after endDate");
@@ -176,7 +184,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const args = parseArgs(process.argv.slice(2));
     const root = args.root || process.env.VAKYA_PANCHANGAM_ROOT;
     if (!root || !args.start || !args.end) throw new Error("Usage: node scripts/panchangam/vakya_adapter.mjs --root PATH --start YYYY-MM-DD --end YYYY-MM-DD [--output FILE]");
-    const rows = exportVakyaDates({ sourceRoot: root, startDate: args.start, endDate: args.end, timezone: args.timezone || "Asia/Kolkata", sourceLabel: args.sourceLabel || "Vakya Panchangam", sourceVersion: args.sourceVersion || "unknown", sourceRevision: args.sourceRevision || "unrecorded", locationProfileId: args.locationProfileId || "vakya-default" });
+    const rows = exportVakyaDates({ sourceRoot: root, startDate: args.start, endDate: args.end, timezone: args.timezone || DEFAULT_VAKYA_PROFILE.timezone, sourceLabel: args.sourceLabel || "Vakya Panchangam", sourceVersion: args.sourceVersion || "unknown", sourceRevision: args.sourceRevision || "unrecorded", locationProfileId: args.locationProfileId || DEFAULT_VAKYA_PROFILE.id });
     const output = JSON.stringify(rows, null, 2);
     if (args.output) fs.writeFileSync(args.output, `${output}\n`);
     else process.stdout.write(`${output}\n`);

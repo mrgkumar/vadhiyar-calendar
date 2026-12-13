@@ -112,7 +112,7 @@ Each normalized date should be able to explain itself:
 {
   "id": "panchangam-date-example",
   "observanceDate": "2027-07-18",
-  "locationProfileId": "fictional-bengaluru-vakya",
+  "locationProfileId": "vakya-thanjavur",
   "calendarTradition": "VAKYA",
   "sourceVersion": "v24.12.0",
   "sourceRevision": "recorded-at-import",

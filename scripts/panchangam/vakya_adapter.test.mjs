@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadVakyaRuntime, normalizeVakyaDay, validateVakyaRows } from "./vakya_adapter.mjs";
+import { DEFAULT_VAKYA_PROFILE, loadVakyaRuntime, normalizeVakyaDay, validateVakyaRows } from "./vakya_adapter.mjs";
+
+test("uses Thanjavur, India as the default Vakya location profile", () => {
+  assert.deepEqual(DEFAULT_VAKYA_PROFILE, {
+    id: "vakya-thanjavur",
+    name: "Thanjavur, Tamil Nadu, India",
+    timezone: "Asia/Kolkata",
+    latitude: 10.786999,
+    longitude: 79.137825,
+  });
+});
 
 test("normalizes a Vakya day into a provenance-bearing PanchangamDate row", () => {
   const row = normalizeVakyaDay({
