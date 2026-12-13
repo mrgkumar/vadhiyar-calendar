@@ -52,11 +52,11 @@ class FakeService:
 
 
 def client_header() -> list[str]:
-    return ["ClientID", "DisplayName", "FamilyName", "PreferredLanguage", "PreferredContactMethod", "AddressLine", "Locality", "City", "PostalCode", "MapsURL", "GeneralNotes", "RecordState", "Version", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "DeletedAt"]
+    return ["ClientID", "DisplayName", "FamilyName", "PreferredLanguage", "PreferredContactMethod", "AddressLine", "Locality", "City", "PostalCode", "MapsURL", "GeneralNotes", "PanchangamRitualProfileJSON", "RecordState", "Version", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy", "DeletedAt"]
 
 
 def client_row(client_id: str) -> list[str]:
-    return [client_id, "Fictional Client", "", "", "", "", "Fictional Locality", "", "", "", "", "ACTIVE", "1", "", "fixture", "", "fixture", ""]
+    return [client_id, "Fictional Client", "", "", "", "", "Fictional Locality", "", "", "", "", "{}", "ACTIVE", "1", "", "fixture", "", "fixture", ""]
 
 
 def test_google_repository_reads_exact_headers_and_maps_rows() -> None:
@@ -116,8 +116,8 @@ def test_google_repository_verifies_worksheet_set_and_appends_schema_ordered_val
     repo.verify_workbook()
     record = dict(zip(columns, client_row(str(uuid4())), strict=True))
     repo.append_rows("Clients", [record])
-    assert service._spreadsheets._values.last_append["range"] == "'Clients'!A:R"
-    assert service._spreadsheets._values.last_append["body"]["values"][0][11] == "ACTIVE"
+    assert service._spreadsheets._values.last_append["range"] == "'Clients'!A:S"
+    assert service._spreadsheets._values.last_append["body"]["values"][0][12] == "ACTIVE"
 
 
 def test_google_repository_rejects_worksheet_drift() -> None:

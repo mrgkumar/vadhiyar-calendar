@@ -43,6 +43,7 @@ class ClientRow(RowModel):
     postal_code: str | None = Field(default=None, alias="PostalCode")
     maps_url: str | None = Field(default=None, alias="MapsURL")
     general_notes: str | None = Field(default=None, alias="GeneralNotes")
+    panchangam_ritual_profile_json: dict[str, Any] = Field(default_factory=dict, alias="PanchangamRitualProfileJSON")
     record_state: RecordState = Field(alias="RecordState")
     version: int = Field(alias="Version")
     created_at: datetime | None = Field(default=None, alias="CreatedAt")

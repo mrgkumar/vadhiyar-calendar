@@ -32,6 +32,7 @@ worksheets:
     - PostalCode
     - MapsURL
     - GeneralNotes
+    - PanchangamRitualProfileJSON
     - RecordState
     - Version
     - CreatedAt

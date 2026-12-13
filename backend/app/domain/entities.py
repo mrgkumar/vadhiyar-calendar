@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.domain.ritual_profile import RitualProfile
 from app.models.enums import (
     AssistantCoverageStatus, AssignmentStatus, ClientConfirmationStatus,
     ContactType, EventLifecycleStatus, EventReadinessStatus,
@@ -53,6 +54,7 @@ class ClientFields(BaseModel):
     postal_code: str | None = None
     maps_url: str | None = None
     general_notes: str | None = None
+    panchangam_ritual_profile: RitualProfile | None = Field(default=None, alias="panchangamRitualProfile")
     record_state: RecordState
 
 

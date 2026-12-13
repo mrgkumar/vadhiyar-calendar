@@ -895,7 +895,23 @@ components:
         postalCode: {type: [string, "null"]}
         mapsUrl: {type: [string, "null"], format: uri}
         generalNotes: {type: [string, "null"]}
+        panchangamRitualProfile:
+          oneOf:
+            - $ref: "#/components/schemas/PanchangamRitualProfile"
+            - type: "null"
         recordState: {$ref: "#/components/schemas/RecordState"}
+
+    PanchangamRitualProfile:
+      type: object
+      additionalProperties: false
+      properties:
+        familyTradition: {type: [string, "null"], enum: [TAMIL, KANNADA, TELUGU, MALAYALAM, null]}
+        requiresLineageDetails: {type: boolean, default: false}
+        gotra: {type: [string, "null"]}
+        pravara: {type: [string, "null"]}
+        janmaNakshatra: {type: [string, "null"]}
+        janmaRashi: {type: [string, "null"]}
+        previousAnnualObservanceDate: {type: [string, "null"], format: date}
 
     ClientCreateFields:
       allOf:

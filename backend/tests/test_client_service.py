@@ -33,6 +33,16 @@ def test_client_creation_atomically_writes_client_contacts_and_evidence() -> Non
     assert len(repo.list_changes()) == 2
 
 
+def test_client_creation_persists_structured_ritual_profile_without_horoscope_defaults() -> None:
+    input_data = ClientCreateInput.model_validate({**valid_input().model_dump(), "panchangamRitualProfile": {"familyTradition": "TAMIL"}})
+    repo = TransactionalInMemorySheetsRepository()
+
+    result = ClientCreationService(repo).create(input_data, request_id=uuid4())
+
+    row = repo.get_row("Clients", result.client_id)
+    assert row["PanchangamRitualProfileJSON"] == '{"familyTradition": "TAMIL", "requiresLineageDetails": false}'
+
+
 def test_client_creation_retries_replay_without_duplicate_rows() -> None:
     repo, request_id = TransactionalInMemorySheetsRepository(), uuid4()
     service = ClientCreationService(repo)
@@ -51,7 +61,7 @@ def test_batch_rolls_back_all_rows_if_a_later_mutation_fails() -> None:
     client_id, contact_id = uuid4(), uuid4()
     base = {"ClientID": str(client_id), "DisplayName": "Fictional", "FamilyName": None, "PreferredLanguage": None,
             "PreferredContactMethod": None, "AddressLine": None, "Locality": None, "City": None, "PostalCode": None,
-            "MapsURL": None, "GeneralNotes": None, "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
+            "MapsURL": None, "GeneralNotes": None, "PanchangamRitualProfileJSON": "{}", "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
             "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
     request = MutationRequest(request_id=uuid4(), action="fixture.create", entity_type="Clients", entity_id=client_id, operation="CREATE", record=base)
     duplicate = request.model_copy(update={"request_id": uuid4()})

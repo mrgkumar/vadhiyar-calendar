@@ -17,7 +17,7 @@ def client_row(client_id: str) -> dict[str, object]:
         "ClientID": client_id, "DisplayName": "Fictional Client", "FamilyName": None,
         "PreferredLanguage": None, "PreferredContactMethod": None, "AddressLine": None,
         "Locality": "Fictional Locality", "City": "Fictional City", "PostalCode": None,
-        "MapsURL": None, "GeneralNotes": None, "RecordState": "ACTIVE", "Version": 1,
+        "MapsURL": None, "GeneralNotes": None, "PanchangamRitualProfileJSON": "{}", "RecordState": "ACTIVE", "Version": 1,
         "CreatedAt": "2026-08-08T00:00:00+00:00", "CreatedBy": "fixture",
         "UpdatedAt": "2026-08-08T00:00:00+00:00", "UpdatedBy": "fixture", "DeletedAt": None,
     }

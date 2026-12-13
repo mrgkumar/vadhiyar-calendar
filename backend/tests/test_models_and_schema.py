@@ -34,7 +34,7 @@ def test_repository_rejects_column_drift_and_accepts_schema_rows() -> None:
     repository.append_rows("Clients", [{
         "ClientID": str(uuid4()), "DisplayName": "Fictional Family", "FamilyName": "Fictional",
         "PreferredLanguage": "English", "PreferredContactMethod": "PHONE", "AddressLine": "",
-        "Locality": "", "City": "", "PostalCode": "", "MapsURL": "", "GeneralNotes": "",
+        "Locality": "", "City": "", "PostalCode": "", "MapsURL": "", "GeneralNotes": "", "PanchangamRitualProfileJSON": "{}",
         "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
         "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": "",
     }])

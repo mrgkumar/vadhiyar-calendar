@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Annotated
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.auth.dependencies import current_session, require_admin_session, require_csrf
 from app.auth.models import AuthenticatedSession
 from app.domain.entities import ClientCreateInput
+from app.domain.ritual_profile import parse_ritual_profile
 from app.models.enums import ContactType, RecordState
 from app.repositories.transactional import IdempotencyConflict, RepositoryVersionConflict, TransactionalInMemorySheetsRepository
 from app.services.clients import (
@@ -40,6 +42,7 @@ class ClientFieldsInput(BaseModel):
     postal_code: str | None = Field(default=None, alias="postalCode")
     maps_url: str | None = Field(default=None, alias="mapsUrl")
     general_notes: str | None = Field(default=None, alias="generalNotes")
+    panchangam_ritual_profile: dict[str, object] | None = Field(default=None, alias="panchangamRitualProfile")
     record_state: RecordState = Field(alias="recordState")
 
 
@@ -107,6 +110,7 @@ class ClientPatchBody(BaseModel):
     postal_code: str | None = Field(default=None, alias="postalCode")
     maps_url: str | None = Field(default=None, alias="mapsUrl")
     general_notes: str | None = Field(default=None, alias="generalNotes")
+    panchangam_ritual_profile: dict[str, object] | None = Field(default=None, alias="panchangamRitualProfile")
     record_state: RecordState | None = Field(default=None, alias="recordState")
 
     def to_patch(self) -> dict[str, object]:
@@ -114,9 +118,9 @@ class ClientPatchBody(BaseModel):
             "display_name": "DisplayName", "family_name": "FamilyName", "preferred_language": "PreferredLanguage",
             "preferred_contact_method": "PreferredContactMethod", "address_line": "AddressLine", "locality": "Locality",
             "city": "City", "postal_code": "PostalCode", "maps_url": "MapsURL", "general_notes": "GeneralNotes",
-            "record_state": "RecordState",
+            "panchangam_ritual_profile": "PanchangamRitualProfileJSON", "record_state": "RecordState",
         }
-        return {names[key]: (value.value if isinstance(value, RecordState) else value)
+        return {names[key]: (value.value if isinstance(value, RecordState) else json.dumps(parse_ritual_profile(value).model_dump(by_alias=True, exclude_none=True), sort_keys=True) if key == "panchangam_ritual_profile" else value)
                 for key, value in self.model_dump(exclude_unset=True).items()}
 
 

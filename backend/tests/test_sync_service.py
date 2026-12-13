@@ -34,7 +34,7 @@ def test_assistant_bootstrap_is_assignment_scoped_and_removes_internal_notes() -
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.client", entity_type="Clients", entity_id=client, operation="CREATE", record={
         "ClientID": str(client), "DisplayName": "Fictional Family", "FamilyName": None, "PreferredLanguage": None,
         "PreferredContactMethod": None, "AddressLine": None, "Locality": None, "City": None, "PostalCode": None,
-        "MapsURL": None, "GeneralNotes": "private", "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
+        "MapsURL": None, "GeneralNotes": "private", "PanchangamRitualProfileJSON": "{}", "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
         "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}))
     repo.append_rows("ClientContacts", [{
         "ClientContactID": str(uuid4()), "ClientID": str(client), "ContactType": "PHONE", "Label": "Primary",

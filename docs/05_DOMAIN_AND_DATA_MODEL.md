@@ -71,6 +71,13 @@ Client/family account with:
 - important dates;
 - ceremony history.
 
+Optional Panchangam ritual context is stored as a structured
+`PanchangamRitualProfileJSON` value on the client record. It supports family
+tradition and, only when a ritual workflow explicitly requires it,
+purpose-gated lineage or birth-star details. A complete horoscope is not part
+of the default client model. The backend rejects lineage values unless the
+profile explicitly sets `requiresLineageDetails` to true.
+
 Arbitrary admin-defined custom fields are deferred.
 
 ## 5. Colleagues

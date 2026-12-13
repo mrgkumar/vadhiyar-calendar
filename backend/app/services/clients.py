@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from typing import Any, Protocol
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -7,6 +8,7 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 from pydantic import BaseModel
 
 from app.domain.entities import ClientCreateInput, ContactInput
+from app.domain.ritual_profile import parse_ritual_profile
 from app.auth.models import ApplicationUser
 from app.authorization.policy import project_client
 from app.models.enums import ContactType, Role
@@ -43,6 +45,7 @@ class ClientCreationService:
                 "PreferredLanguage": client["preferred_language"], "PreferredContactMethod": client["preferred_contact_method"],
                 "AddressLine": client["address_line"], "Locality": client["locality"], "City": client["city"],
                 "PostalCode": client["postal_code"], "MapsURL": client["maps_url"], "GeneralNotes": client["general_notes"],
+                "PanchangamRitualProfileJSON": json.dumps(parse_ritual_profile(input_data.panchangam_ritual_profile).model_dump(by_alias=True, exclude_none=True), sort_keys=True),
                 "RecordState": client["record_state"], "Version": 1, "CreatedAt": timestamp, "CreatedBy": actor,
                 "UpdatedAt": timestamp, "UpdatedBy": actor, "DeletedAt": None,
             })

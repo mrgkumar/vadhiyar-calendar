@@ -85,6 +85,12 @@ integration.
    file, expired projection, and revoked assistant.
 9. Record the external smoke results in the operations runbook.
 
+The Panchangam implementation now also persists a purpose-gated family ritual
+profile on Clients, with contract/schema/model/cache coverage. Remaining
+profile work is the ritual-specific capture workflow: only ask for gotra,
+pravara, Janma Nakshatra/Rashi, or a previous annual observance when the
+selected ritual requires those fields.
+
 The detailed manual procedure is in
 [`docs/24_OPERATIONS_RUNBOOK.md`](24_OPERATIONS_RUNBOOK.md), under
 “Browser-only pilot verification”.

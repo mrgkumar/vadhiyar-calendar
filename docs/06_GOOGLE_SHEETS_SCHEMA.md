@@ -67,12 +67,18 @@ Active | AuthorizationVersion | LastLoginAt |
 Version | CreatedAt | CreatedBy | UpdatedAt | UpdatedBy | DeletedAt
 ```
 
+`PanchangamRitualProfileJSON` is a controlled object, not an arbitrary custom
+field bag. The current shape supports `familyTradition`, an explicit
+`requiresLineageDetails` gate, optional gotra/pravara/Janma Nakshatra/Janma
+Rashi values, and an optional previous annual observance date. Unknown keys
+are rejected and a complete horoscope is never collected by default.
+
 ## Clients
 
 ```text
 ClientID | DisplayName | FamilyName | PreferredLanguage |
 PreferredContactMethod | AddressLine | Locality | City | PostalCode |
-MapsURL | GeneralNotes | RecordState |
+MapsURL | GeneralNotes | PanchangamRitualProfileJSON | RecordState |
 Version | CreatedAt | CreatedBy | UpdatedAt | UpdatedBy | DeletedAt
 ```
 
