@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { createAuthClient, type CurrentUser } from "../api/auth";
 import { loadGoogleIdentity, requestPilotDriveToken } from "../auth/googleIdentity";
 import { createPilotDrive } from "../api/pilotDrive";
-import { createPilotKeyFromPassphrase } from "../domain/pilotEncryption";
+import { createPilotKeyFromPassphrase, derivePilotKey } from "../domain/pilotEncryption";
 import { EncryptedPilotWorkspace } from "../domain/pilotWorkspace";
 import { resolveSession, type SessionState } from "../auth/session";
 import { recordOutreachLaunch } from "../api/outreach";
@@ -449,8 +449,8 @@ function PilotDriveConnect() {
     if (!token || !storedWorkspace || passphrase.length < 12) { setUnlockState("ERROR"); return; }
     setUnlockState("UNLOCKING");
     try {
-      const material = await createPilotKeyFromPassphrase(passphrase);
-      const workspace = new EncryptedPilotWorkspace(createPilotDrive(() => token), storedWorkspace.workspaceId, material.key);
+      const key = await derivePilotKey(passphrase, storedWorkspace.salt);
+      const workspace = new EncryptedPilotWorkspace(createPilotDrive(() => token), storedWorkspace.workspaceId, key);
       await workspace.read(storedWorkspace.masterFileId, "master");
       setPassphrase("");
       setUnlockState("UNLOCKED");
