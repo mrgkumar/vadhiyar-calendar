@@ -16,13 +16,13 @@ export function createPilotDrive(accessToken: () => string, request = fetch) {
   }
 
   return {
-    async create(fileName: string, envelope: PilotEnvelope): Promise<{ id: string }> {
+    async create(fileName: string, envelope: PilotEnvelope, appProperties: Record<string, string> = {}): Promise<{ id: string }> {
       const boundary = `pilot-${crypto.randomUUID()}`
       const body = [
         `--${boundary}`,
         'Content-Type: application/json; charset=UTF-8',
         '',
-        JSON.stringify({ name: fileName, mimeType: 'application/octet-stream' }),
+        JSON.stringify({ name: fileName, mimeType: 'application/octet-stream', appProperties }),
         `--${boundary}`,
         'Content-Type: application/json',
         '',
@@ -40,6 +40,10 @@ export function createPilotDrive(accessToken: () => string, request = fetch) {
     async read(fileId: string): Promise<unknown> {
       const response = await send(`/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {})
       return response.json() as Promise<unknown>
+    },
+    async metadata(fileId: string): Promise<{ id: string; name: string; appProperties?: Record<string, string> }> {
+      const response = await send(`/drive/v3/files/${encodeURIComponent(fileId)}?fields=id,name,appProperties`, {})
+      return response.json() as Promise<{ id: string; name: string; appProperties?: Record<string, string> }>
     },
     async write(fileId: string, envelope: PilotEnvelope): Promise<void> {
       await send(`/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`, {

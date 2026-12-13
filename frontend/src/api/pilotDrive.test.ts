@@ -12,3 +12,10 @@ it('creates a read-only named-user permission and rejects malformed emails', asy
   )
   await expect(drive.share('file-1', 'not-an-email')).rejects.toThrow('INVALID_ASSISTANT_EMAIL')
 })
+
+it('reads file metadata without downloading encrypted content', async () => {
+  const request = vi.fn(async () => new Response(JSON.stringify({ id: 'file-1', name: 'projection.enc', appProperties: { salt: '[1,2]' } }), { status: 200 }))
+  const metadata = await createPilotDrive(() => 'fictional-token', request).metadata('file-1')
+  expect(metadata).toEqual({ id: 'file-1', name: 'projection.enc', appProperties: { salt: '[1,2]' } })
+  expect(request).toHaveBeenCalledWith('https://www.googleapis.com/drive/v3/files/file-1?fields=id,name,appProperties', expect.anything())
+})
