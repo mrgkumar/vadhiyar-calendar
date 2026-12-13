@@ -1,0 +1,44 @@
+// @vitest-environment node
+import { expect, it } from 'vitest'
+import { createPilotKey } from '../domain/pilotEncryption'
+import { isProjectionUsable, lockPilotCache, publishAssistantProjection } from './pilotProjection'
+import 'fake-indexeddb/auto'
+import { VadhiyarDatabase } from '../db/database'
+
+class Store {
+  value: unknown
+  async create(_name: string, value: unknown): Promise<{ id: string }> { this.value = value; return { id: 'projection-1' } }
+  async read(): Promise<unknown> { return this.value }
+  async write(_id: string, value: unknown): Promise<void> { this.value = value }
+}
+
+const master = {
+  datasetGeneration: 'generation-2', events: [{ id: 'event-1', title: 'Fictional completed ceremony', lifecycleStatus: 'COMPLETED', version: 4 }],
+  assignments: [{ id: 'assignment-1', eventId: 'event-1', assistantId: 'assistant-1', assignmentStatus: 'CONFIRMED', version: 2 }],
+  tasks: [{ id: 'task-1', relatedEntityType: 'ASSIGNMENT', relatedEntityId: 'assignment-1', title: 'Fictional task', version: 1 }],
+}
+
+it('publishes only the assistant projection with expiry and authorization metadata', async () => {
+  const store = new Store()
+  const result = await publishAssistantProjection(store, await createPilotKey(), 'workspace', 'projection-1', master, { assistantId: 'assistant-1', email: 'assistant@example.test', authorizationVersion: 3, expiresAt: '2027-01-01T00:00:00Z' })
+  expect(result.datasetGeneration).toBe('generation-2')
+  expect(result.events).toHaveLength(1)
+  expect(result.events[0].lifecycleStatus).toBe('COMPLETED')
+  expect(result).not.toHaveProperty('internalNotes')
+})
+
+it('rejects expired, revoked, and authorization-mismatched projections', () => {
+  const metadata = { expiresAt: '2026-01-01T00:00:00Z', authorizationVersion: 2, revoked: false }
+  expect(isProjectionUsable(metadata, new Date('2026-01-02T00:00:00Z'), 2)).toBe(false)
+  expect(isProjectionUsable({ ...metadata, expiresAt: '2027-01-01T00:00:00Z', revoked: true }, new Date('2026-01-02T00:00:00Z'), 2)).toBe(false)
+  expect(isProjectionUsable({ ...metadata, expiresAt: '2027-01-01T00:00:00Z' }, new Date('2026-01-02T00:00:00Z'), 3)).toBe(false)
+})
+
+it('locks the local pilot cache when authorization is revoked', async () => {
+  const db = new VadhiyarDatabase({ environment: 'test', googleSubject: 'assistant', datasetGeneration: 'pilot' })
+  await db.events.put({ id: 'event-1', time: '06:30', title: 'Fictional', client: 'Fictional', location: 'Fictional', lifecycleStatus: 'CONFIRMED', readinessStatus: 'READY', version: 1 })
+  await lockPilotCache(db)
+  expect(await db.events.count()).toBe(0)
+  expect(await db.syncState.get('current')).toBeUndefined()
+  await db.delete()
+})

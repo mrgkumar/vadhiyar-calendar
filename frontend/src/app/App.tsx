@@ -478,7 +478,8 @@ function PilotDriveConnectionCore() {
       const drive = createPilotDrive(() => token);
       const requestKeys = await createAdminRequestKeyPair();
       const envelope = await encryptPilotData(material.key, storedWorkspace.workspaceId, "assistant-projection", { workspaceId: storedWorkspace.workspaceId, recipient: assistantEmail.trim(), version: 1, datasetGeneration: `pilot-${Date.now()}`, authorizationVersion: 1, events: [], assignments: [], tasks: [], requestPublicKeyJwk: requestKeys.publicKeyJwk });
-      const created = await drive.create("vadhiyar-pilot-assistant-projection.enc", envelope, { purpose: "assistant-projection", workspaceId: storedWorkspace.workspaceId, recipient: assistantEmail.trim(), salt: JSON.stringify(material.salt) });
+      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const created = await drive.create("vadhiyar-pilot-assistant-projection.enc", envelope, { purpose: "assistant-projection", workspaceId: storedWorkspace.workspaceId, recipient: assistantEmail.trim(), salt: JSON.stringify(material.salt), authorizationVersion: "1", expiresAt, revoked: "false" });
       await drive.share(created.id, assistantEmail.trim());
       const requestChannel = await createPilotRequestChannel(drive, storedWorkspace.workspaceId, assistantEmail.trim(), requestKeys.publicKeyJwk);
       if (workspaceKey) {

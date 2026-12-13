@@ -7,6 +7,7 @@ import { createPilotDrive } from "../api/pilotDrive";
 import { decryptPilotData, derivePilotKey, type PilotEnvelope } from "../domain/pilotEncryption";
 import { VadhiyarDatabase } from "../db/database";
 import { bootstrapPilotProjection, type PilotProjection } from "../sync/pilotBootstrap";
+import { isProjectionUsable } from "../sync/pilotProjection";
 import { enqueuePilotRequest, flushPilotRequest } from "../sync/pilotRequestOutbox";
 import type { PilotMutationRequest } from "../domain/pilotRequests";
 
@@ -34,6 +35,9 @@ export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnl
       const metadata = await drive.metadata(fileId.trim());
       const account = await drive.about();
       if (!account.emailAddress) throw new Error("DRIVE_ACCOUNT_MISSING");
+      const authorizationVersion = Number(metadata.appProperties?.authorizationVersion ?? "0");
+      const expiresAt = metadata.appProperties?.expiresAt ?? "";
+      if (!isProjectionUsable({ expiresAt, authorizationVersion, revoked: metadata.appProperties?.revoked === "true" }, new Date(), authorizationVersion)) throw new Error("PROJECTION_EXPIRED_OR_REVOKED");
       const salt = JSON.parse(metadata.appProperties?.salt ?? "null") as number[] | null;
       if (!salt || !Array.isArray(salt)) throw new Error("PROJECTION_METADATA_INVALID");
       const key = await derivePilotKey(passphrase, salt);
