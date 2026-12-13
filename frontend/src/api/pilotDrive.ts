@@ -1,3 +1,5 @@
+/* global crypto */
+
 import type { PilotEnvelope } from '../domain/pilotEncryption'
 
 export function createPilotDrive(accessToken: () => string, request = fetch) {
@@ -14,6 +16,27 @@ export function createPilotDrive(accessToken: () => string, request = fetch) {
   }
 
   return {
+    async create(fileName: string, envelope: PilotEnvelope): Promise<{ id: string }> {
+      const boundary = `pilot-${crypto.randomUUID()}`
+      const body = [
+        `--${boundary}`,
+        'Content-Type: application/json; charset=UTF-8',
+        '',
+        JSON.stringify({ name: fileName, mimeType: 'application/octet-stream' }),
+        `--${boundary}`,
+        'Content-Type: application/json',
+        '',
+        JSON.stringify(envelope),
+        `--${boundary}--`,
+        '',
+      ].join('\r\n')
+      const response = await send('/upload/drive/v3/files?uploadType=multipart&fields=id', {
+        method: 'POST',
+        headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+        body,
+      })
+      return response.json() as Promise<{ id: string }>
+    },
     async read(fileId: string): Promise<unknown> {
       const response = await send(`/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {})
       return response.json() as Promise<unknown>

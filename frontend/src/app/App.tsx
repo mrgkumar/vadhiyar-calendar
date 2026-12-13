@@ -2,6 +2,9 @@ import { BrowserRouter as ReactBrowserRouter, Link, NavLink, Route, Routes, useP
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createAuthClient, type CurrentUser } from "../api/auth";
 import { loadGoogleIdentity, requestPilotDriveToken } from "../auth/googleIdentity";
+import { createPilotDrive } from "../api/pilotDrive";
+import { createPilotKeyFromPassphrase } from "../domain/pilotEncryption";
+import { EncryptedPilotWorkspace } from "../domain/pilotWorkspace";
 import { resolveSession, type SessionState } from "../auth/session";
 import { recordOutreachLaunch } from "../api/outreach";
 import { importIntake, type IntakeImportResult } from "../api/intake";
@@ -408,18 +411,37 @@ function UserEditForm({ user, colleagues, onSave }: { user: UserRecord; colleagu
 function PilotDriveConnect() {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   const [state, setState] = useState<"IDLE" | "CONNECTING" | "CONNECTED" | "ERROR">("IDLE");
+  const [token, setToken] = useState<string>();
+  const [passphrase, setPassphrase] = useState("");
+  const [workspaceState, setWorkspaceState] = useState<"IDLE" | "CREATING" | "CREATED" | "ERROR">("IDLE");
+  const [fileId, setFileId] = useState<string>();
   const connect = async () => {
     if (!clientId) return;
     setState("CONNECTING");
     try {
-      await requestPilotDriveToken(clientId);
+      setToken(await requestPilotDriveToken(clientId));
       setState("CONNECTED");
     } catch {
       setState("ERROR");
     }
   };
   if (!clientId) return null;
-  return <section className="panel"><h2>Private Drive pilot</h2><p className="muted">Connect this browser to the encrypted pilot workspace. The access token remains in memory for this session.</p><button type="button" onClick={() => void connect()} disabled={state === "CONNECTING"}>{state === "CONNECTING" ? "Connecting…" : state === "CONNECTED" ? "Drive connected" : "Connect private Drive"}</button>{state === "ERROR" && <p className="reason">Drive authorization could not be completed.</p>}</section>;
+  const createWorkspace = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!token || passphrase.length < 12) { setWorkspaceState("ERROR"); return; }
+    setWorkspaceState("CREATING");
+    try {
+      const workspaceId = globalThis.crypto.randomUUID();
+      const material = await createPilotKeyFromPassphrase(passphrase);
+      const drive = createPilotDrive(() => token);
+      const workspace = new EncryptedPilotWorkspace(drive, workspaceId, material.key);
+      const created = await workspace.create("vadhiyar-pilot-master.enc", "master", { workspaceId, version: 1, assignments: [], acceptedRequests: [], keySalt: material.salt });
+      setFileId(created.id);
+      setPassphrase("");
+      setWorkspaceState("CREATED");
+    } catch { setWorkspaceState("ERROR"); }
+  };
+  return <section className="panel"><h2>Private Drive pilot</h2><p className="muted">Connect this browser to the encrypted pilot workspace. The access token and passphrase remain in memory only.</p><button type="button" onClick={() => void connect()} disabled={state === "CONNECTING" || state === "CONNECTED"}>{state === "CONNECTING" ? "Connecting…" : state === "CONNECTED" ? "Drive connected" : "Connect private Drive"}</button>{state === "CONNECTED" && !fileId && <form onSubmit={(event) => void createWorkspace(event)}><label>Workspace passphrase<input aria-label="Pilot workspace passphrase" type="password" minLength={12} value={passphrase} onChange={(event) => setPassphrase(event.target.value)} autoComplete="new-password" /></label><button type="submit" disabled={workspaceState === "CREATING"}>{workspaceState === "CREATING" ? "Creating encrypted workspace…" : "Create encrypted workspace"}</button><p className="muted">Use at least 12 characters. This passphrase is never sent to the application or stored in GitHub Pages.</p></form>}{fileId && <p className="muted">Encrypted master file created. ID: {fileId}</p>}{state === "ERROR" && <p className="reason">Drive authorization could not be completed.</p>}{workspaceState === "ERROR" && <p className="reason">Workspace creation failed. Check the passphrase and Drive authorization.</p>}</section>;
 }
 
   function More({ sync, tasks, intakeRequests, conflicts, calendarQueue, series, clients, colleagues, colleagueContacts, eventTypes, users, canManageCatalog, canManageTasks, canManageSeries, canCreateSeries, canManageUsers, canImportIntake, onImportIntake, onCreateTask, onCreateEvent, onCreateSeries, onGenerateSeries, onCreateColleague, onCreateColleagueContact, onSaveColleagueContact, onArchiveColleagueContact, onCreateEventType, onSaveEventType, onSaveColleague, onCreateUser, onSaveUser, onPreviewSeries, onApproveSeries, onReviewConflict, onRetryCalendarQueue, outbox, onRetry }: { sync?: SyncState; tasks: TaskRecord[]; intakeRequests: IntakeRequestRecord[]; conflicts: ConflictRecord[]; calendarQueue: CalendarQueueRecord[]; series: EventSeriesRecord[]; clients: ClientRecord[]; colleagues: ColleagueRecord[]; colleagueContacts: ColleagueContactRecord[]; eventTypes: EventTypeRecord[]; users: UserRecord[]; canManageCatalog: boolean; canManageTasks: boolean; canManageSeries: boolean; canCreateSeries: boolean; canManageUsers: boolean; canImportIntake: boolean; onImportIntake: (sourceId: string, records: unknown[], apply: boolean) => Promise<IntakeImportResult>; onCreateTask: (payload: Record<string, unknown>) => Promise<void>; onCreateEvent: (payload: Record<string, unknown>) => Promise<void>; onCreateSeries: (payload: Record<string, unknown>) => Promise<void>; onGenerateSeries: (seriesId: string, version: number) => Promise<void>; onCreateColleague: (payload: Record<string, unknown>) => Promise<void>; onCreateColleagueContact: (payload: Record<string, unknown>) => Promise<void>; onSaveColleagueContact: (contact: ColleagueContactRecord, payload: Record<string, unknown>) => Promise<void>; onArchiveColleagueContact: (contact: ColleagueContactRecord) => Promise<void>; onCreateEventType: (payload: Record<string, unknown>) => Promise<void>; onSaveEventType: (eventTypeId: string, version: number, payload: Record<string, unknown>) => Promise<void>; onSaveColleague: (colleagueId: string, version: number, payload: Record<string, unknown>) => Promise<void>; onCreateUser: (payload: Record<string, unknown>) => Promise<void>; onSaveUser: (userId: string, version: number, payload: Record<string, unknown>) => Promise<void>; onPreviewSeries: (seriesId: string, patch: Record<string, unknown>) => Promise<SeriesReconciliationPreview>; onApproveSeries: (seriesId: string, version: number, patch: Record<string, unknown>, fingerprint: string) => Promise<void>; onReviewConflict: (conflictId: string, version: number, status: OperationalConflictStatus) => Promise<void>; onRetryCalendarQueue: (queueId: string, version: number) => Promise<void>; outbox: OutboxSnapshot; onRetry: (requestId: string) => void }) {
