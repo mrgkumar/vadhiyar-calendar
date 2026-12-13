@@ -1161,6 +1161,7 @@ components:
         requestedStart: {type: string, format: date}
         requestedEnd: {type: string, format: date}
         panchangamProfileId: {type: string, minLength: 1}
+        eventTypeId: {type: [string, "null"], format: uuid}
         requiredTithi: {type: [string, "null"]}
         requiredNakshatra: {type: [string, "null"]}
         requireAmavasya: {type: boolean, default: false}

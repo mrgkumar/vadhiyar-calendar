@@ -1,6 +1,6 @@
 from datetime import date
 
-from app.services.panchangam import PanchangamCandidateRequest, find_panchangam_candidates
+from app.services.panchangam import PanchangamCandidateRequest, apply_event_type_requirements, find_panchangam_candidates
 
 
 def test_candidate_matching_returns_explainable_non_authoritative_suggestion() -> None:
@@ -71,3 +71,21 @@ def test_candidate_matching_explains_unresolved_condition_without_mutating_rows(
     assert result.unresolved_reason_codes == ["NO_APPROVED_MATCH"]
     assert "AMAVASYA" in result.unresolved_explanation
     assert rows == before
+
+
+def test_event_type_requirements_supply_curated_panchangam_conditions() -> None:
+    request = PanchangamCandidateRequest(
+        ritual_type="AMAVASYA_TARPANAM", requested_start=date(2027, 7, 18), requested_end=date(2027, 7, 20),
+        panchangam_profile_id="vakya-thanjavur",
+    )
+    event_type = {
+        "EventTypeID": "fictional-amavasya",
+        "Name": "Fictional Amavasya Tarpanam",
+        "DefaultRequirements": '{"panchangam":{"requiredTithi":"AMAVASYA","requireAmavasya":true,"familyTradition":"TAMIL"}}',
+    }
+
+    enriched = apply_event_type_requirements(request, event_type)
+
+    assert enriched.required_tithi == "AMAVASYA"
+    assert enriched.require_amavasya is True
+    assert enriched.family_tradition == "TAMIL"

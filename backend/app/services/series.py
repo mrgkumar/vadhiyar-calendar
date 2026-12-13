@@ -16,7 +16,7 @@ from app.repositories.transactional import MutationRequest, TransactionalInMemor
 from app.recurrence.service import EventSeriesDefinition, GeneratedOccurrence, PanchangamDate, RecurrenceGenerator
 from app.services.clients import ClientNotFoundError
 from app.services.events import EventNotFoundError
-from app.services.panchangam import PanchangamCandidateRequest, PanchangamCandidateResult, find_panchangam_candidates
+from app.services.panchangam import PanchangamCandidateRequest, PanchangamCandidateResult, apply_event_type_requirements, find_panchangam_candidates
 
 
 def _as_bool(value: Any) -> bool:
@@ -113,6 +113,11 @@ class SeriesService:
 
     def candidate_dates(self, user: ApplicationUser, request: PanchangamCandidateRequest) -> PanchangamCandidateResult:
         self._require_admin(user)
+        if request.event_type_id:
+            event_type = self.repository.get_row("EventTypes", request.event_type_id)
+            if event_type is None or event_type.get("DeletedAt"):
+                raise ValueError("eventTypeId does not reference an active event type")
+            request = apply_event_type_requirements(request, event_type)
         rows = [dict(row) for row in self.repository.list_rows("PanchangamDates") if not row.get("DeletedAt")]
         return find_panchangam_candidates(rows, request)
 

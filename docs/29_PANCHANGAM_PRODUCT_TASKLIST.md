@@ -64,7 +64,7 @@ general astrology dashboard.
 
 ### Purohit/client ritual profile
 
-- [ ] Link Panchangam requirements to ceremony type.
+- [x] Link Panchangam requirements to ceremony type.
 - [ ] Capture family tradition when it affects date selection.
 - [ ] Capture gotra only when required by the ritual workflow.
 - [ ] Capture pravara only when required by the ritual workflow.

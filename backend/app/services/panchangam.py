@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -14,6 +15,7 @@ class PanchangamCandidateRequest(BaseModel):
     requested_start: date = Field(alias="requestedStart")
     requested_end: date = Field(alias="requestedEnd")
     panchangam_profile_id: str = Field(min_length=1, alias="panchangamProfileId")
+    event_type_id: UUID | None = Field(default=None, alias="eventTypeId")
     required_tithi: str | None = Field(default=None, alias="requiredTithi")
     required_nakshatra: str | None = Field(default=None, alias="requiredNakshatra")
     require_amavasya: bool = Field(default=False, alias="requireAmavasya")
@@ -62,6 +64,33 @@ def _warnings(row: dict[str, Any]) -> list[str]:
     except (TypeError, ValueError, json.JSONDecodeError):
         return ["SOURCE_WARNING_METADATA_INVALID"]
     return [str(item) for item in parsed] if isinstance(parsed, list) else ["SOURCE_WARNING_METADATA_INVALID"]
+
+
+def apply_event_type_requirements(request: PanchangamCandidateRequest, event_type: dict[str, Any]) -> PanchangamCandidateRequest:
+    """Apply only an explicit structured panchangam block from EventTypes."""
+    raw = event_type.get("DefaultRequirements")
+    if not raw:
+        return request
+    try:
+        parsed = json.loads(raw) if isinstance(raw, str) else raw
+    except (TypeError, ValueError, json.JSONDecodeError) as error:
+        raise ValueError("EventType DefaultRequirements must contain valid JSON") from error
+    if not isinstance(parsed, dict) or parsed.get("panchangam") is None:
+        return request
+    conditions = parsed["panchangam"]
+    if not isinstance(conditions, dict):
+        raise ValueError("EventType panchangam requirements must be an object")
+    allowed = {"requiredTithi", "requiredNakshatra", "requireAmavasya", "familyTradition"}
+    unknown = sorted(set(conditions) - allowed)
+    if unknown:
+        raise ValueError(f"Unsupported EventType panchangam requirement: {unknown[0]}")
+    updates = {key: value for key, value in conditions.items() if value is not None}
+    return request.model_copy(update={
+        "required_tithi": updates.get("requiredTithi", request.required_tithi),
+        "required_nakshatra": updates.get("requiredNakshatra", request.required_nakshatra),
+        "require_amavasya": updates.get("requireAmavasya", request.require_amavasya),
+        "family_tradition": updates.get("familyTradition", request.family_tradition),
+    })
 
 
 def find_panchangam_candidates(rows: list[dict[str, Any]], request: PanchangamCandidateRequest) -> PanchangamCandidateResult:

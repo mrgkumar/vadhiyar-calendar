@@ -28,6 +28,7 @@ export type PanchangamCandidateRequest = {
   requestedStart: string;
   requestedEnd: string;
   panchangamProfileId: string;
+  eventTypeId?: string;
   requiredTithi?: string;
   requiredNakshatra?: string;
   requireAmavasya?: boolean;
