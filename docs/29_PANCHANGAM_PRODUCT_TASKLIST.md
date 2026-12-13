@@ -30,22 +30,22 @@ general astrology dashboard.
 
 ### Daily Panchangam record
 
-- [ ] Model Vara / weekday.
-- [ ] Model Tithi, including start and end timestamps.
-- [ ] Model Nakshatra, including start and end timestamps.
-- [ ] Model Yoga.
-- [ ] Model Karana.
-- [ ] Model sunrise, sunset, and the local Panchangam day boundary.
+- [x] Model Vara / weekday.
+- [x] Model Tithi, including start and end timestamps.
+- [x] Model Nakshatra, including start and end timestamps.
+- [x] Model Yoga.
+- [x] Model Karana.
+- [x] Model sunrise, sunset, and the local Panchangam day boundary.
 - [x] Preserve source version, profile, import timestamp, and provenance.
-- [ ] Preserve source warnings and boundary/audit flags.
+- [x] Preserve source warnings and boundary/audit flags.
 
 ### Vakya adapter
 
 - [x] Identify the stable Vakya public interface for daily intervals.
 - [x] Use `src/engine/vakya-v017.js` through an explicit adapter boundary.
 - [x] Use `src/calendar/panchanga-intervals.js` for interval and Amavasya logic.
-- [ ] Do not copy generated `dist` HTML into the calendar hub.
-- [ ] Do not modify the Vakya repository as part of calendar-hub work.
+- [x] Do not copy generated `dist` HTML into the calendar hub.
+- [x] Do not modify the Vakya repository as part of calendar-hub work.
 - [x] Pin the source revision/version used for an import.
 - [x] Add an adapter fixture with fictional dates and locations.
 - [x] Add protected regression cases from the Vakya repository.

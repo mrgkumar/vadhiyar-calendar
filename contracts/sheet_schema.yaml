@@ -148,16 +148,27 @@ worksheets:
     - Timezone
     - PanchangamProfileID
     - CalendarTradition
+    - Vara
     - Masa
     - Paksha
     - Tithi
     - Nakshatra
+    - TithiStartLocal
+    - TithiEndLocal
+    - NakshatraStartLocal
+    - NakshatraEndLocal
+    - Yoga
+    - Karana
     - IsAmavasya
     - SourceLabel
     - SourceVersion
     - SourceRevision
     - SunriseLocal
     - SunsetLocal
+    - PanchangamDayStartLocal
+    - PanchangamDayEndLocal
+    - SourceWarningJSON
+    - BoundaryAuditJSON
     - Verified
     - ImportedAt
     - RecordState

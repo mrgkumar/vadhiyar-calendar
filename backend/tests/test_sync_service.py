@@ -97,9 +97,15 @@ def test_curated_panchangam_rows_are_admin_only_in_bootstrap() -> None:
     repo.append_rows("PanchangamDates", [{
         "PanchangamDateID": str(panchangam_id), "GregorianDate": "2026-08-15", "Timezone": "Asia/Kolkata",
             "PanchangamProfileID": "fictional-thanjavur-vakya", "CalendarTradition": "VAKYA",
+            "Vara": "SATURDAY",
             "Masa": "SHRAVANA", "Paksha": "KRISHNA", "Tithi": "ASHTAMI", "Nakshatra": "ROHINI",
+            "TithiStartLocal": "2026-08-14T20:00:00+05:30", "TithiEndLocal": "2026-08-15T20:00:00+05:30",
+            "NakshatraStartLocal": "2026-08-15T01:00:00+05:30", "NakshatraEndLocal": "2026-08-15T13:00:00+05:30",
+            "Yoga": "FICTIONAL_YOGA", "Karana": "FICTIONAL_KARANA",
             "IsAmavasya": False, "SourceLabel": "Fictional curated source", "SourceVersion": "2026-v1",
             "SourceRevision": "fictional-revision", "SunriseLocal": "06:02", "SunsetLocal": "18:48",
+            "PanchangamDayStartLocal": "2026-08-15T06:02:00+05:30", "PanchangamDayEndLocal": "2026-08-16T06:02:00+05:30",
+            "SourceWarningJSON": "[]", "BoundaryAuditJSON": "{}",
         "Verified": True, "ImportedAt": "2026-08-08T00:00:00+00:00", "RecordState": "ACTIVE", "Version": 1,
         "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }])

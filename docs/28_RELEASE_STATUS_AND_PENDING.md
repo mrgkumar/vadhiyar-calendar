@@ -195,13 +195,16 @@ Completed in this slice:
    backend import normalization preserves them.
 3. Source-provided sunrise/sunset fields are carried through the sheet and
    frontend cache contracts.
+4. Vara, Tithi/Nakshatra boundary timestamps, Yoga, Karana, local
+   sunrise-to-next-sunrise boundaries, and source audit flags are now carried
+   through the adapter, import schema, backend, and frontend cache contracts.
 
 Remaining work:
 
-1. Add tithi/nakshatra boundary, Vara, Yoga, Karana, and local day-boundary
-   fields when the curated source contract is approved.
-2. Confirm source corrections, horizon gaps, overrides, and historical
+1. Confirm source corrections, horizon gaps, overrides, and historical
    completed-occurrence handling in the reconciliation workflow.
+2. Add profile-approved ritual windows and candidate-date matching only after
+   the ritual requirements and source evidence are explicitly modeled.
 
 No files in the Vakya repository were modified during this assessment.
 

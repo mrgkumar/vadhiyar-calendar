@@ -70,6 +70,25 @@ function assertIsoDate(date, name) {
   }
 }
 
+const WEEKDAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+
+function localDateTime(date, time, dayOffset = 0, utcOffset = "+05:30") {
+  if (!time) return "";
+  return `${dateShift(date, dayOffset)}T${time}:00${utcOffset}`;
+}
+
+function boundaryFor({ date, kind, sourceDay, previousSourceDay, nextSourceDay, utcOffset }) {
+  const current = sourceDay.anga?.[kind];
+  const previous = previousSourceDay?.anga?.[kind];
+  const next = nextSourceDay?.anga?.[kind];
+  const start = previous?.transitions?.at(-1);
+  const end = current?.transitions?.[0] ?? next?.transitions?.[0];
+  return {
+    start: start ? localDateTime(dateShift(date, -1), start.time, start.dayOffset, utcOffset) : "",
+    end: end ? localDateTime(end === current?.transitions?.[0] ? date : dateShift(date, 1), end.time, end.dayOffset, utcOffset) : "",
+  };
+}
+
 export function validateVakyaRows(rows) {
   const errors = [];
   const dates = [];
@@ -96,25 +115,42 @@ export function validateVakyaRows(rows) {
   return { valid: errors.length === 0, errors, dates };
 }
 
-export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, importedAt = "", verified = false, recordState = "INCOMPLETE" }) {
+export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, previousSourceDay, nextSourceDay, importedAt = "", verified = false, recordState = "INCOMPLETE" }) {
   const tithi = canonicalToken(sourceDay.anga?.tithi?.atSunrise);
   const nakshatra = canonicalToken(sourceDay.anga?.nakshatra?.atSunrise);
+  const utcOffset = sourceDay.location?.utcOffset ?? "+05:30";
+  const tithiBoundary = boundaryFor({ date, kind: "tithi", sourceDay, previousSourceDay, nextSourceDay, utcOffset });
+  const nakshatraBoundary = boundaryFor({ date, kind: "nakshatra", sourceDay, previousSourceDay, nextSourceDay, utcOffset });
+  const warnings = [];
+  if (!tithiBoundary.start || !tithiBoundary.end) warnings.push("TITHI_BOUNDARY_INCOMPLETE");
+  if (!nakshatraBoundary.start || !nakshatraBoundary.end) warnings.push("NAKSHATRA_BOUNDARY_INCOMPLETE");
   return {
     PanchangamDateID: `vakya-${sourceVersion}-${locationProfileId}-${date}`,
     GregorianDate: date,
     Timezone: timezone,
     PanchangamProfileID: locationProfileId,
     CalendarTradition: "VAKYA",
+    Vara: WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()],
     Masa: "",
     Paksha: pakshaFor(tithi),
     Tithi: tithi,
     Nakshatra: nakshatra,
+    TithiStartLocal: tithiBoundary.start,
+    TithiEndLocal: tithiBoundary.end,
+    NakshatraStartLocal: nakshatraBoundary.start,
+    NakshatraEndLocal: nakshatraBoundary.end,
+    Yoga: canonicalToken(sourceDay.anga?.yoga?.atSunrise),
+    Karana: canonicalToken(sourceDay.anga?.karana?.atSunrise),
     IsAmavasya: tithi === "AMAVASYA",
     SourceLabel: sourceLabel,
     SourceVersion: sourceVersion,
     SourceRevision: sourceRevision,
     SunriseLocal: sourceDay.sunrise ?? "",
     SunsetLocal: sourceDay.sunset ?? "",
+    PanchangamDayStartLocal: localDateTime(date, sourceDay.sunrise, 0, utcOffset),
+    PanchangamDayEndLocal: localDateTime(dateShift(date, 1), nextSourceDay?.sunrise ?? "", 0, utcOffset),
+    SourceWarningJSON: JSON.stringify(warnings),
+    BoundaryAuditJSON: JSON.stringify({ basis: "SOURCE_TRANSITIONS", engine: sourceDay.engine ?? "", previousDate: previousSourceDay?.date ?? null, nextDate: nextSourceDay?.date ?? null }),
     Verified: Boolean(verified),
     ImportedAt: importedAt,
     RecordState: recordState,
@@ -169,7 +205,9 @@ export function exportVakyaDates({ sourceRoot, startDate, endDate, timezone = DE
   const rows = [];
   for (let date = startDate; date <= endDate; date = dateShift(date, 1)) {
     const sourceDay = vakya.Engines.V017.rawDay(date);
-    rows.push(normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, importedAt }));
+    const previousSourceDay = vakya.Engines.V017.rawDay(dateShift(date, -1));
+    const nextSourceDay = vakya.Engines.V017.rawDay(dateShift(date, 1));
+    rows.push(normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, previousSourceDay, nextSourceDay, importedAt }));
   }
   const validation = validateVakyaRows(rows);
   if (!validation.valid) throw new Error(`VAKYA_EXPORT_INVALID: ${validation.errors.join("; ")}`);

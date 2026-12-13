@@ -153,9 +153,11 @@ Canonical domain vocabulary for māsa/tithi/nakshatra must be defined by the Pan
 ## PanchangamDates
 
 ```text
-PanchangamDateID | GregorianDate | Timezone | PanchangamProfileID | CalendarTradition |
-Masa | Paksha | Tithi | Nakshatra | IsAmavasya |
+PanchangamDateID | GregorianDate | Timezone | PanchangamProfileID | CalendarTradition | Vara |
+Masa | Paksha | Tithi | TithiStartLocal | TithiEndLocal | Nakshatra |
+NakshatraStartLocal | NakshatraEndLocal | Yoga | Karana | IsAmavasya |
 SourceLabel | SourceVersion | SourceRevision | SunriseLocal | SunsetLocal |
+PanchangamDayStartLocal | PanchangamDayEndLocal | SourceWarningJSON | BoundaryAuditJSON |
 Verified | ImportedAt | RecordState |
 Version | CreatedAt | CreatedBy | UpdatedAt | UpdatedBy | DeletedAt
 ```

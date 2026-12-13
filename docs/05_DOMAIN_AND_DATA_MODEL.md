@@ -127,6 +127,7 @@ Key fields:
 - Gregorian date;
 - timezone;
 - Panchangam profile and calendar tradition;
+- Vara / weekday;
 - māsa;
 - paksha;
 - tithi;
@@ -134,6 +135,9 @@ Key fields:
 - Amavasya flag;
 - source label/version/revision;
 - source-provided sunrise and sunset;
+- source-provided Tithi/Nakshatra boundaries, Yoga, and Karana;
+- sunrise-to-next-sunrise Panchangam day boundaries;
+- source warnings and boundary audit metadata;
 - verification/import metadata.
 
 The app does **not** calculate astronomical Panchangam values.
