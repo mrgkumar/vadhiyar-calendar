@@ -54,13 +54,13 @@ general astrology dashboard.
 
 ### MVP observances and recurrence inputs
 
-- [ ] Support `PANCHANGAM_AMAVASYA`.
-- [ ] Support `PANCHANGAM_NAKSHATRA`.
-- [ ] Support `PANCHANGAM_TITHI`.
-- [ ] Record the matching rule and source condition for every result.
-- [ ] Record the Gregorian observance date selected by the curated source.
-- [ ] Never calculate a replacement date in the browser.
-- [ ] Never silently replace an approved historical occurrence.
+- [x] Support `PANCHANGAM_AMAVASYA`.
+- [x] Support `PANCHANGAM_NAKSHATRA`.
+- [x] Support `PANCHANGAM_TITHI`.
+- [x] Record the matching rule and source condition for every adapter result.
+- [x] Record the Gregorian observance date selected by the curated source.
+- [x] Never calculate a replacement date in the browser.
+- [x] Never silently replace an approved historical occurrence.
 
 ### Purohit/client ritual profile
 
