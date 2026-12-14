@@ -130,7 +130,7 @@ export function validateVakyaRows(rows) {
   return { valid: errors.length === 0, errors, dates };
 }
 
-export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, previousSourceDay, nextSourceDay, importedAt = "", verified = false, recordState = "INCOMPLETE" }) {
+export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, previousSourceDay, nextSourceDay, lunarMasa = "", importedAt = "", verified = false, recordState = "INCOMPLETE" }) {
   const tithi = canonicalToken(sourceDay.anga?.tithi?.atSunrise);
   const nakshatra = canonicalToken(sourceDay.anga?.nakshatra?.atSunrise);
   const utcOffset = sourceDay.location?.utcOffset ?? "+05:30";
@@ -146,7 +146,7 @@ export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, 
     PanchangamProfileID: locationProfileId,
     CalendarTradition: "VAKYA",
     Vara: WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()],
-    Masa: "",
+    Masa: lunarMasa,
     SolarMasa: SOLAR_MASA[TAMIL_SOLAR_MASA.indexOf(sourceDay.tamilMonth)] ?? "",
     TamilMasa: sourceDay.tamilMonth ?? "",
     Paksha: pakshaFor(tithi),
@@ -242,6 +242,7 @@ export function exportVakyaDates({ sourceRoot, startDate, endDate, timezone = DE
   });
   for (let date = startDate; date <= endDate; date = dateShift(date, 1)) {
     const sourceDay = vakya.Engines.V017.rawDay(date);
+    const lunarMasa = vakya.Core.Intervals?.lunarMonth?.(sourceDay.sunriseMs)?.name ?? "";
     const solar = vakya.Muhurta?.SolarPeriods?.computeSolarMuhurtas({ weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), sunriseMs: sourceDay.sunriseMs, sunsetMs: sourceDay.sunsetMs, nextSunriseMs: sourceDay.nextSunriseMs });
     sourceDay.solarWindows = Object.fromEntries([["rahuKala", "rahuKala"], ["yamagandam", "yamaganda"], ["gulika", "gulika"]].map(([outputKey, sourceKey]) => {
       const item = solar?.[sourceKey];
@@ -251,7 +252,7 @@ export function exportVakyaDates({ sourceRoot, startDate, endDate, timezone = DE
     }));
     const previousSourceDay = vakya.Engines.V017.rawDay(dateShift(date, -1));
     const nextSourceDay = vakya.Engines.V017.rawDay(dateShift(date, 1));
-    rows.push(normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, previousSourceDay, nextSourceDay, importedAt }));
+    rows.push(normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, previousSourceDay, nextSourceDay, lunarMasa, importedAt }));
   }
   // A source day can carry the same anga across a civil-date boundary while
   // exposing the transition only on the first day of that interval. Carry the

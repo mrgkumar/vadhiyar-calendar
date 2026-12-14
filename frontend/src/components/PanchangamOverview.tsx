@@ -46,6 +46,7 @@ const SANKALPAM_TITHI: Record<string, string> = { SHUKLA_PRATHAMA: "ப்ரத
 const SANKALPAM_NAKSHATRA: Record<string, string> = { ASVINI: "அஶ்விநீ", BHARANI: "பரணீ", KRTTIKA: "க்ருத்திகா", ROHINI: "ரோஹிணீ", MRGASIRSA: "ம்ருகஶீர்ஷ", ARDRA: "ஆர்த்ரா", PUNARVASU: "புநர்வஸு", PUSYA: "புஷ்ய", ASLESA: "ஆஶ்லேஷா", MAGHA: "மகா", PURVAPHALGUNI: "பூர்வபல்குணீ", UTTARAPHALGUNI: "உத்தரபல்குணீ", HASTA: "ஹஸ்த", CITRA: "சித்ரா", SVATI: "ஸ்வாதீ", VISAKHA: "விஶாகா", ANURADHA: "அநூராதா", JYESHTHA: "ஜ்யேஷ்டா", MULA: "மூல", PURVASADHA: "பூர்வாஷாடா", UTTARASADHA: "உத்தராஷாடா", SRAVANA: "ஶ்ரவண", DHANISTHA: "தநிஷ்டா", SATABHISAJ: "ஶதபிஷக்", PURVABHADRAPADA: "பூர்வபாத்ரபதா", UTTARABHADRAPADA: "உத்தரபாத்ரபதா", REVATI: "ரேவதீ" };
 const SANKALPAM_YOGA: Record<string, string> = { VYAGHATA: "வ்யாகாத", VAJRA: "வஜ்ர", SIDDHI: "ஸித்தி", SHUBHA: "ஶுப", ATIGANDA: "அதிகண்ட", SUKARMA: "ஸுகர்ம", DHRUVA: "த்ருவ", HARSHANA: "ஹர்ஷண" };
 const SANKALPAM_KARANA: Record<string, string> = { BALAVA: "பாலவ", BAVA: "பவ", KAULAVA: "கௌலவ", TAITILA: "தைதில", GARA: "கர", VANIJA: "வணிஜ", VISHTI: "விஷ்டி", KIMSTUGHNA: "கிம்ஸ்துக்ன" };
+const SANKALPAM_MASA: Record<string, string> = { Caitra: "சைத்ர", Vaiśākha: "வைஶாக", Jyeṣṭha: "ஜ்யேஷ்ட", Āṣāḍha: "ஆஷாட", Śrāvaṇa: "ஶ்ராவண", Bhādrapada: "பாத்ரபத", Āśvayuja: "ஆஶ்வயுஜ", Kārttika: "கார்த்திக", Mārgaśīrṣa: "மார்கஶீர்ஷ", Pauṣa: "பௌஷ", Māgha: "மாக", Phālguna: "பால்குண" };
 
 function sankalpamPreview(row: PanchangamDateRecord): Array<{ text: string; field?: string }> {
   const paksha = row.paksha === "KRISHNA" ? "க்ருஷ்ண-பக்ஷே" : "ஶுக்ல-பக்ஷே";
@@ -54,7 +55,7 @@ function sankalpamPreview(row: PanchangamDateRecord): Array<{ text: string; fiel
   const yoga = SANKALPAM_YOGA[row.yoga ?? ""] ?? formatToken(row.yoga, true);
   const karana = SANKALPAM_KARANA[row.karana ?? ""] ?? formatToken(row.karana, true);
   const vara = row.vara === "MONDAY" ? "இந்து-வாஸர-யுக்தாயாம்" : `${formatWeekday(row.vara, true)}-வாஸர-யுக்தாயாம்`;
-  const masa = row.masa ? `${row.masa}-மாஸே` : "மாஸே";
+  const masa = row.masa ? `${SANKALPAM_MASA[row.masa] ?? row.masa}-மாஸே` : "மாஸே";
   return [{ text: "ஶுபே ஶோபநே முஹூர்தே, அத்ய ப்ரஹ்மணஃ த்விதீய-பரார்தே, ஶ்வேத-வராஹ-கல்பே, வைவஸ்வத-மந்வந்தரே, அஷ்டாவிம்ஶதிதமே கலி-யுகே, ப்ரதம-பாதே, ஜம்பூ-த்வீபே பாரத-வர்ஷே பரத-கண்டே, மேரோஃ தக்ஷிணே பார்ஶ்வே, அஸ்மிந் வர்தமாநே வ்யாவஹாரிகே ப்ரபவாதி-ஷஷ்டி-ஸம்வத்ஸராணாம் மத்யே பராபவ-நாம-ஸம்வத்ஸரே, தக்ஷிணாயநே, ஶரத்-ருதௌ, " }, { text: masa, field: "Māsa" }, { text: ", " }, { text: paksha, field: "Paksha" }, { text: ", " }, { text: tithi, field: "Tithi" }, { text: " ஶுப-திதௌ, " }, { text: vara, field: "Vara" }, { text: ", " }, { text: `${nakshatra}-நக்ஷத்ர-யுக்தாயாம்`, field: "Nakshatra" }, { text: ", " }, { text: `${yoga}-யோக-யுக்தாயாம்`, field: "Yoga" }, { text: ", " }, { text: `${karana}-கரண-யுக்தாயாம்`, field: "Karaṇa" }, { text: ", மம உபாத்த-ஸமஸ்த-துரித-க்ஷய-த்வாரா ஶ்ரீ-பரமேஶ்வர-ப்ரீத்யர்தம் கர்ம கரிஷ்யே." }];
 }
 
@@ -182,7 +183,7 @@ void DayTimeline;
 
 function ReferenceDayTimeline({ row, tamil, nextTithi, nextNakshatra, nextDaySunrise, nextDayDate }: { row: PanchangamDateRecord; tamil: boolean; nextTithi?: string; nextNakshatra?: string; nextDaySunrise?: string; nextDayDate: string }) {
   const width = 1080;
-  const left = 112;
+  const left = 150;
   const right = 18;
   const plot = width - left - right;
   const axisHeight = 58;

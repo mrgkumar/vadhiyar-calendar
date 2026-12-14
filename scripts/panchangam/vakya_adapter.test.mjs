@@ -60,6 +60,8 @@ test("normalizes a Vakya day into a provenance-bearing PanchangamDate row", () =
     CalendarTradition: "VAKYA",
     Vara: "SUNDAY",
     Masa: "",
+    SolarMasa: "",
+    TamilMasa: "",
     Paksha: "SHUKLA",
     Tithi: "SHUKLA_PANCHAMI",
     Nakshatra: "ROHINI",

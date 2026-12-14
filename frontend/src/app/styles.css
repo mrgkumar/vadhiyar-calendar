@@ -84,7 +84,7 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .sankalpam-preview h3 { margin: 0; }
 .sankalpam-recitation { margin: 0; color: #182f52; font-size: .98rem; font-weight: 700; line-height: 1.9; }
 .sankalpam-variable { position: relative; display: inline-block; margin: 0 1px; padding: 0 4px; border: 1px solid #75aee0; border-radius: 5px; color: #075c9f; background: #e7f3ff; text-decoration: none; }
-.sankalpam-variable small { display: inline-block; margin-right: 4px; color: #4e7899; font-size: .58em; font-weight: 850; letter-spacing: .03em; text-transform: uppercase; vertical-align: .18em; }
+.sankalpam-variable small { display: none; }
 .sankalpam-legend { margin: 9px 0 0; color: #637b91; font-size: .7rem; font-weight: 700; }
 .panchangam-controls { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 12px 0 4px; }
 .panchangam-controls label { flex: 1; max-width: 230px; margin: 0; }
@@ -151,7 +151,7 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .timeline-track-nakshatra .timeline-segment-next { fill: #edf5fa; stroke: #5d94c7; }
 .timeline-track-yoga .timeline-segment-single { fill: #e0f0df; stroke: #78aa7a; }
 .timeline-track-karana .timeline-segment-single { fill: #fcebd9; stroke: #d4924e; }
-.timeline-segment-label { fill: var(--ink); font-size: 14px; font-weight: 800; }
+.timeline-segment-label { fill: var(--ink); font-size: 13px; font-weight: 800; }
 .timeline-transition { stroke: var(--blue); stroke-width: 1.5; }
 .timeline-transition-pill rect { fill: var(--surface); stroke: #c98563; stroke-width: 1; }
 .timeline-transition-pill text { fill: var(--muted); font-size: 11px; font-weight: 850; }
