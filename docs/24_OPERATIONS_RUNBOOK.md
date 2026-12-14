@@ -219,6 +219,29 @@ Two-account manual smoke, using demo records only:
 6. Repeat the same request ID, change the assignment version, use a wrong
    passphrase, and remove the assistant Drive permission. Record each outcome.
 
+Treat the pilot as single-admin and single-writer for each request channel. A
+writable encrypted Drive file does not provide append serialization or sender
+authentication. If two assistant devices write the same channel, reconcile the
+latest file before approving anything; never assume a successful Drive write
+means the request was durably observed.
+
+Projection expiry and revocation deny new access. They cannot erase data
+already downloaded or viewed offline. Record this limitation in pilot evidence
+and use key rotation/reissue when access must be withdrawn.
+
+### Pilot recovery decisions
+
+- A forgotten passphrase is not recoverable by the application. Create a new
+  projection/request channel and distribute a new passphrase out of band.
+- A deleted or inaccessible Drive file must be reselected or recreated by the
+  admin. Do not substitute an arbitrary file ID.
+- A revoked or expired assistant must be denied new reads, have the local
+  projection cache locked, and receive a newly issued projection only after an
+  explicit authorization decision.
+- If a request write returns `WRITE_OUTCOME_UNKNOWN`, do not submit it again
+  blindly. Re-read/reconcile the request channel first; request IDs make a
+  confirmed replay idempotent.
+
 The local Playwright smoke is `PROVEN` for the static shell and secret-output
 checks. The Google OAuth, Picker, Drive ACL, offline two-account workflow, and
 revocation cases remain `READY TO TEST WHEN EXTERNAL SETUP EXISTS` until a

@@ -80,6 +80,16 @@ Google OAuth test users + exact origins
 
 ### P0 — Finish the browser-only pilot
 
+#### P0.0 Pilot safety foundations
+
+- [x] Document browser-pilot trust boundaries, invariants, and offline
+  revocation limitations in `docs/31_PILOT_THREAT_MODEL.md`.
+- [x] Add local access-context validation for workspace, active assistant,
+  recipient, authorization version, and expiry.
+- [x] Bind request-channel metadata to the named assistant and workspace.
+- [x] Constrain request-channel write concurrency to one named assistant/writer
+  and surface unknown write outcomes.
+
 #### P0.1 Live admin review loop
 
 - [ ] Load the encrypted admin master and request-channel files through the
@@ -91,6 +101,14 @@ Google OAuth test users + exact origins
 - [ ] Persist the decision and refreshed authorization/projection metadata.
 - [ ] Add a visible decision result and retry-safe error state.
 - [ ] Verify duplicate request IDs do not create duplicate decisions.
+
+Current implementation note: request encryption, binding validation, idempotent
+append, and pure approval decisions are covered locally. The live admin Drive
+read/review/publish wiring remains pending.
+
+The reusable local seam `reviewAndPublishPilotRequest` now proves approval,
+assignment-version advancement, and refreshed projection publication together
+with a fake file store. It does not claim live Google Drive evidence.
 
 **Exit evidence:** a real request goes from assistant device to admin review
 and produces one authoritative decision.
@@ -104,6 +122,31 @@ and produces one authoritative decision.
 - [ ] Ensure projection expiry or authorization-version mismatch clears the
   operational cache and returns the user to unlock/reconnect.
 - [ ] Add E2E coverage for projection data appearing in Today and This Week.
+
+Current implementation note: projection bootstrap now replaces and locks the
+full authorized cache safely, but assistant operational screens still need to
+be switched explicitly to the unlocked projection state.
+
+#### P0.6 Hardening code completed in this iteration
+
+- [x] Explicit assistant event, assignment, task, client, contact, colleague,
+  and series allowlists.
+- [x] Atomic replacement and cache locking cover every populated projection
+  store, including contacts and event series.
+- [x] Local tests cover projection leakage, stale generation replacement,
+  identity binding, and ambiguous request writes.
+- [x] Local approval-loop seam covers one request → one decision → refreshed
+  projection publication.
+- [x] Assistant request-channel selection validates purpose, workspace,
+  assistant, recipient, and single-writer metadata before use.
+- [x] Built-asset audit script added; full release gate remains pending until
+  the current candidate build is scanned.
+
+Validation evidence for this iteration: contract validator passed; backend and
+contract tests passed (310); frontend lint/typecheck passed; frontend tests
+passed (177); Playwright passed (10); production build and asset audit passed.
+The build reports a known 8.2 MB raw Vakya Panchangam chunk and needs a later
+split/lazy-load decision.
 
 ```text
 Admin master ──publish──► assistant projection
@@ -156,12 +199,12 @@ Drive files, and deployed origins are required.
 
 #### P0.5 Recovery and operations
 
-- [ ] Document lost passphrase recovery without claiming passphrase recovery
+- [x] Document lost passphrase recovery without claiming passphrase recovery
   is technically possible when it is not.
 - [ ] Document lost admin device recovery.
-- [ ] Document deleted master/projection/request file recovery.
-- [ ] Document projection expiry and re-publication.
-- [ ] Document assistant revocation and cache clearing.
+- [x] Document deleted master/projection/request file recovery.
+- [x] Document projection expiry and re-publication.
+- [x] Document assistant revocation and cache clearing.
 - [ ] Record all live smoke results in `docs/24_OPERATIONS_RUNBOOK.md`.
 
 ## P1 — Complete the v1.2 product behind the pilot boundary

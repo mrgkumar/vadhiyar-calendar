@@ -27,6 +27,22 @@ it('publishes only the assistant projection with expiry and authorization metada
   expect(result).not.toHaveProperty('internalNotes')
 })
 
+it('allowlists assistant fields and excludes internal and future master fields', async () => {
+  const store = new Store()
+  const result = await publishAssistantProjection(store, await createPilotKey(), 'workspace', 'projection-1', {
+    ...master,
+    events: [{ ...master.events[0], internalNotes: 'secret', requestHistory: ['secret'], futureAdminField: 'secret' }],
+    assignments: [{ ...master.assignments[0], internalNotes: 'secret', futureAdminField: 'secret' }],
+    tasks: [{ ...master.tasks[0], internalNotes: 'secret', futureAdminField: 'secret' }],
+  }, { assistantId: 'assistant-1', email: 'assistant@example.test', authorizationVersion: 3, expiresAt: '2027-01-01T00:00:00Z' })
+  expect(result.events[0]).toEqual(expect.objectContaining({ id: 'event-1', title: 'Demo completed ceremony' }))
+  expect(result.events[0]).not.toHaveProperty('internalNotes')
+  expect(result.events[0]).not.toHaveProperty('requestHistory')
+  expect(result.events[0]).not.toHaveProperty('futureAdminField')
+  expect(result.assignments[0]).not.toHaveProperty('internalNotes')
+  expect(result.tasks[0]).not.toHaveProperty('futureAdminField')
+})
+
 it('rejects expired, revoked, and authorization-mismatched projections', () => {
   const metadata = { expiresAt: '2026-01-01T00:00:00Z', authorizationVersion: 2, revoked: false }
   expect(isProjectionUsable(metadata, new Date('2026-01-02T00:00:00Z'), 2)).toBe(false)

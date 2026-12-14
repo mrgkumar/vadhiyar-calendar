@@ -34,6 +34,7 @@ it('creates a request channel with public-key metadata and writer permission', a
     expect.stringContaining('/permissions'),
     expect.objectContaining({ body: JSON.stringify({ type: 'user', role: 'writer', emailAddress: 'assistant@example.test' }) }),
   )
+  expect(request).toHaveBeenCalledWith(expect.stringContaining('/upload/drive/v3/files'), expect.objectContaining({ body: expect.stringContaining('"assistantId":"assistant@example.test"') }))
 })
 
 it('resolves the current Drive account without reading file content', async () => {

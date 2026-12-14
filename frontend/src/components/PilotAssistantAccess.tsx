@@ -9,7 +9,8 @@ import { VadhiyarDatabase } from "../db/database";
 import { bootstrapPilotProjection, type PilotProjection } from "../sync/pilotBootstrap";
 import { isProjectionUsable } from "../sync/pilotProjection";
 import { enqueuePilotRequest, flushPilotRequest } from "../sync/pilotRequestOutbox";
-import type { PilotMutationRequest } from "../domain/pilotRequests";
+import { validateRequestChannelMetadata, type PilotMutationRequest } from "../domain/pilotRequests";
+import { describePilotError } from "../domain/pilotErrors";
 
 export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnlocked?: (projection: PilotProjection) => Promise<void> | void }) {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -49,7 +50,7 @@ export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnl
       setProjection(projection);
       setPassphrase("");
       setState("UNLOCKED");
-    } catch (error) { setErrorMessage(error instanceof Error ? error.message : "UNKNOWN_ERROR"); setState("ERROR"); }
+    } catch (error) { setErrorMessage(describePilotError(error).message); setState("ERROR"); }
   };
   const chooseRequestFile = async () => {
     const apiKey = import.meta.env.VITE_GOOGLE_PICKER_API_KEY;
@@ -58,7 +59,8 @@ export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnl
       const activeToken = token ?? await requestPilotDriveToken(clientId);
       const picked = await chooseDriveFile(apiKey, "567812680372", activeToken);
       const metadata = await createPilotDrive(() => activeToken).metadata(picked.id);
-      if (metadata.appProperties?.purpose !== "assistant-requests") throw new Error("REQUEST_FILE_PURPOSE_INVALID");
+      if (!projection) throw new Error("PROJECTION_REQUIRED_BEFORE_REQUEST_CHANNEL");
+      validateRequestChannelMetadata(metadata.appProperties, { workspaceId: projection.workspaceId, assistantId: projection.recipient, recipient: projection.recipient });
       setToken(activeToken);
       setRequestFileId(picked.id);
       setRequestMessage("Request channel selected. Confirmations can be queued offline.");
@@ -75,7 +77,7 @@ export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnl
     if (globalThis.navigator?.onLine === false) { setRequestMessage("Confirmation queued offline."); return; }
     try {
       const result = await flushPilotRequest(createPilotDrive(() => token ?? ""), projection.requestPublicKeyJwk as JsonWebKey, request, requestFileId);
-      setRequestMessage(result === "SUBMITTED" ? "Confirmation submitted for admin review." : result === "RETRY" ? "Confirmation queued; request channel will retry." : "Confirmation needs review before retry.");
+      setRequestMessage(result === "SUBMITTED" ? "Confirmation submitted for admin review." : result === "RETRY" ? "Confirmation queued; request channel will retry." : result === "WRITE_OUTCOME_UNKNOWN" ? "The request write outcome is unknown. Re-select the request channel and reconcile before retrying." : "Confirmation needs review before retry.");
     } catch { setRequestMessage("Confirmation queued; request channel will retry."); }
   };
   const chooseProjection = async () => {

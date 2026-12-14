@@ -35,6 +35,13 @@ request ID. Replays are idempotent. Revocation blocks new reads when Drive
 permission and projection metadata are refreshed, but previously cached
 plaintext cannot be remotely erased.
 
+The browser validates a canonical pilot access context before accepting a
+projection: `workspaceId`, `assistantId`, `recipient`, `authorizationVersion`,
+`datasetGeneration`, and `expiresAt` must match the authorized session. The
+request channel also carries non-secret workspace and assistant binding
+metadata. These are consistency checks, not cryptographic proof of request
+authorship.
+
 ## Consequences
 
 This keeps the pilot credential-free on GitHub Pages and avoids a permanent

@@ -3,13 +3,13 @@ import 'fake-indexeddb/auto'
 import { expect, it } from 'vitest'
 import { VadhiyarDatabase } from '../db/database'
 import { createAdminRequestKeyPair } from '../domain/pilotKeys'
-import type { PilotMutationRequest } from '../domain/pilotRequests'
+import { PilotWriteOutcomeUnknownError, type PilotMutationRequest } from '../domain/pilotRequests'
 import { enqueuePilotRequest, flushPilotRequest } from './pilotRequestOutbox'
 
 const request: PilotMutationRequest = { requestId: 'request-1', workspaceId: 'workspace', assistantId: 'assistant', assignmentId: 'assignment-1', expectedVersion: 1, type: 'CONFIRM_ASSIGNMENT', createdAt: '2026-01-01T00:00:00Z' }
 
 class Store {
-  value: unknown = { version: 1, requests: [] }
+  value: unknown = { version: 1, workspaceId: 'workspace', assistantId: 'assistant', recipient: 'assistant', requestKeyFingerprint: 'demo', writerMode: 'SINGLE_ASSISTANT', requests: [] }
   async read(): Promise<unknown> { return this.value }
   async write(_fileId: string, value: unknown): Promise<void> { this.value = value }
   async create(): Promise<{ id: string }> { return { id: 'unused' } }
@@ -20,6 +20,13 @@ it('persists an offline pilot request and reloads it from Dexie', async () => {
   await enqueuePilotRequest(db, request)
   expect(await db.pendingMutations.get('request-1')).toMatchObject({ requestId: 'request-1', entityType: 'assignments', status: 'PENDING' })
   await db.close()
+})
+
+it('does not report success when the request write outcome is unknown', async () => {
+  const keys = await createAdminRequestKeyPair()
+  const store = new Store()
+  store.write = async () => { throw new PilotWriteOutcomeUnknownError() }
+  await expect(flushPilotRequest(store, keys.publicKeyJwk, request, 'request-file')).resolves.toBe('WRITE_OUTCOME_UNKNOWN')
 })
 
 it('submits an encrypted request and returns retry for a write failure', async () => {

@@ -73,11 +73,15 @@ export async function createPilotRequestChannel(
   workspaceId: string,
   assistantEmail: string,
   publicKeyJwk: JsonWebKey,
+  assistantId = assistantEmail,
 ): Promise<{ id: string }> {
-  const created = await drive.create('vadhiyar-pilot-assistant-requests.enc', { version: 1, requests: [] } satisfies PilotRequestFile, {
+  const requestKeyFingerprint = JSON.stringify(publicKeyJwk)
+  const created = await drive.create('vadhiyar-pilot-assistant-requests.enc', { version: 1, workspaceId, assistantId, recipient: assistantEmail, requestKeyFingerprint, writerMode: 'SINGLE_ASSISTANT', requests: [] } satisfies PilotRequestFile, {
     purpose: 'assistant-requests',
     workspaceId,
+    assistantId,
     recipient: assistantEmail,
+    requestKeyFingerprint,
     requestPublicKeyJwk: JSON.stringify(publicKeyJwk),
   })
   await drive.share(created.id, assistantEmail, 'writer')

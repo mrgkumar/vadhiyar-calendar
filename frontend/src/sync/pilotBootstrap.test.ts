@@ -32,11 +32,40 @@ it('rejects a projection for another account and leaves the cache unchanged', as
   await database.delete()
 })
 
+it('rejects an expired projection before opening a cache transaction', async () => {
+  const database = db()
+  await expect(bootstrapPilotProjection(database, { ...projection, expiresAt: '2026-12-14T11:00:00.000Z' }, { environment: 'test', googleSubject: 'assistant', accountEmail: 'assistant@example.test', now: new Date('2026-12-14T12:00:00.000Z') })).rejects.toThrow('PROJECTION_EXPIRED')
+  expect(await database.events.count()).toBe(0)
+  await database.delete()
+})
+
 it('keeps newer cached records when a same-generation projection is stale', async () => {
   const database = db()
   await bootstrapPilotProjection(database, projection, { environment: 'test', googleSubject: 'assistant', accountEmail: 'assistant@example.test' })
   await database.events.update('event-1', { title: 'Newer local record', version: 4 })
   await bootstrapPilotProjection(database, { ...projection, events: [{ ...projection.events[0], title: 'Older projection', version: 3 }] }, { environment: 'test', googleSubject: 'assistant', accountEmail: 'assistant@example.test' })
   expect(await database.events.get('event-1')).toMatchObject({ title: 'Newer local record', version: 4 })
+  await database.delete()
+})
+
+it('stores only allowlisted projection fields and replaces every projection-owned store', async () => {
+  const database = db()
+  await database.clientDetails.put({ id: 'old-contact', clientId: 'old-client', contactType: 'PHONE', contactValue: 'old', isPrimary: true, whatsAppEnabled: false, version: 1 })
+  await database.colleagues.put({ id: 'old-colleague', displayName: 'Old', version: 1 })
+  await database.eventSeries.put({ id: 'old-series', title: 'Old', health: 'WARNING', version: 1 })
+  await bootstrapPilotProjection(database, {
+    ...projection,
+    clients: [{ ...projection.clients[0], internalNotes: 'secret', futureField: 'secret' }],
+    clientDetails: [{ id: 'new-contact', clientId: 'client-1', contactType: 'PHONE', contactValue: 'new', isPrimary: true, whatsAppEnabled: true, version: 1, futureField: 'secret' }],
+    colleagues: [{ id: 'new-colleague', displayName: 'New', version: 1, internalNotes: 'secret' }],
+    eventSeries: [{ id: 'new-series', title: 'New', health: 'HEALTHY', version: 1, futureField: 'secret' }],
+  }, { environment: 'test', googleSubject: 'assistant', accountEmail: 'assistant@example.test' })
+  expect(await database.clientDetails.get('old-contact')).toBeUndefined()
+  expect(await database.colleagues.get('old-colleague')).toBeUndefined()
+  expect(await database.eventSeries.get('old-series')).toBeUndefined()
+  expect(await database.clients.get('client-1')).not.toHaveProperty('futureField')
+  expect(await database.clientDetails.get('new-contact')).not.toHaveProperty('futureField')
+  expect(await database.colleagues.get('new-colleague')).not.toHaveProperty('internalNotes')
+  expect(await database.eventSeries.get('new-series')).not.toHaveProperty('futureField')
   await database.delete()
 })
