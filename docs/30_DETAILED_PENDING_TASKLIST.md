@@ -120,14 +120,15 @@ and produces one authoritative decision.
   Week when the user is an assistant.
 - [x] Keep assistant-visible fields limited to the approved projection.
 - [x] Keep admin screens on the admin master view.
-- [ ] Ensure projection expiry or authorization-version mismatch clears the
+- [x] Ensure projection expiry or authorization-version mismatch clears the
   operational cache and returns the user to unlock/reconnect.
-- [ ] Add E2E coverage for projection data appearing in Today and This Week.
+- [x] Add E2E coverage for projection data appearing in Today and This Week.
 
 Current implementation note: projection bootstrap now replaces and locks the
 full authorized cache safely, and an unlocked projection now feeds the active
 Today/This Week/Home state through the browser session. Narrow-device E2E for
-projection data and expiry-triggered screen reset remain pending.
+projection data and local projection-lock screen reset pass; a live metadata
+expiry/revocation rehearsal remains pending.
 
 #### P0.6 Hardening code completed in this iteration
 
@@ -143,12 +144,18 @@ projection data and expiry-triggered screen reset remain pending.
   assistant, recipient, and single-writer metadata before use.
 - [x] Built-asset audit script added; full release gate remains pending until
   the current candidate build is scanned.
+- [x] CI now runs the built-asset audit after the frontend build.
 
 Validation evidence for this iteration: contract validator passed; backend and
 contract tests passed (310); frontend lint/typecheck passed; frontend tests
-passed (178); Playwright passed (10); production build and asset audit passed.
+passed (179); Playwright passed (11, including projection-to-Today); production build and asset audit passed.
 The build reports a known 8.2 MB raw Vakya Panchangam chunk and needs a later
 split/lazy-load decision.
+
+Performance decision for this pilot: the Vakya export is already isolated in a
+separate lazy-loaded chunk and measures about 450 KB gzip. Keep it separate so
+the normal deployed pilot shell does not download it until the local/source
+cache path needs it; revisit finer row-level splitting after pilot observation.
 
 Vitest file execution is serialized because the Dexie/fake-indexeddb tests use
 shared browser-like globals; this removes cross-file cache teardown flakiness.
@@ -189,6 +196,11 @@ known deviations in the operations runbook.
 
 **Status:** `[READY]` harnesses and local E2E exist; `[BLOCKED]` real accounts,
 Drive files, and deployed origins are required.
+
+Evidence templates are ready at:
+
+- `docs/pilot-evidence/2026-12-14-live-acceptance.md`
+- `docs/pilot-evidence/2026-12-14-pilot-review.md`
 
 #### P0.4 Deploy the static pilot
 

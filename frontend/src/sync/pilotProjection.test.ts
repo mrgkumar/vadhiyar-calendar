@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, it } from 'vitest'
 import { createPilotKey } from '../domain/pilotEncryption'
-import { isProjectionUsable, lockPilotCache, publishAssistantProjection } from './pilotProjection'
+import { isPilotAuthorizationFailure, isProjectionUsable, lockPilotCache, publishAssistantProjection } from './pilotProjection'
 import 'fake-indexeddb/auto'
 import { VadhiyarDatabase } from '../db/database'
 
@@ -48,6 +48,12 @@ it('rejects expired, revoked, and authorization-mismatched projections', () => {
   expect(isProjectionUsable(metadata, new Date('2026-01-02T00:00:00Z'), 2)).toBe(false)
   expect(isProjectionUsable({ ...metadata, expiresAt: '2027-01-01T00:00:00Z', revoked: true }, new Date('2026-01-02T00:00:00Z'), 2)).toBe(false)
   expect(isProjectionUsable({ ...metadata, expiresAt: '2027-01-01T00:00:00Z' }, new Date('2026-01-02T00:00:00Z'), 3)).toBe(false)
+})
+
+it('classifies authorization failures as cache-lock conditions', () => {
+  expect(isPilotAuthorizationFailure(new Error('PROJECTION_EXPIRED_OR_REVOKED'))).toBe(true)
+  expect(isPilotAuthorizationFailure(new Error('PROJECTION_AUTHORIZATION_VERSION_INVALID'))).toBe(true)
+  expect(isPilotAuthorizationFailure(new Error('PILOT_PASSPHRASE_TOO_SHORT'))).toBe(false)
 })
 
 it('locks the local pilot cache when authorization is revoked', async () => {

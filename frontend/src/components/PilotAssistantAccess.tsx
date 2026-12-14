@@ -7,7 +7,7 @@ import { createPilotDrive } from "../api/pilotDrive";
 import { decryptPilotData, derivePilotKey, type PilotEnvelope } from "../domain/pilotEncryption";
 import { VadhiyarDatabase } from "../db/database";
 import { bootstrapPilotProjection, type PilotProjection } from "../sync/pilotBootstrap";
-import { isProjectionUsable } from "../sync/pilotProjection";
+import { isProjectionUsable, isPilotAuthorizationFailure, lockPilotCache } from "../sync/pilotProjection";
 import { enqueuePilotRequest, flushPilotRequest } from "../sync/pilotRequestOutbox";
 import { validateRequestChannelMetadata, type PilotMutationRequest } from "../domain/pilotRequests";
 import { describePilotError } from "../domain/pilotErrors";
@@ -46,12 +46,21 @@ export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnl
       if (!projection.recipient) throw new Error("PROJECTION_RECIPIENT_MISSING");
       const database = new VadhiyarDatabase({ environment: import.meta.env.VITE_ENVIRONMENT || "production", googleSubject: account.permissionId ?? account.emailAddress, datasetGeneration: projection.datasetGeneration });
       await bootstrapPilotProjection(database, projection, { environment: import.meta.env.VITE_ENVIRONMENT || "production", googleSubject: account.permissionId ?? account.emailAddress, accountEmail: account.emailAddress });
+      globalThis.localStorage?.setItem("vadhiyar-pilot-cache-identity", JSON.stringify({ environment: import.meta.env.VITE_ENVIRONMENT || "production", googleSubject: account.permissionId ?? account.emailAddress, datasetGeneration: projection.datasetGeneration }));
       await onProjectionUnlocked?.(projection);
       globalThis.dispatchEvent?.(new CustomEvent("pilot-projection-unlocked", { detail: projection }));
       setProjection(projection);
       setPassphrase("");
       setState("UNLOCKED");
-    } catch (error) { setErrorMessage(describePilotError(error).message); setState("ERROR"); }
+    } catch (error) {
+      if (isPilotAuthorizationFailure(error)) {
+        const cachedIdentity = globalThis.localStorage?.getItem("vadhiyar-pilot-cache-identity");
+        if (cachedIdentity) {
+          try { const database = new VadhiyarDatabase(JSON.parse(cachedIdentity)); await lockPilotCache(database); await database.close(); globalThis.dispatchEvent?.(new CustomEvent("pilot-projection-locked")); } catch { /* denial remains visible even if local cleanup is unavailable */ }
+        }
+      }
+      setErrorMessage(describePilotError(error).message); setState("ERROR");
+    }
   };
   const chooseRequestFile = async () => {
     const apiKey = import.meta.env.VITE_GOOGLE_PICKER_API_KEY;

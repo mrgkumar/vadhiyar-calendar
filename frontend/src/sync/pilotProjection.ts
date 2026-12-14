@@ -76,6 +76,11 @@ export async function lockPilotCache(db: VadhiyarDatabase): Promise<void> {
   })
 }
 
+export function isPilotAuthorizationFailure(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error)
+  return message.includes('EXPIRED') || message.includes('REVOKED') || message.includes('AUTHORIZATION_VERSION')
+}
+
 export async function publishAssistantProjection(
   store: PilotFileStore,
   projectionKey: CryptoKey,

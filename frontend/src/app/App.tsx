@@ -644,8 +644,10 @@ export default function App() {
       setSeries((projection.eventSeries ?? []) as unknown as EventSeriesRecord[]);
       setSync({ id: "current", cursor: 0, environment: import.meta.env.VITE_ENVIRONMENT || "production", subject: projection.recipient, datasetGeneration: projection.datasetGeneration, lastSyncAt: new Date().toISOString() });
     };
+    const clearProjection = () => { setEvents([]); setClients([]); setClientDetails([]); setAssignments([]); setTasks([]); setColleagues([]); setColleagueContacts([]); setSeries([]); setSync(undefined); };
     globalThis.addEventListener?.("pilot-projection-unlocked", receiveProjection);
-    return () => globalThis.removeEventListener?.("pilot-projection-unlocked", receiveProjection);
+    globalThis.addEventListener?.("pilot-projection-locked", clearProjection);
+    return () => { globalThis.removeEventListener?.("pilot-projection-unlocked", receiveProjection); globalThis.removeEventListener?.("pilot-projection-locked", clearProjection); };
   }, []);
   useEffect(() => { if (fixtureMode) return; let cancelled = false; void resolveSession().then((next) => { if (!cancelled) setSession(next); }); return () => { cancelled = true; }; }, [fixtureMode]);
   useEffect(() => {

@@ -43,6 +43,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
+      - run: node ../scripts/audit_frontend_assets.mjs
 
   frontend-e2e:
     runs-on: ubuntu-latest
