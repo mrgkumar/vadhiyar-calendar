@@ -239,8 +239,14 @@ function ReferenceDayTimeline({ row, tamil, nextTithi, nextNakshatra, nextDaySun
   const next = (value: string | undefined, date: string) => rangePercent(value, date);
   const tithiEnd = localClock(row.tithiEndLocal, row.gregorianDate);
   const nakshatraEnd = localClock(row.nakshatraEndLocal, row.gregorianDate);
+  const yogaEnd = boundaryValue(row.boundaryAuditJSON, "yogaEndLocal");
+  const karanaEnd = boundaryValue(row.boundaryAuditJSON, "karanaEndLocal");
+  const yogaNext = boundaryText(row.boundaryAuditJSON, "yogaNext");
+  const karanaNext = boundaryText(row.boundaryAuditJSON, "karanaNext");
   const tithiPct = tithiEnd ? next(tithiEnd, row.gregorianDate) : 100;
   const nakshatraPct = nakshatraEnd ? next(nakshatraEnd, row.gregorianDate) : 100;
+  const yogaPct = yogaEnd ? next(yogaEnd, row.gregorianDate) : 100;
+  const karanaPct = karanaEnd ? next(karanaEnd, row.gregorianDate) : 100;
   const decodedWindows = [
     { id: "rahu", label: tamil ? "ராகு காலம்" : "Rahu Kalam", short: tamil ? "ராகு" : "Rahu", value: row.rahuKalamJSON, className: "rahu" },
     { id: "yama", label: tamil ? "யமகண்டம்" : "Yamagandam", short: tamil ? "யமம்" : "Yama", value: row.yamagandamJSON, className: "yamaganda" },
@@ -249,8 +255,8 @@ function ReferenceDayTimeline({ row, tamil, nextTithi, nextNakshatra, nextDaySun
   const tracks = [
     { id: "tithi", label: tamil ? "திதி" : "Tithi", current: formatToken(row.tithi, tamil), next: formatToken(nextTithi, tamil), transition: tithiEnd, transitionPct: tithiPct, className: "tithi" },
     { id: "nakshatra", label: tamil ? "நட்சத்திரம்" : "Nakshatra", current: formatToken(row.nakshatra, tamil), next: formatToken(nextNakshatra, tamil), transition: nakshatraEnd, transitionPct: nakshatraPct, className: "nakshatra" },
-    { id: "yoga", label: tamil ? "யோகம்" : "Yoga", current: formatToken(row.yoga, tamil), className: "yoga" },
-    { id: "karana", label: tamil ? "கரணம்" : "Karana", current: formatToken(row.karana, tamil), className: "karana" },
+    { id: "yoga", label: tamil ? "யோகம்" : "Yoga", current: formatToken(row.yoga, tamil), next: formatToken(yogaNext, tamil), transition: yogaEnd, transitionPct: yogaPct, className: "yoga" },
+    { id: "karana", label: tamil ? "கரணம்" : "Karana", current: formatToken(row.karana, tamil), next: formatToken(karanaNext, tamil), transition: karanaEnd, transitionPct: karanaPct, className: "karana" },
   ];
   const sunsetPct = rangePercent(row.sunsetLocal, row.gregorianDate);
   const svgHeight = axisHeight + tracks.length * rowHeight + 62;

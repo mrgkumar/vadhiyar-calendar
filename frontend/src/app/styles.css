@@ -161,6 +161,8 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .timeline-track-nakshatra .timeline-segment-next { fill: #edf5fa; stroke: #5d94c7; }
 .timeline-track-yoga .timeline-segment-single { fill: #e0f0df; stroke: #78aa7a; }
 .timeline-track-karana .timeline-segment-single { fill: #fcebd9; stroke: #d4924e; }
+.timeline-track-yoga .timeline-segment-current, .timeline-track-yoga .timeline-segment-next { fill: #e0f0df; stroke: #78aa7a; }
+.timeline-track-karana .timeline-segment-current, .timeline-track-karana .timeline-segment-next { fill: #fcebd9; stroke: #d4924e; }
 .timeline-segment-label { fill: var(--ink); font-size: 15px; font-weight: 800; }
 .timeline-transition { stroke: var(--blue); stroke-width: 1.5; }
 .timeline-transition-pill rect { fill: var(--surface); stroke: #c98563; stroke-width: 1; }
