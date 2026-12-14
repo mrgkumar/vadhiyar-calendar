@@ -25,7 +25,7 @@ import type { PilotProjection } from "../sync/pilotBootstrap";
 import { createAdminRequestKeyPair, exportAdminPrivateKey, importAdminPrivateKey } from "../domain/pilotKeys";
 import { readPendingPilotRequests, reviewPilotRequest, type PilotReviewMaster } from "../domain/pilotReview";
 import type { PilotMutationRequest } from "../domain/pilotRequests";
-import { validateRequestChannelMetadata } from "../domain/pilotRequests";
+import { requestKeyFingerprint, validateRequestChannelMetadata } from "../domain/pilotRequests";
 import { PilotAdminReview } from "../components/PilotAdminReview";
 import { publishAssistantProjection } from "../sync/pilotProjection";
 import { PanchangamCandidateSearch } from "../components/PanchangamCandidateSearch";
@@ -490,14 +490,15 @@ function PilotDriveConnectionCore() {
       const drive = createPilotDrive(() => token);
       const requestKeys = await createAdminRequestKeyPair();
       const assistantId = assistantEmail.trim();
-      const envelope = await encryptPilotData(material.key, storedWorkspace.workspaceId, "assistant-projection", { workspaceId: storedWorkspace.workspaceId, recipient: assistantId, version: 1, datasetGeneration: `pilot-${Date.now()}`, authorizationVersion: 1, events: [], assignments: [], tasks: [], requestPublicKeyJwk: requestKeys.publicKeyJwk });
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-      const created = await drive.create("vadhiyar-pilot-assistant-projection.enc", envelope, { purpose: "assistant-projection", workspaceId: storedWorkspace.workspaceId, recipient: assistantEmail.trim(), salt: JSON.stringify(material.salt), authorizationVersion: "1", expiresAt, revoked: "false" });
+      const created = await drive.create("vadhiyar-pilot-assistant-projection.enc", await encryptPilotData(material.key, storedWorkspace.workspaceId, "assistant-projection", { workspaceId: storedWorkspace.workspaceId, recipient: assistantId, version: 1, datasetGeneration: `pilot-${Date.now()}`, authorizationVersion: 1, events: [], assignments: [], tasks: [], requestPublicKeyJwk: requestKeys.publicKeyJwk }), { purpose: "assistant-projection", workspaceId: storedWorkspace.workspaceId, recipient: assistantEmail.trim(), salt: JSON.stringify(material.salt), authorizationVersion: "1", expiresAt, revoked: "false" });
       await drive.share(created.id, assistantEmail.trim());
       const requestChannel = await createPilotRequestChannel(drive, storedWorkspace.workspaceId, assistantEmail.trim(), requestKeys.publicKeyJwk);
       if (workspaceKey) {
         const privateKeyEnvelope = await encryptPilotData(workspaceKey, storedWorkspace.workspaceId, "admin-request-private-key", await exportAdminPrivateKey(requestKeys.privateKey));
         globalThis.localStorage?.setItem("vadhiyar-pilot-request-private-key", JSON.stringify(privateKeyEnvelope));
+        globalThis.localStorage?.setItem("vadhiyar-pilot-request-key-fingerprint", requestKeyFingerprint(requestKeys.publicKeyJwk));
+        globalThis.localStorage?.setItem("vadhiyar-pilot-request-public-key", JSON.stringify(requestKeys.publicKeyJwk));
         globalThis.localStorage?.setItem("vadhiyar-pilot-projection-key", JSON.stringify(await encryptPilotData(workspaceKey, storedWorkspace.workspaceId, "assistant-projection-key", await exportPilotKey(material.key))));
         const currentMaster = reviewMaster ?? await new EncryptedPilotWorkspace(drive, storedWorkspace.workspaceId, workspaceKey).read(storedWorkspace.masterFileId, "master") as PilotReviewMaster;
         const nextMaster = { ...currentMaster, activeAssistantIds: Array.from(new Set([...(currentMaster.activeAssistantIds ?? []), assistantId])) };
@@ -520,10 +521,10 @@ function PilotDriveConnectionCore() {
     try {
       const drive = createPilotDrive(() => token);
       const metadata = await drive.metadata(requestFileId);
-      const binding = { workspaceId: storedWorkspace.workspaceId, assistantId: metadata.appProperties?.assistantId ?? "", recipient: metadata.appProperties?.recipient ?? "" };
+      const binding = { workspaceId: storedWorkspace.workspaceId, assistantId: metadata.appProperties?.assistantId ?? "", recipient: metadata.appProperties?.recipient ?? "", requestKeyFingerprint: globalThis.localStorage?.getItem("vadhiyar-pilot-request-key-fingerprint") ?? "" };
       validateRequestChannelMetadata(metadata.appProperties, binding);
       const privateJwk = await decryptPilotData(workspaceKey, storedWorkspace.workspaceId, "admin-request-private-key", JSON.parse(privateEnvelopeRaw));
-      const requests = await readPendingPilotRequests(drive, await importAdminPrivateKey(privateJwk as JsonWebKey), storedWorkspace.workspaceId, requestFileId, { assistantId: binding.assistantId, recipient: binding.recipient });
+      const requests = await readPendingPilotRequests(drive, await importAdminPrivateKey(privateJwk as JsonWebKey), storedWorkspace.workspaceId, requestFileId, { assistantId: binding.assistantId, recipient: binding.recipient, requestKeyFingerprint: binding.requestKeyFingerprint });
       setReviewRequests(requests); setReviewMessage(`${requests.length} request${requests.length === 1 ? "" : "s"} loaded from the encrypted channel.`);
     } catch (error) { setReviewMessage(error instanceof Error ? `Request channel could not be loaded: ${error.message}` : "Request channel could not be loaded."); }
   };
@@ -541,7 +542,8 @@ function PilotDriveConnectionCore() {
         const projectionJwk = await decryptPilotData(workspaceKey, storedWorkspace.workspaceId, "assistant-projection-key", JSON.parse(projectionKeyRaw));
         const projectionKey = await importPilotKey(projectionJwk as JsonWebKey);
         const projectionMaster = { datasetGeneration: `pilot-${Date.now()}`, events: [], assignments: result.master.assignments as unknown as Array<Record<string, unknown>>, tasks: [] };
-        await publishAssistantProjection(drive, projectionKey, storedWorkspace.workspaceId, projectionInfo.fileId, projectionMaster, { assistantId: request.assistantId, email: projectionInfo.recipient ?? request.assistantId, authorizationVersion: 1, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() });
+        const requestPublicKeyRaw = globalThis.localStorage?.getItem("vadhiyar-pilot-request-public-key");
+        await publishAssistantProjection(drive, projectionKey, storedWorkspace.workspaceId, projectionInfo.fileId, projectionMaster, { assistantId: request.assistantId, email: projectionInfo.recipient ?? request.assistantId, authorizationVersion: 1, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), requestPublicKeyJwk: requestPublicKeyRaw ? JSON.parse(requestPublicKeyRaw) as JsonWebKey : undefined });
         setReviewRequests((requests) => requests.filter((item) => item.requestId !== request.requestId));
         setReviewMessage(`${request.requestId}: approved and projection refreshed.`);
       } catch { setReviewMessage(`${request.requestId}: approved in master; projection is pending retry.`); }

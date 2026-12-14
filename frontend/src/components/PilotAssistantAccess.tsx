@@ -9,7 +9,7 @@ import { VadhiyarDatabase } from "../db/database";
 import { bootstrapPilotProjection, type PilotProjection } from "../sync/pilotBootstrap";
 import { isProjectionUsable, isPilotAuthorizationFailure, lockPilotCache } from "../sync/pilotProjection";
 import { enqueuePilotRequest, flushPilotRequest } from "../sync/pilotRequestOutbox";
-import { validateRequestChannelMetadata, type PilotMutationRequest } from "../domain/pilotRequests";
+import { requestKeyFingerprint, validateRequestChannelMetadata, type PilotMutationRequest } from "../domain/pilotRequests";
 import { describePilotError } from "../domain/pilotErrors";
 
 export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnlocked?: (projection: PilotProjection) => Promise<void> | void }) {
@@ -70,7 +70,7 @@ export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnl
       const picked = await chooseDriveFile(apiKey, "567812680372", activeToken);
       const metadata = await createPilotDrive(() => activeToken).metadata(picked.id);
       if (!projection) throw new Error("PROJECTION_REQUIRED_BEFORE_REQUEST_CHANNEL");
-      validateRequestChannelMetadata(metadata.appProperties, { workspaceId: projection.workspaceId, assistantId: projection.recipient, recipient: projection.recipient });
+      validateRequestChannelMetadata(metadata.appProperties, { workspaceId: projection.workspaceId, assistantId: projection.recipient, recipient: projection.recipient, requestKeyFingerprint: requestKeyFingerprint(projection.requestPublicKeyJwk as JsonWebKey) });
       setToken(activeToken);
       setRequestFileId(picked.id);
       setRequestMessage("Request channel selected. Confirmations can be queued offline.");

@@ -12,7 +12,7 @@ export interface PilotReviewMaster {
   acceptedRequests: readonly { id: string; assistantId: string; assignmentId: string; expectedVersion: number; workspaceId: string; type: 'CONFIRM_ASSIGNMENT' }[]
 }
 
-export async function readPendingPilotRequests(store: PilotFileStore, privateKey: CryptoKey, workspaceId: string, fileId: string, binding?: { assistantId: string; recipient: string }): Promise<PilotMutationRequest[]> {
+export async function readPendingPilotRequests(store: PilotFileStore, privateKey: CryptoKey, workspaceId: string, fileId: string, binding?: { assistantId: string; recipient: string; requestKeyFingerprint: string }): Promise<PilotMutationRequest[]> {
   return readPilotRequests(store, privateKey, workspaceId, fileId, binding)
 }
 

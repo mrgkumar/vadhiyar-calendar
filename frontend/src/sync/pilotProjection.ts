@@ -8,6 +8,7 @@ export interface PilotMembership {
   authorizationVersion: number
   expiresAt: string
   active?: boolean
+  requestPublicKeyJwk?: JsonWebKey
 }
 
 export interface PilotProjectionMaster {
@@ -30,6 +31,7 @@ export interface AssistantProjection {
   datasetGeneration: string
   authorizationVersion: number
   expiresAt: string
+  requestPublicKeyJwk?: JsonWebKey
   events: Array<Record<string, unknown>>
   assignments: Array<Record<string, unknown>>
   tasks: Array<Record<string, unknown>>
@@ -78,7 +80,7 @@ export async function lockPilotCache(db: VadhiyarDatabase): Promise<void> {
 
 export function isPilotAuthorizationFailure(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error)
-  return message.includes('EXPIRED') || message.includes('REVOKED') || message.includes('AUTHORIZATION_VERSION')
+  return message.includes('EXPIRED') || message.includes('REVOKED') || message.includes('AUTHORIZATION_VERSION') || message.includes('PROJECTION_RECIPIENT_MISMATCH')
 }
 
 export async function publishAssistantProjection(
@@ -95,7 +97,7 @@ export async function publishAssistantProjection(
   const eventIds = new Set(assignments.map((assignment) => assignment.eventId))
   const projection = {
     version: 1 as const, workspaceId, recipient: membership.email, datasetGeneration: master.datasetGeneration,
-    authorizationVersion: membership.authorizationVersion, expiresAt: membership.expiresAt,
+    authorizationVersion: membership.authorizationVersion, expiresAt: membership.expiresAt, requestPublicKeyJwk: membership.requestPublicKeyJwk,
     events: master.events.filter((event) => eventIds.has(event.id)).map(allowlistAssistantEvent),
     assignments: assignments.map(allowlistAssistantAssignment),
     tasks: master.tasks.filter((task) => typeof task.relatedEntityId === 'string' && assignmentIds.has(task.relatedEntityId)).map(allowlistAssistantTask),
@@ -104,5 +106,5 @@ export async function publishAssistantProjection(
   await store.write(fileId, envelope as PilotEnvelope)
   return projection
 }
-/* global CryptoKey */
+/* global CryptoKey, JsonWebKey */
 

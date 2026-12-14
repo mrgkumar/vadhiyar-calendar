@@ -20,11 +20,13 @@ const master = {
 
 it('publishes only the assistant projection with expiry and authorization metadata', async () => {
   const store = new Store()
-  const result = await publishAssistantProjection(store, await createPilotKey(), 'workspace', 'projection-1', master, { assistantId: 'assistant-1', email: 'assistant@example.test', authorizationVersion: 3, expiresAt: '2027-01-01T00:00:00Z' })
+  const requestPublicKeyJwk = { kty: 'RSA', n: 'demo', e: 'AQAB' }
+  const result = await publishAssistantProjection(store, await createPilotKey(), 'workspace', 'projection-1', master, { assistantId: 'assistant-1', email: 'assistant@example.test', authorizationVersion: 3, expiresAt: '2027-01-01T00:00:00Z', requestPublicKeyJwk })
   expect(result.datasetGeneration).toBe('generation-2')
   expect(result.events).toHaveLength(1)
   expect(result.events[0].lifecycleStatus).toBe('COMPLETED')
   expect(result).not.toHaveProperty('internalNotes')
+  expect(result.requestPublicKeyJwk).toEqual(requestPublicKeyJwk)
 })
 
 it('allowlists assistant fields and excludes internal and future master fields', async () => {
@@ -53,6 +55,7 @@ it('rejects expired, revoked, and authorization-mismatched projections', () => {
 it('classifies authorization failures as cache-lock conditions', () => {
   expect(isPilotAuthorizationFailure(new Error('PROJECTION_EXPIRED_OR_REVOKED'))).toBe(true)
   expect(isPilotAuthorizationFailure(new Error('PROJECTION_AUTHORIZATION_VERSION_INVALID'))).toBe(true)
+  expect(isPilotAuthorizationFailure(new Error('PROJECTION_RECIPIENT_MISMATCH'))).toBe(true)
   expect(isPilotAuthorizationFailure(new Error('PILOT_PASSPHRASE_TOO_SHORT'))).toBe(false)
 })
 

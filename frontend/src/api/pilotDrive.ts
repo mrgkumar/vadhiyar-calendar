@@ -1,6 +1,6 @@
 /* global crypto, JsonWebKey */
 
-import type { PilotRequestFile } from '../domain/pilotRequests'
+import { requestKeyFingerprint, type PilotRequestFile } from '../domain/pilotRequests'
 
 export function createPilotDrive(accessToken: () => string, request = fetch) {
   async function send(path: string, options: NonNullable<Parameters<typeof fetch>[1]>): Promise<Response> {
@@ -75,13 +75,13 @@ export async function createPilotRequestChannel(
   publicKeyJwk: JsonWebKey,
   assistantId = assistantEmail,
 ): Promise<{ id: string }> {
-  const requestKeyFingerprint = JSON.stringify(publicKeyJwk)
-  const created = await drive.create('vadhiyar-pilot-assistant-requests.enc', { version: 1, workspaceId, assistantId, recipient: assistantEmail, requestKeyFingerprint, writerMode: 'SINGLE_ASSISTANT', requests: [] } satisfies PilotRequestFile, {
+  const keyFingerprint = requestKeyFingerprint(publicKeyJwk)
+  const created = await drive.create('vadhiyar-pilot-assistant-requests.enc', { version: 1, workspaceId, assistantId, recipient: assistantEmail, requestKeyFingerprint: keyFingerprint, writerMode: 'SINGLE_ASSISTANT', requests: [] } satisfies PilotRequestFile, {
     purpose: 'assistant-requests',
     workspaceId,
     assistantId,
     recipient: assistantEmail,
-    requestKeyFingerprint,
+    requestKeyFingerprint: keyFingerprint,
     requestPublicKeyJwk: JSON.stringify(publicKeyJwk),
   })
   await drive.share(created.id, assistantEmail, 'writer')
