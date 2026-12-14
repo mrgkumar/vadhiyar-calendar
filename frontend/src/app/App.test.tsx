@@ -27,6 +27,8 @@ describe("Panchangam overview", () => {
     expect(screen.getByText("முந்தையது: சுக்ல சதுர்த்தி")).toBeInTheDocument();
     expect(screen.getByText("அடுத்தது: சுக்ல ஷஷ்டி")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "நாள் காலவரிசை" })).toBeInTheDocument();
+    expect(screen.getByText("தற்போதைய திதி · சுக்ல பஞ்சமி")).toBeInTheDocument();
+    expect(screen.getByText("தற்போதைய நட்சத்திரம் · திருவோணம்")).toBeInTheDocument();
     expect(screen.getByText("சங்கல்பம் · Sankalpam")).toBeInTheDocument();
     expect(screen.getByText("Kartika")).toBeInTheDocument();
     expect(screen.getByText("Kārttikai")).toBeInTheDocument();

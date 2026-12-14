@@ -92,6 +92,7 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .day-timeline-item time { color: var(--blue-deep); font-size: .74rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .day-timeline-item > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .day-timeline-item.boundary > span:last-child { color: var(--blue-deep); font-weight: 700; }
+.day-timeline-item.current > span:last-child { color: var(--blue-deep); font-weight: 800; }
 .day-timeline-item.window > span:last-child { color: var(--amber); }
 .panchangam-timeline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .timeline-heading { display: flex; justify-content: space-between; margin-bottom: 7px; color: var(--muted); font-size: .72rem; }

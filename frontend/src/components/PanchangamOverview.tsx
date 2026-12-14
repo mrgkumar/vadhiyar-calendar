@@ -75,7 +75,7 @@ function TransitionLine({ label, start, end, previous, next, selectedDate, tamil
   return <div className="transition-line"><div className="transition-sequence"><span>{tamil ? "முந்தையது" : "Previous"}: {formatToken(previous, tamil)}</span><strong>{tamil ? "தற்போதையது" : "Current"}: {label}</strong><span>{tamil ? "அடுத்தது" : "Next"}: {formatToken(next, tamil)}</span></div><span className="transition-window" title={`${start ?? "Not supplied"} → ${end ?? "Not supplied"}`}><span className={`transition-time ${transitionTone(start, selectedDate)}`}>{formatTransition(start, selectedDate)}</span><span className="transition-arrow" aria-hidden="true"> → </span><span className={`transition-time ${transitionTone(end, selectedDate)}`}>{formatTransition(end, selectedDate)}</span></span></div>;
 }
 
-type DayTimelineItem = { time: string; label: string; icon: string; tone?: "boundary" | "window" };
+type DayTimelineItem = { time: string; label: string; icon: string; tone?: "current" | "boundary" | "window" };
 
 function localClock(value: string | undefined, selectedDate: string): string | undefined {
   const match = value?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
@@ -86,6 +86,8 @@ function DayTimeline({ row, tamil, nextTithi, nextNakshatra }: { row: Panchangam
   const items: DayTimelineItem[] = [];
   const add = (time: string | undefined, label: string, icon: string, tone?: DayTimelineItem["tone"]) => { if (time) items.push({ time, label, icon, tone }); };
   add(row.sunriseLocal, tamil ? "சூரிய உதயம்" : "Sunrise", "☀");
+  add(row.sunriseLocal, `${tamil ? "தற்போதைய திதி" : "Current Tithi"} · ${formatToken(row.tithi, tamil)}`, "◉", "current");
+  add(row.sunriseLocal, `${tamil ? "தற்போதைய நட்சத்திரம்" : "Current Nakshatra"} · ${formatToken(row.nakshatra, tamil)}`, "✦", "current");
   add(localClock(row.tithiStartLocal, row.gregorianDate), `${tamil ? "திதி தொடக்கம்" : "Tithi begins"} · ${formatToken(row.tithi, tamil)}`, "◐", "boundary");
   add(localClock(row.tithiEndLocal, row.gregorianDate), `${tamil ? "திதி முடிவு" : "Tithi ends"} · ${formatToken(nextTithi, tamil)}`, "◑", "boundary");
   add(localClock(row.nakshatraStartLocal, row.gregorianDate), `${tamil ? "நட்சத்திரம் தொடக்கம்" : "Nakshatra begins"} · ${formatToken(row.nakshatra, tamil)}`, "✦", "boundary");
