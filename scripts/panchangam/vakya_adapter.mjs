@@ -139,6 +139,18 @@ export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, 
   const warnings = [];
   if (!tithiBoundary.start || !tithiBoundary.end) warnings.push("TITHI_BOUNDARY_INCOMPLETE");
   if (!nakshatraBoundary.start || !nakshatraBoundary.end) warnings.push("NAKSHATRA_BOUNDARY_INCOMPLETE");
+  const sourceTransition = (kind) => {
+    return sourceDay.anga?.[kind]?.transitions?.[0];
+  };
+  const sourceTransitionLocal = (kind) => {
+    const transition = sourceTransition(kind);
+    return transition ? localDateTime(date, transition.time, transition.dayOffset, utcOffset) : "";
+  };
+  const yogaEndLocal = sourceTransitionLocal("yoga");
+  const karanaEndLocal = sourceTransitionLocal("karana");
+  const yogaTransition = sourceTransition("yoga");
+  const karanaTransition = sourceTransition("karana");
+  const boundaryAudit = { basis: "SOURCE_TRANSITIONS", engine: sourceDay.engine ?? "", previousDate: previousSourceDay?.date ?? null, nextDate: nextSourceDay?.date ?? null, ...(yogaEndLocal ? { yogaEndLocal, yogaNext: canonicalToken(yogaTransition.to) } : {}), ...(karanaEndLocal ? { karanaEndLocal, karanaNext: canonicalToken(karanaTransition.to) } : {}) };
   return {
     PanchangamDateID: `vakya-${sourceVersion}-${locationProfileId}-${date}`,
     GregorianDate: date,
@@ -167,7 +179,7 @@ export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, 
     PanchangamDayStartLocal: localDateTime(date, sourceDay.sunrise, 0, utcOffset),
     PanchangamDayEndLocal: localDateTime(dateShift(date, 1), nextSourceDay?.sunrise ?? "", 0, utcOffset),
     SourceWarningJSON: JSON.stringify(warnings),
-    BoundaryAuditJSON: JSON.stringify({ basis: "SOURCE_TRANSITIONS", engine: sourceDay.engine ?? "", previousDate: previousSourceDay?.date ?? null, nextDate: nextSourceDay?.date ?? null }),
+    BoundaryAuditJSON: JSON.stringify(boundaryAudit),
     RahuKalamJSON: JSON.stringify(solarWindowPayload(sourceDay.solarWindows?.rahuKala)),
     YamagandamJSON: JSON.stringify(solarWindowPayload(sourceDay.solarWindows?.yamagandam)),
     GulikaKalamJSON: JSON.stringify(solarWindowPayload(sourceDay.solarWindows?.gulika)),

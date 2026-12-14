@@ -24,6 +24,26 @@ function decodeWindow(value?: string): { startLocal?: string; endLocal?: string 
   }
 }
 
+function boundaryValue(value: string | undefined, key: string): string | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown>;
+    return typeof parsed[key] === "string" ? parsed[key].match(/T(\d{2}:\d{2})/)?.[1] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function boundaryText(value: string | undefined, key: string): string | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown>;
+    return typeof parsed[key] === "string" ? parsed[key] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function WindowLine({ label, value }: { label: string; value?: string }) {
   const window = decodeWindow(value);
   if (!window?.startLocal && !window?.endLocal) return null;
@@ -43,13 +63,13 @@ function formatWeekday(value?: string, tamil = false): string {
 }
 
 const SANKALPAM_TITHI: Record<string, string> = { SHUKLA_PRATHAMA: "ப்ரதம்யாம்", SHUKLA_DVITIYA: "த்விதீயாயாம்", SHUKLA_TRITIYA: "த்ரிதீயாயாம்", SHUKLA_CHATURTHI: "சதுர்த்யாம்", SHUKLA_PANCHAMI: "பஞ்சம்யாம்", SHUKLA_SHASHTHI: "ஷஷ்ட்யாம்", SHUKLA_SAPTAMI: "ஸப்தம்யாம்", SHUKLA_ASHTAMI: "அஷ்டம்யாம்", SHUKLA_NAVAMI: "நவம்யாம்", SHUKLA_DASAMI: "தசம்யாம்", SHUKLA_EKADASHI: "ஏகாதஶ்யாம்", SHUKLA_DVADASHI: "த்வாதஶ்யாம்", SHUKLA_TRAYODASHI: "த்ரயோதஶ்யாம்", SHUKLA_CHATURDASHI: "சதுர்தஶ்யாம்", PAURNAMI: "பௌர்ணமாஸ்யாம்", KRISHNA_PRATHAMA: "ப்ரதம்யாம்", KRISHNA_DVITIYA: "த்விதீயாயாம்", KRISHNA_TRITIYA: "த்ரிதீயாயாம்", KRISHNA_CHATURTHI: "சதுர்த்யாம்", KRISHNA_PANCHAMI: "பஞ்சம்யாம்", KRISHNA_SHASHTHI: "ஷஷ்ட்யாம்", KRISHNA_SAPTAMI: "ஸப்தம்யாம்", KRISHNA_ASHTAMI: "அஷ்டம்யாம்", KRISHNA_NAVAMI: "நவம்யாம்", KRISHNA_DASAMI: "தசம்யாம்", KRISHNA_EKADASHI: "ஏகாதஶ்யாம்", KRISHNA_DVADASHI: "த்வாதஶ்யாம்", KRISHNA_TRAYODASHI: "த்ரயோதஶ்யாம்", KRISHNA_CHATURDASHI: "சதுர்தஶ்யாம்", AMAVASYA: "அமாவாஸ்யாம்" };
-const SANKALPAM_NAKSHATRA: Record<string, string> = { ASVINI: "அஶ்விநீ", BHARANI: "பரணீ", KRTTIKA: "க்ருத்திகா", ROHINI: "ரோஹிணீ", MRGASIRSA: "ம்ருகஶீர்ஷ", ARDRA: "ஆர்த்ரா", PUNARVASU: "புநர்வஸு", PUSYA: "புஷ்ய", ASLESA: "ஆஶ்லேஷா", MAGHA: "மகா", PURVAPHALGUNI: "பூர்வபல்குணீ", UTTARAPHALGUNI: "உத்தரபல்குணீ", HASTA: "ஹஸ்த", CITRA: "சித்ரா", SVATI: "ஸ்வாதீ", VISAKHA: "விஶாகா", ANURADHA: "அநூராதா", JYESHTHA: "ஜ்யேஷ்டா", MULA: "மூல", PURVASADHA: "பூர்வாஷாடா", UTTARASADHA: "உத்தராஷாடா", SRAVANA: "ஶ்ரவண", DHANISTHA: "தநிஷ்டா", SATABHISAJ: "ஶதபிஷக்", PURVABHADRAPADA: "பூர்வபாத்ரபதா", UTTARABHADRAPADA: "உத்தரபாத்ரபதா", REVATI: "ரேவதீ" };
+const SANKALPAM_NAKSHATRA: Record<string, string> = { ASVINI: "அஶ்விநீ", BHARANI: "பரணீ", KRTTIKA: "க்ருத்திகா", ROHINI: "ரோஹிணீ", MRGASIRSA: "ம்ருகஶீர்ஷ", ARDRA: "ஆர்த்ரா", PUNARVASU: "புநர்வஸு", PUSYA: "புஷ்ய", ASLESA: "ஆஶ்லேஷா", MAGHA: "மகா", PURVAPHALGUNI: "பூர்வபல்குணீ", UTTARAPHALGUNI: "உத்தரபல்குணீ", HASTA: "ஹஸ்த", CITRA: "சித்ரா", SVATI: "ஸ்வாதீ", VISAKHA: "விஶாகா", ANURADHA: "அநூராதா", JYESHTHA: "ஜ்யேஷ்டா", MULA: "மூல", PURVASADHA: "பூர்வாஷாடா", UTTARASADHA: "உத்தராஷாடா", SRAVANA: "ச்ரவண", DHANISTHA: "சரவிஷ்டா", SATABHISAJ: "ஶதபிஷக்", PURVABHADRAPADA: "பூர்வபாத்ரபதா", UTTARABHADRAPADA: "உத்தரபாத்ரபதா", REVATI: "ரேவதீ" };
 const SANKALPAM_YOGA: Record<string, string> = { VYAGHATA: "வ்யாகாத", VAJRA: "வஜ்ர", SIDDHI: "ஸித்தி", SHUBHA: "ஶுப", ATIGANDA: "அதிகண்ட", SUKARMA: "ஸுகர்ம", DHRUVA: "த்ருவ", HARSHANA: "ஹர்ஷண" };
 const SANKALPAM_KARANA: Record<string, string> = { BALAVA: "பாலவ", BAVA: "பவ", KAULAVA: "கௌலவ", TAITILA: "தைதில", GARA: "கர", VANIJA: "வணிஜ", VISHTI: "விஷ்டி", KIMSTUGHNA: "கிம்ஸ்துக்ன" };
 const SANKALPAM_MASA: Record<string, string> = { Caitra: "சைத்ர", Vaiśākha: "வைஶாக", Jyeṣṭha: "ஜ்யேஷ்ட", Āṣāḍha: "ஆஷாட", Śrāvaṇa: "ஶ்ராவண", Bhādrapada: "பாத்ரபத", Āśvayuja: "ஆஶ்வயுஜ", Kārttika: "கார்த்திக", Mārgaśīrṣa: "மார்கஶீர்ஷ", Pauṣa: "பௌஷ", Māgha: "மாக", Phālguna: "பால்குண" };
-const SANKALPAM_SOLAR_RASI: Record<string, string> = { Cittirai: "மேஷ", Vaikāsi: "வ்ருஷப", Āni: "மிதுன", Ādi: "கடக", Āvaṇi: "சிம்ஹ", Purattāsi: "கன்யா", Aippasi: "துலா", Kārttikai: "விருச்சிக", Mārgaḻi: "தனுர்", Tai: "மகர", Māsi: "கும்ப", Paṅguni: "மீன" };
+const SANKALPAM_SOLAR_RASI: Record<string, string> = { Cittirai: "மேஷ", Vaikāsi: "வ்ருஷப", Āni: "மிதுன", Ādi: "கடக", Āvaṇi: "சிம்ஹ", Purattāsi: "கன்யா", Aippasi: "துலா", Kārttikai: "வ்ருச்சிக", Mārgaḻi: "தனுர்", Tai: "மகர", Māsi: "கும்ப", Paṅguni: "மீன" };
 
-function sankalpamPreview(row: PanchangamDateRecord, nextTithi?: string, nextNakshatra?: string): Array<{ text: string; field?: string }> {
+function sankalpamPreview(row: PanchangamDateRecord, nextTithi?: string, nextNakshatra?: string, nextYoga?: string, nextKarana?: string): Array<{ text: string; field?: string }> {
   const paksha = row.paksha === "KRISHNA" ? "க்ருஷ்ண-பக்ஷே" : "ஶுக்ல-பக்ஷே";
   const tithi = SANKALPAM_TITHI[row.tithi ?? ""] ?? `${formatToken(row.tithi, true)}-திதௌ`;
   const nakshatra = SANKALPAM_NAKSHATRA[row.nakshatra ?? ""] ?? formatToken(row.nakshatra, true);
@@ -59,9 +79,13 @@ function sankalpamPreview(row: PanchangamDateRecord, nextTithi?: string, nextNak
   const masa = row.tamilMasa ? `${SANKALPAM_SOLAR_RASI[row.tamilMasa] ?? SANKALPAM_MASA[row.masa ?? ""] ?? row.tamilMasa}-மாஸே` : row.masa ? `${SANKALPAM_MASA[row.masa] ?? row.masa}-மாஸே` : "மாஸே";
   const nextTithiText = nextTithi ? SANKALPAM_TITHI[nextTithi] ?? formatToken(nextTithi, true) : "";
   const nextNakshatraText = nextNakshatra ? SANKALPAM_NAKSHATRA[nextNakshatra] ?? formatToken(nextNakshatra, true) : "";
+  const nextYogaText = nextYoga ? SANKALPAM_YOGA[nextYoga] ?? formatToken(nextYoga, true) : "";
+  const nextKaranaText = nextKarana ? SANKALPAM_KARANA[nextKarana] ?? formatToken(nextKarana, true) : "";
   const tithiEnd = row.tithiEndLocal?.match(/T(\d{2}:\d{2})/)?.[1];
   const nakshatraEnd = row.nakshatraEndLocal?.match(/T(\d{2}:\d{2})/)?.[1];
-  return [{ text: "" }, { text: masa, field: "Solar Māsa" }, { text: " - " }, { text: paksha, field: "Paksha" }, { text: " - " }, { text: `${tithi}${tithiEnd ? ` (${tithiEnd})` : ""}`, field: "Tithi" }, ...(nextTithiText ? [{ text: ` (அடுத்த திதி: ${nextTithiText})` }] : []), { text: " - வார: " }, { text: vara, field: "Vara" }, { text: " - " }, { text: `${nakshatra}-நக்ஷத்ர-யுக்தாயாம்${nakshatraEnd ? ` (${nakshatraEnd})` : ""}`, field: "Nakshatra" }, ...(nextNakshatraText ? [{ text: ` (அடுத்த நட்சத்திரம்: ${nextNakshatraText})` }] : []), { text: " - " }, { text: `${yoga}-யோக-யுக்தாயாம்`, field: "Yoga" }, { text: " - " }, { text: `${karana}-கரண-யுக்தாயாம்`, field: "Karaṇa" }];
+  const yogaEnd = boundaryValue(row.boundaryAuditJSON, "yogaEndLocal");
+  const karanaEnd = boundaryValue(row.boundaryAuditJSON, "karanaEndLocal");
+  return [{ text: "" }, { text: masa, field: "Solar Māsa" }, { text: " - " }, { text: paksha, field: "Paksha" }, { text: " -" }, { text: `${tithi}${tithiEnd ? `-(${tithiEnd})` : ""}`, field: "Tithi" }, { text: " சுப திதெள" }, ...(nextTithiText ? [{ text: ` (அடுத்த திதி: ${nextTithiText})` }] : []), { text: " - வாஸர: " }, { text: vara.replace("-", " "), field: "Vara" }, { text: " -" }, { text: `${nakshatra}${nakshatraEnd ? ` (${nakshatraEnd})` : ""} நக்ஷத்ர யுக்தாயாம்`, field: "Nakshatra" }, ...(nextNakshatraText ? [{ text: ` (அடுத்த நக்ஷத்ரம்: ${nextNakshatraText})` }] : []), { text: " -" }, { text: `${yoga}${yogaEnd ? `(${yogaEnd})` : ""} யோக யுக்தாயாம்`, field: "Yoga" }, ...(nextYogaText ? [{ text: ` (அடுத்த யோகம்: ${nextYogaText})` }] : []), { text: " - " }, { text: `${karana}${karanaEnd ? `(${karanaEnd})` : ""} கரண யுக்தாயாம்`, field: "Karaṇa" }, ...(nextKaranaText ? [{ text: ` (அடுத்த கரணம்: ${nextKaranaText})` }] : []), { text: " ஏவங்குண விசேஷண விசிஷ்டாயாம் அஸ்யாம் " }, { text: tithi, field: "Tithi" }, { text: " சுப /புண்ய திதௌ ......." }];
 }
 
 function formatDate(value: string): string {
@@ -243,6 +267,8 @@ export function PanchangamOverview({ dates }: { dates: PanchangamDateRecord[] })
   const nextTithi = adjacentValue(row?.tithi, TITHI_SEQUENCE, 1);
   const previousNakshatra = adjacentValue(row?.nakshatra, NAKSHATRA_SEQUENCE, -1);
   const nextNakshatra = adjacentValue(row?.nakshatra, NAKSHATRA_SEQUENCE, 1);
+  const nextYoga = boundaryText(row?.boundaryAuditJSON, "yogaNext") ?? ordered[selectedIndex + 1]?.yoga;
+  const nextKarana = boundaryText(row?.boundaryAuditJSON, "karanaNext") ?? ordered[selectedIndex + 1]?.karana;
   const timeline = ordered.slice(Math.max(0, selectedIndex - 2), Math.min(ordered.length, selectedIndex + 3));
   const moveDate = (offset: number) => {
     const next = Math.min(Math.max(selectedIndex + offset, 0), ordered.length - 1);
@@ -267,7 +293,7 @@ export function PanchangamOverview({ dates }: { dates: PanchangamDateRecord[] })
       </div>
       <ReferenceDayTimeline row={row} nextTithi={nextTithi} nextNakshatra={nextNakshatra} nextDaySunrise={ordered[selectedIndex + 1]?.sunriseLocal} nextDayDate={ordered[selectedIndex + 1]?.gregorianDate ?? row.gregorianDate} tamil={tamil} />
       <div className="panchangam-detail-block sankalpam-block"><div className="section-heading"><h3>{tamil ? "சங்கல்பம் · Sankalpam" : "Sankalpam context"}</h3><span className="status-badge">{tamil ? "மூலத் தகவல்" : "SOURCE CONTEXT"}</span></div><p className="muted">{tamil ? "சங்கல்பம் தயாரிக்க இந்த பஞ்சாங்கச் சூழலைப் பயன்படுத்தவும். முழு சடங்கு உரை நோக்கம் / பிரயோகத்தைப் பொறுத்தது." : "Use this Panchanga context when preparing a ceremony-specific Sankalpam. Exact ritual wording remains purpose/prayoga-specific."}</p><div className="sankalpam-fields"><span><small>{tamil ? "சந்திர மாதம் / Lunar Māsa" : "Lunar Māsa"}</small><strong>{row.masa || (tamil ? "மூலத்தில் இல்லை" : "Not supplied by source")}</strong></span><span><small>{tamil ? "சூரிய மாதம் / Solar Māsa" : "Solar Māsa"}</small><strong>{row.solarMasa || "—"}</strong></span><span><small>{tamil ? "தமிழ் மாதம் / Tamil Māsa" : "Tamil Māsa"}</small><strong>{row.tamilMasa || "—"}</strong></span><span><small>{tamil ? "பக்ஷம் / Paksha" : "Paksha"}</small><strong>{row.paksha || "—"}</strong></span><span><small>{tamil ? "வாரம் / Vara" : "Vara"}</small><strong>{formatWeekday(row.vara, tamil)}</strong></span><span><small>{tamil ? "திதி / Tithi" : "Tithi"}</small><strong>{formatToken(row.tithi, tamil)}</strong></span><span><small>{tamil ? "நட்சத்திரம் / Nakshatra" : "Nakshatra"}</small><strong>{formatToken(row.nakshatra, tamil)}</strong></span><span><small>{tamil ? "யோகம் / Yoga" : "Yoga"}</small><strong>{formatToken(row.yoga, tamil)}</strong></span><span><small>{tamil ? "கரணம் / Karaṇa" : "Karana"}</small><strong>{formatToken(row.karana, tamil)}</strong></span><span><small>{tamil ? "இடம் / Place · timezone" : "Place · timezone"}</small><strong>Thanjavur · {row.timezone}</strong></span></div></div>
-      <div className="sankalpam-preview"><div className="section-heading"><h3>{tamil ? "சங்கல்பம் முன்னோட்டம்" : "Sankalpam preview"}</h3><div className="sankalpam-actions"><span className="status-badge">{tamil ? "தின விவரங்கள் · சரிபார்க்கவும்" : "DAY DETAILS · REVIEW"}</span>{tamil && <button type="button" className="secondary sankalpam-copy" onClick={() => { const clipboard = globalThis.navigator?.clipboard; if (clipboard) void clipboard.writeText(sankalpamPreview(row, nextTithi, nextNakshatra).map((part) => part.text).join("")).then(() => setSankalpamCopied(true)); }} aria-label="Copy Sankalpam recitation">{sankalpamCopied ? "Copied" : "▣ Copy recitation"}</button>}</div></div><p className="sankalpam-recitation">{tamil ? sankalpamPreview(row, nextTithi, nextNakshatra).map((part, index) => part.field ? <mark className="sankalpam-variable" title={part.field} key={`${part.field}-${index}`}><small>{part.field}</small>{part.text}</mark> : <span key={`sankalpam-${index}`}>{part.text}</span>) : "Switch to Tamil to view the source-backed day details."}</p><p className="sankalpam-legend">{tamil ? "நிறமிட்ட பகுதிகள்: அந்த நாளின் பஞ்சாங்க மாறிகள்" : "Highlighted text represents day-specific Panchangam variables."}</p></div>
+      <div className="sankalpam-preview"><div className="section-heading"><h3>{formatDate(row.gregorianDate).replace(/-/g, " -")} {tamil ? "ஸங்கல்பம்" : "Sankalpam"}</h3><div className="sankalpam-actions"><span className="status-badge">{tamil ? "தின விவரங்கள் · சரிபார்க்கவும்" : "DAY DETAILS · REVIEW"}</span>{tamil && <button type="button" className="secondary sankalpam-copy" onClick={() => { const clipboard = globalThis.navigator?.clipboard; if (clipboard) void clipboard.writeText(sankalpamPreview(row, nextTithi, nextNakshatra, nextYoga, nextKarana).map((part) => part.text).join("")).then(() => setSankalpamCopied(true)); }} aria-label="Copy Sankalpam recitation">{sankalpamCopied ? "Copied" : "▣ Copy recitation"}</button>}</div></div><p className="sankalpam-recitation">{tamil ? sankalpamPreview(row, nextTithi, nextNakshatra, nextYoga, nextKarana).map((part, index) => part.field ? <mark className="sankalpam-variable" title={part.field} key={`${part.field}-${index}`}><small>{part.field}</small>{part.text}</mark> : <span key={`sankalpam-${index}`}>{part.text}</span>) : "Switch to Tamil to view the source-backed day details."}</p><p className="sankalpam-legend">{tamil ? "நிறமிட்ட பகுதிகள்: அந்த நாளின் பஞ்சாங்க மாறிகள்" : "Highlighted text represents day-specific Panchangam variables."}</p></div>
       <div className="panchangam-windows"><WindowLine label="Rahu Kalam" value={row.rahuKalamJSON} /><WindowLine label="Yamagandam" value={row.yamagandamJSON} /><WindowLine label="Gulika Kalam" value={row.gulikaKalamJSON} /></div>
       <p className="muted">Source: {row.sourceLabel ?? "Vakya Panchangam"} · {row.sourceVersion}{row.sourceRevision ? ` · revision ${row.sourceRevision}` : ""}{row.verified ? " · verified" : " · awaiting review"}</p>
       <div className="panchangam-timeline" aria-label="Panchangam timeline"><div className="timeline-heading"><small>{tamil ? "அருகிலுள்ள தேதிகள் / Nearby dates" : "Nearby dates"}</small><span>{selectedIndex + 1} of {ordered.length}</span></div>{timeline.map((date) => <button type="button" key={date.id} className={date.gregorianDate === row.gregorianDate ? "timeline-day active" : "timeline-day"} onClick={() => setSelectedDate(date.gregorianDate)}><strong>{formatDate(date.gregorianDate)}</strong><span>{formatToken(date.tithi, tamil) || "Tithi pending"}</span><span>{formatToken(date.nakshatra, tamil) || "Nakshatra pending"}</span></button>)}</div>
