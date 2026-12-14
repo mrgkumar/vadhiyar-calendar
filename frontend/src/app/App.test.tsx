@@ -15,6 +15,10 @@ describe("Panchangam overview", () => {
     expect((await screen.findAllByText("SHUKLA_PANCHAMI", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
     expect((await screen.findAllByText("SRAVANA", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Vakya Panchangam/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Tithi transition/)).toBeInTheDocument();
+    expect(screen.getByText(/Nakshatra transition/)).toBeInTheDocument();
+    expect(screen.getByText("Sankalpam context")).toBeInTheDocument();
+    expect(screen.getByText(/Exact ritual wording remains purpose\/prayoga-specific/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next day" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
   });

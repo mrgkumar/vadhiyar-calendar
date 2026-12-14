@@ -22,6 +22,16 @@ function WindowLine({ label, value }: { label: string; value?: string }) {
   return <span>{label}: {window.startLocal ?? "?"}–{window.endLocal ?? "?"}</span>;
 }
 
+function formatTransition(value?: string): string {
+  if (!value) return "Not supplied by source";
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
+  return match ? `${match[3]}-${match[2]}-${match[1]} · ${match[4]}` : value;
+}
+
+function TransitionLine({ label, start, end }: { label: string; start?: string; end?: string }) {
+  return <div className="transition-line"><strong>{label}</strong><span>{formatTransition(start)} → {formatTransition(end)}</span></div>;
+}
+
 export function PanchangamOverview({ dates }: { dates: PanchangamDateRecord[] }) {
   const ordered = useMemo(() => [...dates].sort((left, right) => left.gregorianDate.localeCompare(right.gregorianDate)), [dates]);
   const [selectedDate, setSelectedDate] = useState(ordered[0]?.gregorianDate ?? "");
@@ -46,6 +56,11 @@ export function PanchangamOverview({ dates }: { dates: PanchangamDateRecord[] })
         <div><small>Sunrise</small><strong>{row.sunriseLocal ?? "—"}</strong></div>
         <div><small>Sunset</small><strong>{row.sunsetLocal ?? "—"}</strong></div>
       </div>
+      <div className="panchangam-detail-grid">
+        <div className="panchangam-detail-block"><h3>Tithi transition</h3><TransitionLine label={row.tithi ?? "Tithi"} start={row.tithiStartLocal} end={row.tithiEndLocal} /></div>
+        <div className="panchangam-detail-block"><h3>Nakshatra transition</h3><TransitionLine label={row.nakshatra ?? "Nakshatra"} start={row.nakshatraStartLocal} end={row.nakshatraEndLocal} /></div>
+      </div>
+      <div className="panchangam-detail-block sankalpam-block"><div className="section-heading"><h3>Sankalpam context</h3><span className="status-badge">SOURCE CONTEXT</span></div><p className="muted">Use this Panchanga context when preparing a ceremony-specific Sankalpam. Exact ritual wording remains purpose/prayoga-specific and is not generated automatically.</p><div className="sankalpam-fields"><span><small>Māsa</small><strong>{row.masa || "Not supplied by source"}</strong></span><span><small>Paksha</small><strong>{row.paksha || "—"}</strong></span><span><small>Vara</small><strong>{row.vara || "—"}</strong></span><span><small>Tithi</small><strong>{row.tithi || "—"}</strong></span><span><small>Nakshatra</small><strong>{row.nakshatra || "—"}</strong></span><span><small>Yoga</small><strong>{row.yoga || "—"}</strong></span><span><small>Karaṇa</small><strong>{row.karana || "—"}</strong></span><span><small>Place / timezone</small><strong>Thanjavur · {row.timezone}</strong></span></div></div>
       <div className="panchangam-windows"><WindowLine label="Rahu Kalam" value={row.rahuKalamJSON} /><WindowLine label="Yamagandam" value={row.yamagandamJSON} /><WindowLine label="Gulika Kalam" value={row.gulikaKalamJSON} /></div>
       <p className="muted">Source: {row.sourceLabel ?? "Vakya Panchangam"} · {row.sourceVersion}{row.sourceRevision ? ` · revision ${row.sourceRevision}` : ""}{row.verified ? " · verified" : " · awaiting review"}</p>
       <div className="panchangam-timeline" aria-label="Panchangam timeline"><div className="timeline-heading"><small>Nearby dates</small><span>{selectedIndex + 1} of {ordered.length}</span></div>{timeline.map((date) => <button type="button" key={date.id} className={date.gregorianDate === row.gregorianDate ? "timeline-day active" : "timeline-day"} onClick={() => setSelectedDate(date.gregorianDate)}><strong>{date.gregorianDate}</strong><span>{date.tithi || "Tithi pending"}</span><span>{date.nakshatra || "Nakshatra pending"}</span></button>)}</div>
