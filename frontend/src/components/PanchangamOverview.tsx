@@ -91,14 +91,35 @@ function dayOffset(value: string, anchor: string): number {
   return Math.round((Date.parse(`${value}T00:00:00Z`) - Date.parse(`${anchor}T00:00:00Z`)) / 86_400_000);
 }
 
-function ganttPercent(value: string | undefined, valueDate: string, start: string | undefined, startDate: string, end: string | undefined, endDate: string): number {
+function ganttPercent(value: string | undefined, valueDate: string, start: string | undefined, startDate: string, end: string | undefined, endDate: string, endExtraMinutes = 120): number {
   const point = clockMinutes(value);
   const first = clockMinutes(start);
   const last = clockMinutes(end);
   if (point === undefined || first === undefined || last === undefined) return 0;
   const pointMinutes = dayOffset(valueDate, startDate) * 1440 + point;
-  const endMinutes = dayOffset(endDate, startDate) * 1440 + last;
+  const endMinutes = dayOffset(endDate, startDate) * 1440 + last + endExtraMinutes;
   return Math.min(100, Math.max(0, ((pointMinutes - first) / (endMinutes - first)) * 100));
+}
+
+function GanttLane({ label, current, next, transition, transitionPercent, start, end, startPercent, endPercent, tone = "blue", tamil }: { label: string; current: string; next?: string; transition?: string; transitionPercent?: number; start?: string; end?: string; startPercent?: number; endPercent?: number; tone?: "blue" | "purple" | "green" | "amber"; tamil: boolean }) {
+  const hasTransition = transitionPercent !== undefined && next;
+  const windowStart = startPercent ?? 0;
+  const windowEnd = endPercent ?? 100;
+  return <div className={`gantt-lane gantt-lane-${tone}`}>
+    <strong>{label}</strong>
+    <div className="gantt-lane-body">
+      <div className="gantt-track-wrap">
+        <div className="gantt-track" aria-label={`${current}${next ? ` to ${next}` : ""}`}>
+          <span className="gantt-segment current" style={{ width: `${hasTransition ? transitionPercent : 100}%` }}>{current}</span>
+          {hasTransition && <span className="gantt-segment next" style={{ left: `${transitionPercent}%`, width: `${100 - (transitionPercent ?? 0)}%` }}>{next}</span>}
+          {hasTransition && <span className="gantt-marker" style={{ left: `${transitionPercent}%` }} />}
+          {start && <span className="gantt-window" style={{ left: `${windowStart}%`, width: `${Math.max(0, windowEnd - windowStart)}%` }}>{start}{end ? `–${end}` : ""}</span>}
+        </div>
+        {hasTransition && <span className="gantt-transition-label" style={{ left: `${transitionPercent}%` }}>{transition}</span>}
+      </div>
+      <div className="gantt-labels"><span><small>{tamil ? "தற்போது" : "Current"}</small>{current}</span>{next && <span><small>{tamil ? "அடுத்து" : "Next"}</small>{next}</span>}</div>
+    </div>
+  </div>;
 }
 
 function DayTimeline({ row, tamil, nextTithi, nextNakshatra, previousDaySunset, previousDayDate, nextDaySunrise, nextDayDate }: { row: PanchangamDateRecord; tamil: boolean; nextTithi?: string; nextNakshatra?: string; previousDaySunset?: string; previousDayDate: string; nextDaySunrise?: string; nextDayDate: string }) {
@@ -109,6 +130,11 @@ function DayTimeline({ row, tamil, nextTithi, nextNakshatra, previousDaySunset, 
   const nakshatraEnd = localClock(row.nakshatraEndLocal, row.gregorianDate);
   const tithiEndPercent = ganttPercent(tithiEnd, row.gregorianDate, previousDaySunset, previousDayDate, nextDaySunrise, nextDayDate);
   const nakshatraEndPercent = ganttPercent(nakshatraEnd, row.gregorianDate, previousDaySunset, previousDayDate, nextDaySunrise, nextDayDate);
+  const windowPercent = (value: string | undefined) => ganttPercent(value, row.gregorianDate, previousDaySunset, previousDayDate, nextDaySunrise, nextDayDate);
+  const windowRange = (value?: string) => { const decoded = decodeWindow(value); return { start: decoded?.startLocal, end: decoded?.endLocal, startPercent: windowPercent(decoded?.startLocal), endPercent: windowPercent(decoded?.endLocal) }; };
+  const rahu = windowRange(row.rahuKalamJSON);
+  const yamagandam = windowRange(row.yamagandamJSON);
+  const gulika = windowRange(row.gulikaKalamJSON);
   add(tithiEnd, tamil ? `${formatToken(row.tithi, tamil)} முடிந்து ${formatToken(nextTithi, tamil)} தொடங்கும்` : `${formatToken(row.tithi, tamil)} ends; ${formatToken(nextTithi, tamil)} begins`, "◑", "boundary");
   add(nakshatraEnd, tamil ? `${formatToken(row.nakshatra, tamil)} முடிந்து ${formatToken(nextNakshatra, tamil)} தொடங்கும்` : `${formatToken(row.nakshatra, tamil)} ends; ${formatToken(nextNakshatra, tamil)} begins`, "✧", "boundary");
   const windows: Array<[string | undefined, string | undefined, string, string]> = [[decodeWindow(row.rahuKalamJSON)?.startLocal, decodeWindow(row.rahuKalamJSON)?.endLocal, tamil ? "ராகு காலம்" : "Rahu Kalam", "◒"], [decodeWindow(row.yamagandamJSON)?.startLocal, decodeWindow(row.yamagandamJSON)?.endLocal, tamil ? "எமகண்டம்" : "Yamagandam", "◒"], [decodeWindow(row.gulikaKalamJSON)?.startLocal, decodeWindow(row.gulikaKalamJSON)?.endLocal, tamil ? "குளிகை" : "Gulika Kalam", "◒"]];
@@ -120,10 +146,13 @@ function DayTimeline({ row, tamil, nextTithi, nextNakshatra, previousDaySunset, 
     <div className="timeline-current" aria-label={tamil ? "தற்போதைய நிலை" : "Current state"}>
       <div className="timeline-current-heading">{tamil ? "இன்றைய நிலை" : "Current at sunrise"}<span>{row.sunriseLocal ?? "—"}</span></div>
       <div className="day-gantt" style={{ "--gantt-sunrise": row.sunriseLocal ?? "06:00", "--gantt-sunset": nextDaySunrise ?? "06:00" } as CSSProperties}>
-        <div className="gantt-axis"><span>{previousDaySunset ?? "—"}</span><span>{row.sunriseLocal ?? "—"}</span><span>{nextDaySunrise ? `${nextDaySunrise} +2h` : "—"}</span></div>
+        <div className="gantt-axis"><span>{previousDaySunset ?? "—"}</span><span>{row.sunriseLocal ?? "—"}</span><span>{nextDaySunrise ? `+2h · ${nextDaySunrise}` : "—"}</span></div>
         <div className="gantt-lanes">
-          <div className="gantt-lane"><strong>{tamil ? "திதி" : "Tithi"}</strong><div className="gantt-lane-body"><div className="gantt-track" aria-hidden="true"><span className="gantt-segment current" style={{ width: `${tithiEndPercent || 100}%` }} />{tithiEnd && <span className="gantt-segment next" style={{ left: `${tithiEndPercent}%`, width: `${100 - tithiEndPercent}%` }} />}{tithiEnd && <span className="gantt-marker" style={{ left: `${tithiEndPercent}%` }} />}</div><div className="gantt-labels"><span><small>{tamil ? "தற்போது" : "Current"}</small>{formatToken(row.tithi, tamil)}</span><span><small>{tamil ? `அடுத்து · ${tithiEnd ?? ""}` : `Next · ${tithiEnd ?? ""}`}</small>{formatToken(nextTithi, tamil)}</span></div></div></div>
-          <div className="gantt-lane"><strong>{tamil ? "நட்சத்திரம்" : "Nakshatra"}</strong><div className="gantt-lane-body"><div className="gantt-track" aria-hidden="true"><span className="gantt-segment current" style={{ width: `${nakshatraEndPercent || 100}%` }} />{nakshatraEnd && <span className="gantt-segment next" style={{ left: `${nakshatraEndPercent}%`, width: `${100 - nakshatraEndPercent}%` }} />}{nakshatraEnd && <span className="gantt-marker" style={{ left: `${nakshatraEndPercent}%` }} />}</div><div className="gantt-labels"><span><small>{tamil ? "தற்போது" : "Current"}</small>{formatToken(row.nakshatra, tamil)}</span><span><small>{tamil ? `அடுத்து · ${nakshatraEnd ?? ""}` : `Next · ${nakshatraEnd ?? ""}`}</small>{formatToken(nextNakshatra, tamil)}</span></div></div></div>
+          <GanttLane label={tamil ? "திதி" : "Tithi"} current={formatToken(row.tithi, tamil)} next={formatToken(nextTithi, tamil)} transition={tithiEnd} transitionPercent={tithiEnd ? tithiEndPercent : undefined} tone="purple" tamil={tamil} />
+          <GanttLane label={tamil ? "நட்சத்திரம்" : "Nakshatra"} current={formatToken(row.nakshatra, tamil)} next={formatToken(nextNakshatra, tamil)} transition={nakshatraEnd} transitionPercent={nakshatraEnd ? nakshatraEndPercent : undefined} tone="blue" tamil={tamil} />
+          <GanttLane label={tamil ? "யோகம்" : "Yoga"} current={formatToken(row.yoga, tamil)} tone="green" tamil={tamil} />
+          <GanttLane label={tamil ? "கரணம்" : "Karana"} current={formatToken(row.karana, tamil)} tone="amber" tamil={tamil} />
+          <div className="gantt-lane gantt-lane-windows"><strong>{tamil ? "தவிர்க்கவும்" : "Avoid"}</strong><div className="gantt-lane-body"><div className="gantt-window-track"><span className="gantt-window-block rahu" style={{ left: `${rahu.startPercent}%`, width: `${rahu.endPercent - rahu.startPercent}%` }}>{tamil ? "ராகு" : "Rahu"}<small>{rahu.start}–{rahu.end}</small></span><span className="gantt-window-block yama" style={{ left: `${yamagandam.startPercent}%`, width: `${yamagandam.endPercent - yamagandam.startPercent}%` }}>{tamil ? "எமகண்டம்" : "Yama"}<small>{yamagandam.start}–{yamagandam.end}</small></span><span className="gantt-window-block gulika" style={{ left: `${gulika.startPercent}%`, width: `${gulika.endPercent - gulika.startPercent}%` }}>{tamil ? "குளிகை" : "Gulika"}<small>{gulika.start}–{gulika.end}</small></span></div></div></div>
         </div>
       </div>
     </div>
