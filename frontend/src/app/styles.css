@@ -82,6 +82,17 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .panchangam-controls { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 12px 0 4px; }
 .panchangam-controls label { flex: 1; max-width: 230px; margin: 0; }
 .panchangam-controls .row-actions { margin: 0; }
+.icon-button { width: 42px; min-width: 42px; padding: 6px; font-size: 1.3rem; line-height: 1; }
+.day-timeline-block { margin: 10px 0; }
+.day-timeline-block h3 { margin: 0; }
+.day-timeline { position: relative; display: grid; gap: 0; margin-top: 10px; padding: 2px 0; }
+.day-timeline::before { position: absolute; top: 8px; bottom: 8px; left: 18px; width: 2px; background: var(--line); content: ""; }
+.day-timeline-item { position: relative; display: grid; grid-template-columns: 36px 58px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 35px; color: var(--ink); font-size: .76rem; }
+.day-timeline-icon { z-index: 1; display: grid; width: 24px; height: 24px; place-items: center; border: 2px solid var(--surface); border-radius: 50%; color: var(--blue-deep); background: var(--blue-soft); font-size: .8rem; }
+.day-timeline-item time { color: var(--blue-deep); font-size: .74rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.day-timeline-item > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.day-timeline-item.boundary > span:last-child { color: var(--blue-deep); font-weight: 700; }
+.day-timeline-item.window > span:last-child { color: var(--amber); }
 .panchangam-timeline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .timeline-heading { display: flex; justify-content: space-between; margin-bottom: 7px; color: var(--muted); font-size: .72rem; }
 .timeline-heading small { font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
@@ -173,6 +184,7 @@ nav a.active { color: #fff; background: var(--blue); box-shadow: 0 5px 12px rgba
   .sankalpam-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panchangam-controls { align-items: stretch; flex-direction: column; }
   .panchangam-controls label { max-width: none; }
+  .icon-button { width: 44px; min-width: 44px; }
   .panchangam-heading-actions { align-items: flex-end; flex-direction: column; }
   nav { justify-content: space-between; gap: 1px; padding-left: 5px; padding-right: 5px; }
   nav a { min-width: 0; flex: 1; padding: 9px 4px; font-size: .68rem; }
