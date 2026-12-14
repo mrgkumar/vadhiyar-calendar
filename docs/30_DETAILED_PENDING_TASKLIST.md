@@ -204,7 +204,8 @@ Evidence templates are ready at:
 
 #### P0.4 Deploy the static pilot
 
-- [ ] Configure GitHub Pages to use GitHub Actions deployment.
+- [x] Add a discoverable `.github/workflows/pages.yml` GitHub Actions deployment
+  workflow; configuring the repository Pages source remains an owner action.
 - [ ] Set only public frontend configuration:
   `VITE_GOOGLE_CLIENT_ID` and restricted Picker API key.
 - [ ] Confirm no passphrase, token, private key, master data, or secret enters
