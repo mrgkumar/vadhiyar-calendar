@@ -11,13 +11,13 @@ from app.services.clients import ClientCreationService, ClientMutationService
 
 
 def valid_input() -> ClientCreateInput:
-    return ClientCreateInput(display_name="Fictional Client", record_state=RecordState.ACTIVE, contacts=[
+    return ClientCreateInput(display_name="Demo Client", record_state=RecordState.ACTIVE, contacts=[
         {"contact_type": ContactType.PHONE, "contact_value": "98765 43210", "is_primary": True, "whatsapp_enabled": True},
     ])
 
 
 def admin() -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Demo Admin", role=Role.ADMIN)
 
 
 def assistant() -> ApplicationUser:
@@ -59,7 +59,7 @@ def test_batch_rolls_back_all_rows_if_a_later_mutation_fails() -> None:
     # A duplicate contact entity in one batch causes the second create to fail.
     from app.repositories.transactional import MutationRequest
     client_id, contact_id = uuid4(), uuid4()
-    base = {"ClientID": str(client_id), "DisplayName": "Fictional", "FamilyName": None, "PreferredLanguage": None,
+    base = {"ClientID": str(client_id), "DisplayName": "Demo", "FamilyName": None, "PreferredLanguage": None,
             "PreferredContactMethod": None, "AddressLine": None, "Locality": None, "City": None, "PostalCode": None,
             "MapsURL": None, "GeneralNotes": None, "PanchangamRitualProfileJSON": "{}", "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
             "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
@@ -77,10 +77,10 @@ def test_client_update_requires_current_version_and_replays_idempotently() -> No
     service = ClientMutationService(repo)
     owner = admin()
     update_request = uuid4()
-    updated = service.update(owner, creation.client_id, {"DisplayName": "Updated Fictional Client"}, expected_version=1,
+    updated = service.update(owner, creation.client_id, {"DisplayName": "Updated Demo Client"}, expected_version=1,
                              request_id=update_request)
     assert updated.version == 2
-    replay = service.update(owner, creation.client_id, {"DisplayName": "Updated Fictional Client"}, expected_version=1,
+    replay = service.update(owner, creation.client_id, {"DisplayName": "Updated Demo Client"}, expected_version=1,
                             request_id=update_request)
     assert replay.replayed is True
     with pytest.raises(ValueError, match="current version"):

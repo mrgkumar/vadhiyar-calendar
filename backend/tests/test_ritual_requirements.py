@@ -9,7 +9,7 @@ def test_event_type_can_require_purpose_specific_client_ritual_fields() -> None:
     event_type = {"DefaultRequirements": json.dumps({"panchangam": {"requiredClientProfileFields": ["GOTRA", "JANMA_NAKSHATRA"]}})}
 
     assert required_ritual_profile_fields(event_type) == ["GOTRA", "JANMA_NAKSHATRA"]
-    validate_client_ritual_profile({"PanchangamRitualProfileJSON": {"requiresLineageDetails": True, "gotra": "FICTIONAL_GOTRA", "janmaNakshatra": "FICTIONAL_NAKSHATRA"}}, event_type)
+    validate_client_ritual_profile({"PanchangamRitualProfileJSON": {"requiresLineageDetails": True, "gotra": "Demo_GOTRA", "janmaNakshatra": "Demo_NAKSHATRA"}}, event_type)
 
 
 def test_missing_purpose_specific_client_ritual_field_is_rejected() -> None:

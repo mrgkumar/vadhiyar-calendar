@@ -13,11 +13,11 @@ from app.tests_support import client_create_input
 
 
 def admin() -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Demo Admin", role=Role.ADMIN)
 
 
 def assistant() -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="assistant", email="assistant@example.test", display_name="Fictional Assistant", role=Role.ASSISTANT)
+    return ApplicationUser(user_id=uuid4(), google_subject="assistant", email="assistant@example.test", display_name="Demo Assistant", role=Role.ASSISTANT)
 
 
 def test_series_management_reads_are_admin_only() -> None:
@@ -32,7 +32,7 @@ def test_series_mutations_are_admin_only_at_service_boundary() -> None:
         service.import_panchangam(assistant(), [], apply=False, request_id=uuid4())
 
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
-    data = EventSeriesCreate(client_id=client_id, title="Fictional protected series",
+    data = EventSeriesCreate(client_id=client_id, title="Demo protected series",
         recurrence_mode=RecurrenceMode.GREGORIAN_ANNUAL_DATE, start_date=date(2026, 8, 1), default_start_time=time(10))
     with pytest.raises(PermissionError, match="administrators"):
         service.create_series(assistant(), data, request_id=uuid4())
@@ -56,7 +56,7 @@ def test_series_reads_are_service_owned_and_hide_archived_rows() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = SeriesService(repo)
-    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional listed series",
+    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Demo listed series",
         recurrence_mode=RecurrenceMode.GREGORIAN_ANNUAL_DATE, start_date=date(2026, 8, 1), default_start_time=time(10)), request_id=uuid4())
 
     listed = service.list_series(owner)
@@ -79,7 +79,7 @@ def test_series_create_retry_replays_after_parent_validation_has_become_stale() 
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = SeriesService(repo)
     request_id = uuid4()
-    data = EventSeriesCreate(client_id=client_id, title="Fictional retry series", recurrence_mode=RecurrenceMode.GREGORIAN_ANNUAL_DATE,
+    data = EventSeriesCreate(client_id=client_id, title="Demo retry series", recurrence_mode=RecurrenceMode.GREGORIAN_ANNUAL_DATE,
                              recurrence_config={"month": 8, "day": 8}, start_date=date(2026, 8, 1), default_start_time=time(10))
     first = service.create_series(owner, data, request_id=request_id)
     repo.apply(MutationRequest(request_id=uuid4(), action="fixture.archive-client", entity_type="Clients", entity_id=client_id,
@@ -92,7 +92,7 @@ def test_series_create_rejects_archived_client_and_event_type_references() -> No
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = SeriesService(repo)
-    data = EventSeriesCreate(client_id=client_id, title="Fictional archived-reference series",
+    data = EventSeriesCreate(client_id=client_id, title="Demo archived-reference series",
         recurrence_mode=RecurrenceMode.GREGORIAN_ANNUAL_DATE, start_date=date(2026, 8, 1), default_start_time=time(10))
     repo.apply(MutationRequest(request_id=uuid4(), action="fixture.archive-client", entity_type="Clients", entity_id=client_id,
         operation="DELETE", record={}, expected_version=1))
@@ -101,7 +101,7 @@ def test_series_create_rejects_archived_client_and_event_type_references() -> No
 
     active_client = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     event_type_id = uuid4()
-    repo.append_rows("EventTypes", [{"EventTypeID": str(event_type_id), "Name": "Fictional archived type",
+    repo.append_rows("EventTypes", [{"EventTypeID": str(event_type_id), "Name": "Demo archived type",
         "DefaultDurationMinutes": 60, "DefaultPreparationNote": None, "DefaultRequirements": None,
         "RecordState": "ARCHIVED", "SortOrder": 0, "Version": 1, "CreatedAt": "2026-01-01T00:00:00+00:00",
         "CreatedBy": str(owner.user_id), "UpdatedAt": "2026-01-01T00:00:00+00:00", "UpdatedBy": str(owner.user_id), "DeletedAt": None}])
@@ -115,12 +115,12 @@ def test_panchangam_preview_writes_zero_and_source_driven_series_generates_idemp
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = SeriesService(repo)
     source = [{"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True,
-               "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "panchangamProfileId": "fictional-thanjavur-vakya", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": True}]
+               "sourceLabel": "Demo Panchangam", "sourceVersion": "2026-v1", "panchangamProfileId": "demo-thanjavur-vakya", "calendarTradition": "VAKYA", "sourceRevision": "demo-revision", "verified": True}]
     preview = service.import_panchangam(owner, source, apply=False, request_id=uuid4())
     assert preview.written == 0 and not repo.list_rows("PanchangamDates")
     applied = service.import_panchangam(owner, source, apply=True, request_id=uuid4())
     assert applied.written == 1
-    series = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional Amavasya", recurrence_mode=RecurrenceMode.PANCHANGAM_AMAVASYA,
+    series = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Demo Amavasya", recurrence_mode=RecurrenceMode.PANCHANGAM_AMAVASYA,
         start_date=date(2026, 8, 1), end_date=date(2026, 8, 31), default_start_time=time(10)), request_id=uuid4())
     generation_request = uuid4()
     result = service.generate(owner, series.series_id, request_id=generation_request, now=datetime(2026, 8, 1, tzinfo=UTC))
@@ -138,7 +138,7 @@ def test_panchangam_import_accepts_vakya_adapter_sheet_rows() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = SeriesService(repo)
     source = [{
-        "PanchangamDateID": "vakya-v24.12.0-fictional-2027-07-18",
+        "PanchangamDateID": "vakya-v24.12.0-demo-2027-07-18",
         "GregorianDate": "2027-07-18",
         "Timezone": "Asia/Kolkata",
         "PanchangamProfileID": "vakya-thanjavur",
@@ -157,7 +157,7 @@ def test_panchangam_import_accepts_vakya_adapter_sheet_rows() -> None:
         "IsAmavasya": False,
         "SourceLabel": "Vakya Panchangam",
         "SourceVersion": "v24.12.0",
-        "SourceRevision": "fictional-revision",
+        "SourceRevision": "demo-revision",
         "SunriseLocal": "06:02",
         "SunsetLocal": "18:48",
         "PanchangamDayStartLocal": "2027-07-18T06:02:00+05:30",
@@ -175,7 +175,7 @@ def test_panchangam_import_accepts_vakya_adapter_sheet_rows() -> None:
     assert row["Timezone"] == "Asia/Kolkata"
     assert row["PanchangamProfileID"] == "vakya-thanjavur"
     assert row["CalendarTradition"] == "VAKYA"
-    assert row["SourceRevision"] == "fictional-revision"
+    assert row["SourceRevision"] == "demo-revision"
     assert row["SunriseLocal"] == "06:02"
     assert row["SunsetLocal"] == "18:48"
     assert row["Tithi"] == "SHUKLA_PANCHAMI"
@@ -195,8 +195,8 @@ def test_panchangam_import_reports_source_gaps_and_horizon_and_audits_apply() ->
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = SeriesService(repo)
     source = [
-        {"gregorianDate": "2027-07-18", "timezone": "Asia/Kolkata", "sourceLabel": "Vakya Panchangam", "sourceVersion": "v24.12.0", "panchangamProfileId": "vakya-thanjavur", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": False},
-        {"gregorianDate": "2027-07-20", "timezone": "Asia/Kolkata", "sourceLabel": "Vakya Panchangam", "sourceVersion": "v24.12.0", "panchangamProfileId": "vakya-thanjavur", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": False},
+        {"gregorianDate": "2027-07-18", "timezone": "Asia/Kolkata", "sourceLabel": "Vakya Panchangam", "sourceVersion": "v24.12.0", "panchangamProfileId": "vakya-thanjavur", "calendarTradition": "VAKYA", "sourceRevision": "demo-revision", "verified": False},
+        {"gregorianDate": "2027-07-20", "timezone": "Asia/Kolkata", "sourceLabel": "Vakya Panchangam", "sourceVersion": "v24.12.0", "panchangamProfileId": "vakya-thanjavur", "calendarTradition": "VAKYA", "sourceRevision": "demo-revision", "verified": False},
     ]
     request_id = uuid4()
     preview = service.import_panchangam(owner, source, apply=False, request_id=request_id, now=datetime(2027, 7, 18, tzinfo=UTC))
@@ -213,8 +213,8 @@ def test_panchangam_source_reconciliation_preview_is_read_only_and_fingerprinted
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = SeriesService(repo)
     source = [{"gregorianDate": "2027-07-18", "timezone": "Asia/Kolkata", "tithi": "AMAVASYA",
-               "sourceLabel": "Fictional Panchangam", "sourceVersion": "2027-v1", "panchangamProfileId": "vakya-thanjavur",
-               "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": True}]
+               "sourceLabel": "Demo Panchangam", "sourceVersion": "2027-v1", "panchangamProfileId": "vakya-thanjavur",
+               "calendarTradition": "VAKYA", "sourceRevision": "demo-revision", "verified": True}]
     service.import_panchangam(owner, source, apply=True, request_id=uuid4())
     before_rows = [dict(row) for row in repo.list_rows("PanchangamDates")]
     before_audit = [dict(row) for row in repo.list_rows("AuditLog")]
@@ -233,7 +233,7 @@ def test_panchangam_source_reconciliation_preview_is_read_only_and_fingerprinted
 def test_panchangam_import_deduplicates_new_retries_and_generation_uses_one_source_row_per_date() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     service = SeriesService(repo)
-    source = [{"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True, "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "panchangamProfileId": "fictional-thanjavur-vakya", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": True}]
+    source = [{"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True, "sourceLabel": "Demo Panchangam", "sourceVersion": "2026-v1", "panchangamProfileId": "demo-thanjavur-vakya", "calendarTradition": "VAKYA", "sourceRevision": "demo-revision", "verified": True}]
     request_id = uuid4()
     first = service.import_panchangam(owner, source, apply=True, request_id=request_id)
     replay = service.import_panchangam(owner, source, apply=True, request_id=request_id)
@@ -242,7 +242,7 @@ def test_panchangam_import_deduplicates_new_retries_and_generation_uses_one_sour
     assert any("already exists" in warning for warning in duplicate.warnings)
     repo.append_rows("PanchangamDates", [{**repo.list_rows("PanchangamDates")[0], "PanchangamDateID": str(uuid4()), "SourceVersion": "2026-v2"}])
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
-    series = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional Amavasya", recurrence_mode=RecurrenceMode.PANCHANGAM_AMAVASYA, start_date=date(2026, 8, 1), end_date=date(2026, 8, 31), default_start_time=time(10)), request_id=uuid4())
+    series = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Demo Amavasya", recurrence_mode=RecurrenceMode.PANCHANGAM_AMAVASYA, start_date=date(2026, 8, 1), end_date=date(2026, 8, 31), default_start_time=time(10)), request_id=uuid4())
     result = service.generate(owner, series.series_id, request_id=uuid4(), now=datetime(2026, 8, 1, tzinfo=UTC))
     assert result.generated == 1
 
@@ -252,7 +252,7 @@ def test_panchangam_retry_validates_changed_curated_row() -> None:
     service = SeriesService(repo)
     request_id = uuid4()
     source = {"gregorianDate": "2026-08-08", "timezone": "Asia/Kolkata", "isAmavasya": True,
-              "sourceLabel": "Fictional Panchangam", "sourceVersion": "2026-v1", "panchangamProfileId": "fictional-thanjavur-vakya", "calendarTradition": "VAKYA", "sourceRevision": "fictional-revision", "verified": True}
+              "sourceLabel": "Demo Panchangam", "sourceVersion": "2026-v1", "panchangamProfileId": "demo-thanjavur-vakya", "calendarTradition": "VAKYA", "sourceRevision": "demo-revision", "verified": True}
     first = service.import_panchangam(owner, [source], apply=True, request_id=request_id)
     replay = service.import_panchangam(owner, [source], apply=True, request_id=request_id)
     assert first.written == replay.written == 1
@@ -264,7 +264,7 @@ def test_generated_occurrence_override_is_preserved() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = SeriesService(repo)
-    series = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional monthly", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
+    series = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Demo monthly", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
         recurrence_config={"day": 8}, start_date=date(2026, 8, 1), end_date=date(2026, 9, 30), default_start_time=time(10)), request_id=uuid4())
     service.generate(owner, series.series_id, request_id=uuid4(), now=datetime(2026, 8, 1, tzinfo=UTC))
     event = repo.list_rows("Events")[0]
@@ -279,7 +279,7 @@ def test_non_overridden_generated_occurrence_follows_updated_series_time() -> No
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = SeriesService(repo)
-    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional time-following series", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
+    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Demo time-following series", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
         recurrence_config={"day": 8}, start_date=date(2026, 8, 1), end_date=date(2026, 8, 31), default_start_time=time(10)), request_id=uuid4())
     service.generate(owner, created.series_id, request_id=uuid4(), now=datetime(2026, 8, 1, tzinfo=UTC))
     event = repo.list_rows("Events")[0]
@@ -296,7 +296,7 @@ def test_completed_generated_occurrence_is_not_rewritten_by_regeneration() -> No
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = SeriesService(repo)
-    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional historical series", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
+    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Demo historical series", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
         recurrence_config={"day": 8}, start_date=date(2026, 8, 1), end_date=date(2026, 8, 31), default_start_time=time(10)), request_id=uuid4())
     service.generate(owner, created.series_id, request_id=uuid4(), now=datetime(2026, 8, 1, tzinfo=UTC))
     event = repo.list_rows("Events")[0]
@@ -314,7 +314,7 @@ def test_reconciliation_preview_is_read_only_and_approval_archives_removed_occur
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
     service = SeriesService(repo)
-    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Fictional monthly", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
+    created = service.create_series(owner, EventSeriesCreate(client_id=client_id, title="Demo monthly", recurrence_mode=RecurrenceMode.GREGORIAN_MONTHLY_DAY,
         recurrence_config={"day": 8}, start_date=date(2026, 8, 1), end_date=date(2026, 9, 30), default_start_time=time(10)), request_id=uuid4())
     service.generate(owner, created.series_id, request_id=uuid4(), now=datetime(2026, 8, 1, tzinfo=UTC))
     before_events = repo.list_rows("Events")

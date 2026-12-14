@@ -24,7 +24,7 @@ class CountingSyncRepository:
 
 def user(role: Role, colleague_id=None) -> ApplicationUser:
     return ApplicationUser(user_id=uuid4(), google_subject=f"{role.value}-fixture", email="fixture@example.test",
-                           display_name="Fictional User", role=role, colleague_id=colleague_id)
+                           display_name="Demo User", role=role, colleague_id=colleague_id)
 
 
 def test_assistant_bootstrap_is_assignment_scoped_and_removes_internal_notes() -> None:
@@ -32,7 +32,7 @@ def test_assistant_bootstrap_is_assignment_scoped_and_removes_internal_notes() -
     colleague = uuid4(); client = uuid4(); event = uuid4()
     # These payloads are synthetic and intentionally contain no real people.
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.client", entity_type="Clients", entity_id=client, operation="CREATE", record={
-        "ClientID": str(client), "DisplayName": "Fictional Family", "FamilyName": None, "PreferredLanguage": None,
+        "ClientID": str(client), "DisplayName": "Demo Family", "FamilyName": None, "PreferredLanguage": None,
         "PreferredContactMethod": None, "AddressLine": None, "Locality": None, "City": None, "PostalCode": None,
         "MapsURL": None, "GeneralNotes": "private", "PanchangamRitualProfileJSON": "{}", "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
         "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}))
@@ -43,9 +43,9 @@ def test_assistant_bootstrap_is_assignment_scoped_and_removes_internal_notes() -
         "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }])
     event_row = {"EventID": str(event), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False,
-                 "GeneratedFromSeriesVersion": None, "ClientID": str(client), "EventTypeID": None, "Title": "Fictional ceremony",
+                 "GeneratedFromSeriesVersion": None, "ClientID": str(client), "EventTypeID": None, "Title": "Demo ceremony",
                  "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata",
-                 "Location": "Fictional locality", "LocationPending": False, "MapsURL": None, "LifecycleStatus": "CONFIRMED",
+                 "Location": "Demo locality", "LocationPending": False, "MapsURL": None, "LifecycleStatus": "CONFIRMED",
                      "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "CoverageRequired": True, "ReadinessStatus": "READY",
                  "ReadinessReasonJSON": "[]", "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": "Be on time",
                  "InternalNotes": "admin only", "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED",
@@ -58,7 +58,7 @@ def test_assistant_bootstrap_is_assignment_scoped_and_removes_internal_notes() -
     payload = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague))
     assert len(payload.records["Events"]) == 1
     assert "InternalNotes" not in payload.records["Events"][0]
-    assert payload.records["Clients"][0]["DisplayName"] == "Fictional Family"
+    assert payload.records["Clients"][0]["DisplayName"] == "Demo Family"
     assert payload.records["ClientContacts"][0]["WhatsAppEnabled"] is True
 
 
@@ -66,7 +66,7 @@ def test_assistant_contact_delta_is_scoped_to_assigned_client() -> None:
     repo = TransactionalInMemorySheetsRepository()
     colleague = uuid4(); client = uuid4(); event = uuid4(); contact = uuid4()
     client_row = {column: None for column in repo.schema.worksheets["Clients"]}
-    client_row.update({"ClientID": str(client), "DisplayName": "Fictional Family", "RecordState": "ACTIVE", "Version": 1})
+    client_row.update({"ClientID": str(client), "DisplayName": "Demo Family", "RecordState": "ACTIVE", "Version": 1})
     repo.append_rows("Clients", [client_row])
     event_row = {column: None for column in repo.schema.worksheets["Events"]}
     event_row.update({"EventID": str(event), "ClientID": str(client), "Version": 1})
@@ -76,7 +76,7 @@ def test_assistant_contact_delta_is_scoped_to_assigned_client() -> None:
     repo.append_rows("EventAssignments", [assignment_row])
     contact_row = {column: None for column in repo.schema.worksheets["ClientContacts"]}
     contact_row.update({"ClientContactID": str(contact), "ClientID": str(client), "ContactType": "EMAIL",
-                        "ContactValue": "fictional@example.test", "NormalizedValue": "fictional@example.test",
+                        "ContactValue": "demo@example.test", "NormalizedValue": "demo@example.test",
                         "IsPrimary": False, "WhatsAppEnabled": False, "RecordState": "ACTIVE", "Version": 1})
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.contact", entity_type="ClientContacts", entity_id=contact,
                                operation="CREATE", record=contact_row))
@@ -96,14 +96,14 @@ def test_curated_panchangam_rows_are_admin_only_in_bootstrap() -> None:
     panchangam_id = uuid4()
     repo.append_rows("PanchangamDates", [{
         "PanchangamDateID": str(panchangam_id), "GregorianDate": "2026-08-15", "Timezone": "Asia/Kolkata",
-            "PanchangamProfileID": "fictional-thanjavur-vakya", "CalendarTradition": "VAKYA",
+            "PanchangamProfileID": "demo-thanjavur-vakya", "CalendarTradition": "VAKYA",
             "Vara": "SATURDAY",
             "Masa": "SHRAVANA", "Paksha": "KRISHNA", "Tithi": "ASHTAMI", "Nakshatra": "ROHINI",
             "TithiStartLocal": "2026-08-14T20:00:00+05:30", "TithiEndLocal": "2026-08-15T20:00:00+05:30",
             "NakshatraStartLocal": "2026-08-15T01:00:00+05:30", "NakshatraEndLocal": "2026-08-15T13:00:00+05:30",
-            "Yoga": "FICTIONAL_YOGA", "Karana": "FICTIONAL_KARANA",
-            "IsAmavasya": False, "SourceLabel": "Fictional curated source", "SourceVersion": "2026-v1",
-            "SourceRevision": "fictional-revision", "SunriseLocal": "06:02", "SunsetLocal": "18:48",
+            "Yoga": "Demo_YOGA", "Karana": "Demo_KARANA",
+            "IsAmavasya": False, "SourceLabel": "Demo curated source", "SourceVersion": "2026-v1",
+            "SourceRevision": "demo-revision", "SunriseLocal": "06:02", "SunsetLocal": "18:48",
             "PanchangamDayStartLocal": "2026-08-15T06:02:00+05:30", "PanchangamDayEndLocal": "2026-08-16T06:02:00+05:30",
             "SourceWarningJSON": "[]", "BoundaryAuditJSON": "{}",
                 "RahuKalamJSON": "{}", "YamagandamJSON": "{}", "GulikaKalamJSON": "{}", "DurmuhurthamJSON": "{}", "VarjyamJSON": "{}", "AbhijitJSON": "{}",
@@ -128,8 +128,8 @@ def test_users_are_admin_only_in_bootstrap() -> None:
     repo = TransactionalInMemorySheetsRepository()
     user_id = uuid4()
     repo.append_rows("Users", [{
-        "UserID": str(user_id), "GoogleSubject": "fictional-subject", "Email": "fictional@example.test",
-        "DisplayName": "Fictional Admin", "Role": "ADMIN", "ColleagueID": None, "Active": True,
+        "UserID": str(user_id), "GoogleSubject": "demo-subject", "Email": "demo@example.test",
+        "DisplayName": "Demo Admin", "Role": "ADMIN", "ColleagueID": None, "Active": True,
         "AuthorizationVersion": 2, "LastLoginAt": None, "Version": 2, "CreatedAt": "", "CreatedBy": "fixture",
         "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }])
@@ -144,7 +144,7 @@ def test_calendar_queue_is_admin_only_in_bootstrap() -> None:
     queue_id = uuid4()
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.calendar", entity_type="CalendarSyncQueue", entity_id=queue_id, operation="CREATE", record={
         "QueueID": str(queue_id), "EventID": str(uuid4()), "Operation": "CREATE", "Status": "FAILED", "AttemptCount": 1,
-        "NextAttemptAt": None, "LastAttemptAt": None, "LastErrorCode": "CALENDAR_NOT_CONFIGURED", "LastErrorMessage": "Fictional setup missing.",
+        "NextAttemptAt": None, "LastAttemptAt": None, "LastErrorCode": "CALENDAR_NOT_CONFIGURED", "LastErrorMessage": "Demo setup missing.",
         "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }))
     admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
@@ -181,7 +181,7 @@ def test_assistant_delta_does_not_revoke_unrelated_assignment_or_colleague_ids()
                                entity_id=assignment_id, operation="CREATE", record=assignment))
     colleague_id = uuid4()
     colleague = {column: "" for column in repo.schema.worksheets["Colleagues"]}
-    colleague.update({"ColleagueID": str(colleague_id), "DisplayName": "Other Fictional Purohit", "Version": 1, "DeletedAt": None})
+    colleague.update({"ColleagueID": str(colleague_id), "DisplayName": "Other Demo Purohit", "Version": 1, "DeletedAt": None})
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.other-colleague", entity_type="Colleagues",
                                entity_id=colleague_id, operation="CREATE", record=colleague))
     changes = AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, assistant_colleague), 0).changes
@@ -192,10 +192,10 @@ def test_event_series_health_is_admin_only_in_bootstrap() -> None:
     repo = TransactionalInMemorySheetsRepository()
     series_id = uuid4()
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.series", entity_type="EventSeries", entity_id=series_id, operation="CREATE", record={
-        "EventSeriesID": str(series_id), "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Fictional series", "RecurrenceMode": "PANCHANGAM_AMAVASYA",
+        "EventSeriesID": str(series_id), "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Demo series", "RecurrenceMode": "PANCHANGAM_AMAVASYA",
         "RecurrenceConfigJSON": {}, "StartDate": "2026-01-01", "EndDate": None, "GenerationHorizonDate": None, "DefaultStartTime": "10:00:00",
             "DefaultDurationMinutes": 60, "DefaultLocation": None, "DefaultMapsURL": None, "DefaultRequirements": None, "DefaultCoverageRequired": True, "SeriesHealthStatus": "WARNING",
-        "SeriesHealthReasonJSON": [{"code": "SOURCE_COVERAGE", "explanation": "Fictional source coverage is short."}], "LastGeneratedAt": None,
+        "SeriesHealthReasonJSON": [{"code": "SOURCE_COVERAGE", "explanation": "Demo source coverage is short."}], "LastGeneratedAt": None,
         "LastCalculatedAt": "2026-08-08T00:00:00+00:00", "RecordState": "ACTIVE", "Version": 2, "CreatedAt": "", "CreatedBy": "fixture",
         "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }))
@@ -208,13 +208,13 @@ def test_event_series_health_is_admin_only_in_bootstrap() -> None:
 def test_colleagues_and_contacts_are_projected_with_assistant_note_minimization() -> None:
     repo = TransactionalInMemorySheetsRepository()
     colleague_id = uuid4(); contact_id = uuid4()
-    colleague = {"ColleagueID": str(colleague_id), "DisplayName": "Fictional Ramesh", "RoleDescription": "Assistant purohit", "Seniority": None, "Area": "Whitefield", "Notes": "Admin-only note", "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
+    colleague = {"ColleagueID": str(colleague_id), "DisplayName": "Demo Ramesh", "RoleDescription": "Assistant purohit", "Seniority": None, "Area": "Whitefield", "Notes": "Admin-only note", "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
     contact = {"ColleagueContactID": str(contact_id), "ColleagueID": str(colleague_id), "ContactType": "PHONE", "Label": "Primary", "ContactValue": "+91 90000 00003", "NormalizedValue": "+919000000003", "IsPrimary": True, "WhatsAppEnabled": True, "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
     repo.append_rows("Colleagues", [colleague]); repo.append_rows("ColleagueContacts", [contact])
     admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
     assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id))
     assert admin.records["Colleagues"][0]["Notes"] == "Admin-only note"
-    assert assistant.records["Colleagues"][0]["DisplayName"] == "Fictional Ramesh"
+    assert assistant.records["Colleagues"][0]["DisplayName"] == "Demo Ramesh"
     assert "Notes" not in assistant.records["Colleagues"][0]
     assert assistant.records["ColleagueContacts"][0]["ColleagueID"] == str(colleague_id)
 
@@ -223,8 +223,8 @@ def test_event_types_are_projected_only_to_admin_catalogs() -> None:
     repo = TransactionalInMemorySheetsRepository()
     event_type_id = uuid4()
     repo.append_rows("EventTypes", [{
-        "EventTypeID": str(event_type_id), "Name": "Fictional Homam", "DefaultDurationMinutes": 60,
-        "DefaultPreparationNote": None, "DefaultRequirements": "Fictional requirements", "RecordState": "ACTIVE",
+        "EventTypeID": str(event_type_id), "Name": "Demo Homam", "DefaultDurationMinutes": 60,
+        "DefaultPreparationNote": None, "DefaultRequirements": "Demo requirements", "RecordState": "ACTIVE",
         "SortOrder": 1, "Version": 2, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }])
     admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
@@ -236,10 +236,10 @@ def test_event_types_are_projected_only_to_admin_catalogs() -> None:
 def test_client_important_dates_follow_authorized_client_projection() -> None:
     repo = TransactionalInMemorySheetsRepository()
     client_id = uuid4(); event_id = uuid4(); date_id = uuid4(); colleague_id = uuid4()
-    repo.append_rows("Events", [{"EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": str(client_id), "EventTypeID": None, "Title": "Fictional ceremony", "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata", "Location": None, "LocationPending": True, "MapsURL": None, "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "CoverageRequired": True, "ReadinessStatus": "READY", "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
+    repo.append_rows("Events", [{"EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": str(client_id), "EventTypeID": None, "Title": "Demo ceremony", "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata", "Location": None, "LocationPending": True, "MapsURL": None, "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "CoverageRequired": True, "ReadinessStatus": "READY", "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
     assignment_id = uuid4()
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.delta.assignment", entity_type="EventAssignments", entity_id=assignment_id, operation="CREATE", record={"AssignmentID": str(assignment_id), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "Assistant", "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "", "RespondedAt": "", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}))
-    repo.append_rows("ClientImportantDates", [{"ClientImportantDateID": str(date_id), "ClientID": str(client_id), "Label": "Fictional anniversary", "DateMode": "GREGORIAN_ANNUAL", "GregorianMonth": 8, "GregorianDay": 15, "LinkedEventSeriesID": None, "Notes": "Fictional note", "RecordState": "ACTIVE", "Version": 2, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
+    repo.append_rows("ClientImportantDates", [{"ClientImportantDateID": str(date_id), "ClientID": str(client_id), "Label": "Demo anniversary", "DateMode": "GREGORIAN_ANNUAL", "GregorianMonth": 8, "GregorianDay": 15, "LinkedEventSeriesID": None, "Notes": "Demo note", "RecordState": "ACTIVE", "Version": 2, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
     admin = AuthorizedSyncService(repo).bootstrap(user(Role.ADMIN))
     assistant = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id))
     assert admin.records["ClientImportantDates"][0]["ClientImportantDateID"] == str(date_id)
@@ -250,7 +250,7 @@ def test_assistant_event_delta_uses_assigned_colleague_not_event_id() -> None:
     repo = TransactionalInMemorySheetsRepository()
     event_id = uuid4(); colleague_id = uuid4(); other_colleague_id = uuid4()
     repo.append_rows("EventAssignments", [{"AssignmentID": str(uuid4()), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "Assistant", "AssignmentStatus": "CONFIRMED", "AssistantNote": None, "AssignedAt": "", "RespondedAt": "", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}])
-    event = {"EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Fictional delta event", "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata", "Location": None, "LocationPending": True, "MapsURL": None, "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "CoverageRequired": True, "ReadinessStatus": "READY", "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": "Fictional visible note", "InternalNotes": "Admin only", "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED", "Version": 2, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
+    event = {"EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Demo delta event", "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata", "Location": None, "LocationPending": True, "MapsURL": None, "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "CoverageRequired": True, "ReadinessStatus": "READY", "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": "Demo visible note", "InternalNotes": "Admin only", "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED", "Version": 2, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.delta.event", entity_type="Events", entity_id=event_id, operation="CREATE", record=event))
     payload = AuthorizedSyncService(repo).delta(user(Role.ASSISTANT, colleague_id), 0)
     assert any(change.entity_type == "Events" and change.operation is SyncOperation.UPSERT for change in payload.changes)
@@ -268,12 +268,12 @@ def test_assignment_access_withdrawal_revokes_dependent_cached_projections() -> 
         row = {column: None for column in repo.schema.worksheets[sheet]}
         row.update(values)
         return row
-    repo.append_rows("Clients", [full("Clients", {"ClientID": str(client_id), "DisplayName": "Fictional Family", "RecordState": "ACTIVE", "Version": 1})])
+    repo.append_rows("Clients", [full("Clients", {"ClientID": str(client_id), "DisplayName": "Demo Family", "RecordState": "ACTIVE", "Version": 1})])
     repo.append_rows("Events", [full("Events", {"EventID": str(event_id), "ClientID": str(client_id), "Version": 1})])
     repo.append_rows("ClientContacts", [full("ClientContacts", {"ClientContactID": str(contact_id), "ClientID": str(client_id), "ContactType": "PHONE", "ContactValue": "+91 90000 00001", "NormalizedValue": "+9190000000001", "IsPrimary": True, "WhatsAppEnabled": True, "RecordState": "ACTIVE", "Version": 1})])
-    repo.append_rows("ClientImportantDates", [full("ClientImportantDates", {"ClientImportantDateID": str(date_id), "ClientID": str(client_id), "Label": "Fictional date", "DateMode": "GREGORIAN_ANNUAL", "GregorianMonth": 8, "GregorianDay": 15, "RecordState": "ACTIVE", "Version": 1})])
-    repo.append_rows("Tasks", [full("Tasks", {"TaskID": str(task_id), "RelatedEntityType": "EVENT", "RelatedEntityID": str(event_id), "Title": "Fictional task", "TaskStatus": "OPEN", "Version": 1})])
-    repo.append_rows("DetectedConflicts", [full("DetectedConflicts", {"ConflictID": str(conflict_id), "EventID": str(event_id), "ConflictType": "TIME_BUFFER", "Severity": "WARNING", "ReasonCode": "TIME_BUFFER", "ReasonText": "Fictional risk", "SuggestedAction": "Review schedule", "ConflictStatus": "OPEN", "Version": 1})])
+    repo.append_rows("ClientImportantDates", [full("ClientImportantDates", {"ClientImportantDateID": str(date_id), "ClientID": str(client_id), "Label": "Demo date", "DateMode": "GREGORIAN_ANNUAL", "GregorianMonth": 8, "GregorianDay": 15, "RecordState": "ACTIVE", "Version": 1})])
+    repo.append_rows("Tasks", [full("Tasks", {"TaskID": str(task_id), "RelatedEntityType": "EVENT", "RelatedEntityID": str(event_id), "Title": "Demo task", "TaskStatus": "OPEN", "Version": 1})])
+    repo.append_rows("DetectedConflicts", [full("DetectedConflicts", {"ConflictID": str(conflict_id), "EventID": str(event_id), "ConflictType": "TIME_BUFFER", "Severity": "WARNING", "ReasonCode": "TIME_BUFFER", "ReasonText": "Demo risk", "SuggestedAction": "Review schedule", "ConflictStatus": "OPEN", "Version": 1})])
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.assignment", entity_type="EventAssignments", entity_id=assignment_id, operation="CREATE", record=full("EventAssignments", {"AssignmentID": str(assignment_id), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "ASSISTANT", "AssignmentStatus": "CONFIRMED", "Version": 1})))
     changes_before = AuthorizedSyncService(repo).bootstrap(user(Role.ASSISTANT, colleague_id)).cursor
     repo.apply(MutationRequest(request_id=uuid4(), action="assignment.archive", entity_type="EventAssignments", entity_id=assignment_id, operation="DELETE", record={}, expected_version=1))
@@ -291,7 +291,7 @@ def test_assignment_withdrawal_preserves_client_projection_shared_by_another_eve
     colleague_id = uuid4(); client_id = uuid4(); event_one = uuid4(); event_two = uuid4(); assignment_one = uuid4(); assignment_two = uuid4(); contact_id = uuid4()
     def full(sheet: str, values: dict[str, object]) -> dict[str, object]:
         row = {column: None for column in repo.schema.worksheets[sheet]}; row.update(values); return row
-    repo.append_rows("Clients", [full("Clients", {"ClientID": str(client_id), "DisplayName": "Fictional Family", "RecordState": "ACTIVE", "Version": 1})])
+    repo.append_rows("Clients", [full("Clients", {"ClientID": str(client_id), "DisplayName": "Demo Family", "RecordState": "ACTIVE", "Version": 1})])
     repo.append_rows("Events", [full("Events", {"EventID": str(event_one), "ClientID": str(client_id), "Version": 1}),
                                 full("Events", {"EventID": str(event_two), "ClientID": str(client_id), "Version": 1})])
     repo.append_rows("ClientContacts", [full("ClientContacts", {"ClientContactID": str(contact_id), "ClientID": str(client_id), "ContactType": "PHONE", "ContactValue": "+91 90000 00001", "NormalizedValue": "+9190000000001", "IsPrimary": True, "WhatsAppEnabled": True, "RecordState": "ACTIVE", "Version": 1})])
@@ -311,7 +311,7 @@ def test_event_archive_revokes_dependent_client_details_for_assigned_assistant()
     colleague_id = uuid4(); client_id = uuid4(); event_id = uuid4(); assignment_id = uuid4(); contact_id = uuid4()
     def full(sheet: str, values: dict[str, object]) -> dict[str, object]:
         row = {column: None for column in repo.schema.worksheets[sheet]}; row.update(values); return row
-    repo.append_rows("Clients", [full("Clients", {"ClientID": str(client_id), "DisplayName": "Fictional Family", "RecordState": "ACTIVE", "Version": 1})])
+    repo.append_rows("Clients", [full("Clients", {"ClientID": str(client_id), "DisplayName": "Demo Family", "RecordState": "ACTIVE", "Version": 1})])
     repo.append_rows("Events", [full("Events", {"EventID": str(event_id), "ClientID": str(client_id), "Version": 1})])
     repo.append_rows("ClientContacts", [full("ClientContacts", {"ClientContactID": str(contact_id), "ClientID": str(client_id), "ContactType": "PHONE", "ContactValue": "+91 90000 00001", "NormalizedValue": "+9190000000001", "IsPrimary": True, "WhatsAppEnabled": True, "RecordState": "ACTIVE", "Version": 1})])
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.assignment", entity_type="EventAssignments", entity_id=assignment_id, operation="CREATE", record=full("EventAssignments", {"AssignmentID": str(assignment_id), "EventID": str(event_id), "ColleagueID": str(colleague_id), "AssignedRole": "ASSISTANT", "AssignmentStatus": "CONFIRMED", "Version": 1})))
@@ -334,7 +334,7 @@ def test_assistant_delta_includes_tasks_for_assigned_events() -> None:
     }])
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.task", entity_type="Tasks", entity_id=task_id, operation="CREATE", record={
         "TaskID": str(task_id), "RelatedEntityType": "EVENT", "RelatedEntityID": str(event_id),
-        "Title": "Fictional assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
+        "Title": "Demo assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
         "AssignedUserID": None, "TaskStatus": "OPEN", "IsBlocking": False, "WaitingOn": None,
         "Note": None, "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "",
         "UpdatedBy": "fixture", "DeletedAt": None,
@@ -347,12 +347,12 @@ def test_assistant_delta_includes_tasks_for_assigned_events() -> None:
 def test_assistant_bootstrap_includes_tasks_assigned_directly_to_user() -> None:
     repo = TransactionalInMemorySheetsRepository()
     assistant = ApplicationUser(user_id=uuid4(), google_subject="assistant-bootstrap-fixture",
-                                email="assistant@example.test", display_name="Fictional Assistant",
+                                email="assistant@example.test", display_name="Demo Assistant",
                                 role=Role.ASSISTANT)
     task_id = uuid4()
     repo.append_rows("Tasks", [{
         "TaskID": str(task_id), "RelatedEntityType": "NONE", "RelatedEntityID": None,
-        "Title": "Fictional directly assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
+        "Title": "Demo directly assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
         "AssignedUserID": str(assistant.user_id), "TaskStatus": "OPEN", "IsBlocking": False,
         "WaitingOn": None, "Note": None, "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
         "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
@@ -360,7 +360,7 @@ def test_assistant_bootstrap_includes_tasks_assigned_directly_to_user() -> None:
     payload = AuthorizedSyncService(repo).bootstrap(assistant)
     assert payload.records["Tasks"] == [{
         "TaskID": str(task_id), "RelatedEntityType": "NONE", "RelatedEntityID": None,
-        "Title": "Fictional directly assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
+        "Title": "Demo directly assigned task", "DueAtUTC": None, "Timezone": "Asia/Kolkata",
         "AssignedUserID": str(assistant.user_id), "TaskStatus": "OPEN", "IsBlocking": False,
         "WaitingOn": None, "Note": None, "Version": 1,
     }]
@@ -370,9 +370,9 @@ def test_intake_bootstrap_is_admin_only_and_remains_quarantined() -> None:
     repo = TransactionalInMemorySheetsRepository()
     intake_id = uuid4()
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.intake", entity_type="IntakeRequests", entity_id=intake_id, operation="CREATE", record={
-        "IntakeRequestID": str(intake_id), "SourceID": "fictional-form", "SourceResponseID": "1", "RequestType": "NEW_CLIENT",
-        "SubmitterName": "Fictional Submitter", "SubmitterContact": None, "ClientName": "Fictional Intake Family", "EventTypeText": None,
-        "RequestedDate": None, "RequestedTime": None, "Location": None, "PreferredLanguage": None, "Notes": "Fictional request",
+        "IntakeRequestID": str(intake_id), "SourceID": "demo-form", "SourceResponseID": "1", "RequestType": "NEW_CLIENT",
+        "SubmitterName": "Demo Submitter", "SubmitterContact": None, "ClientName": "Demo Intake Family", "EventTypeText": None,
+        "RequestedDate": None, "RequestedTime": None, "Location": None, "PreferredLanguage": None, "Notes": "Demo request",
         "RawPayloadJSON": {}, "IntakeStatus": "NEW", "ReviewedBy": None, "ReviewedAt": None, "PromotedEntityRefsJSON": [],
         "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
     }))
@@ -388,9 +388,9 @@ def test_operational_conflicts_are_projected_for_admin_and_assigned_assistant() 
     event_id = uuid4(); colleague_id = uuid4(); conflict_id = uuid4()
     repo.append_rows("Events", [{
         "EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False,
-        "GeneratedFromSeriesVersion": None, "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Fictional event",
+        "GeneratedFromSeriesVersion": None, "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Demo event",
         "StartDateTimeUTC": "2026-08-08T10:00:00+00:00", "EndDateTimeUTC": "2026-08-08T11:00:00+00:00", "Timezone": "Asia/Kolkata",
-        "Location": "Fictional venue", "LocationPending": False, "MapsURL": None, "LifecycleStatus": "CONFIRMED",
+        "Location": "Demo venue", "LocationPending": False, "MapsURL": None, "LifecycleStatus": "CONFIRMED",
             "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "CONFIRMED", "CoverageRequired": True, "ReadinessStatus": "READY",
         "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": None, "InternalNotes": None,
         "CalendarProjectionRequired": False, "CalendarEventID": None, "CalendarSyncStatus": "NOT_REQUIRED", "Version": 1,
@@ -398,7 +398,7 @@ def test_operational_conflicts_are_projected_for_admin_and_assigned_assistant() 
     }])
     repo.apply(MutationRequest(request_id=uuid4(), action="seed.conflict", entity_type="DetectedConflicts", entity_id=conflict_id, operation="CREATE", record={
         "ConflictID": str(conflict_id), "EventID": str(event_id), "RelatedEventID": None, "ColleagueID": str(colleague_id),
-        "ConflictType": "TIME_BUFFER", "Severity": "WARNING", "ReasonCode": "TIME_BUFFER", "ReasonText": "Fictional risk.",
+        "ConflictType": "TIME_BUFFER", "Severity": "WARNING", "ReasonCode": "TIME_BUFFER", "ReasonText": "Demo risk.",
         "SuggestedAction": "Review the schedule.", "ConflictStatus": "OPEN", "DetectedAt": "", "LastCalculatedAt": "",
         "RuleID": str(uuid4()), "RuleVersion": 1, "ResolvedAt": None, "ResolvedBy": None, "Version": 1,
         "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None,
@@ -441,7 +441,7 @@ def test_assistant_delta_loads_assignment_graph_once_per_page() -> None:
     assignment.update({"AssignmentID": str(uuid4()), "EventID": str(event_id), "ColleagueID": str(colleague_id), "DeletedAt": None})
     repo.append_rows("Events", [event])
     repo.append_rows("EventAssignments", [assignment])
-    client_payload = {"ClientID": str(client_id), "DisplayName": "Fictional load-test family", "RecordState": "ACTIVE"}
+    client_payload = {"ClientID": str(client_id), "DisplayName": "Demo load-test family", "RecordState": "ACTIVE"}
     changes = []
     for sequence in range(1, 41):
         changes.append({"ChangeSeq": sequence, "AudienceKind": "ALL", "AudienceID": None,

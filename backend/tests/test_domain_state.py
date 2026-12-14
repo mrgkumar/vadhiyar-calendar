@@ -20,7 +20,7 @@ def event(**overrides: object) -> CeremonyState:
         "client_confirmation_status": ClientConfirmationStatus.CONFIRMED,
         "start_datetime_utc": NOW,
         "end_datetime_utc": NOW + timedelta(hours=2),
-        "location": "Fictional venue",
+        "location": "Demo venue",
         "coverage_required": False,
     }
     values.update(overrides)
@@ -31,7 +31,7 @@ def test_client_requires_name_and_usable_phone() -> None:
     with pytest.raises(ValueError, match="display_name or family_name"):
         ClientCreateInput(record_state=RecordState.ACTIVE, contacts=[ContactInput(contact_type=ContactType.PHONE, contact_value="9999999999")])
     client = ClientCreateInput(
-        family_name="Fictional Family", record_state=RecordState.ACTIVE,
+        family_name="Demo Family", record_state=RecordState.ACTIVE,
         contacts=[ContactInput(contact_type=ContactType.PHONE, contact_value="99999 99999", is_primary=True)],
     )
     assert client.contacts[0].contact_value == "+9999999999"
@@ -71,7 +71,7 @@ def test_non_blocking_task_does_not_make_ready_event_at_risk() -> None:
 
 def test_blocking_overdue_task_and_critical_operational_risk_are_explainable() -> None:
     task = TaskState(task_id=uuid4(), related_entity_type=TaskRelatedEntityType.EVENT, related_entity_id=uuid4(), title="Confirm access", task_status=TaskStatus.OPEN, is_blocking=True, due_at_utc=NOW - timedelta(minutes=1))
-    risk = OperationalRisk(conflict_id=uuid4(), conflict_type=OperationalConflictType.TIME_BUFFER, severity=OperationalConflictSeverity.CRITICAL, reason_code="TIME_BUFFER", reason_text="Fictional assistant has insufficient travel buffer.", suggested_action="Review the assignment.", status=OperationalConflictStatus.OPEN)
+    risk = OperationalRisk(conflict_id=uuid4(), conflict_type=OperationalConflictType.TIME_BUFFER, severity=OperationalConflictSeverity.CRITICAL, reason_code="TIME_BUFFER", reason_text="Demo assistant has insufficient travel buffer.", suggested_action="Review the assignment.", status=OperationalConflictStatus.OPEN)
     result = derive_readiness(event(tasks=[task], operational_risks=[risk]), now=NOW)
     assert result.status is EventReadinessStatus.AT_RISK
     assert {reason.code for reason in result.reasons} == {"OVERDUE_BLOCKING_TASK", "OPEN_CRITICAL_OPERATIONAL_CONFLICT"}

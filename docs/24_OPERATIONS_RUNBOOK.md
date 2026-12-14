@@ -20,7 +20,7 @@ npm run dev
 ```
 
 The local fixture shell is selected when `VITE_API_ORIGIN` is unset. It uses
-fictional records only. Set `VADHIYAR_RUNTIME_MODE=local` only for local
+demo records only. Set `VADHIYAR_RUNTIME_MODE=local` only for local
 backend repository/service tests.
 
 ## Required local validation
@@ -201,7 +201,7 @@ cd frontend
 npm run test:e2e
 ```
 
-Two-account manual smoke, using fictional records only:
+Two-account manual smoke, using demo records only:
 
 1. Set the OAuth web client JavaScript origins to the exact local or Pages
    origin, keep both pilot accounts as test users, and set the restricted

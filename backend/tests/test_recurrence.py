@@ -24,7 +24,7 @@ def test_panchangam_matches_verified_source_only_and_reports_source_health() -> 
     definition = series(RecurrenceMode.PANCHANGAM_TITHI, generation_horizon_date=date(2026, 12, 31),
                         recurrence_config={"masa": "SHRAVANA", "paksha": "KRISHNA", "tithi": "ASHTAMI"})
     rows = [PanchangamDate(gregorian_date=date(2026, 8, 8), timezone="Asia/Kolkata", masa="SHRAVANA",
-                           paksha=Paksha.KRISHNA, tithi="ASHTAMI", source_label="Fictional fixture",
+                           paksha=Paksha.KRISHNA, tithi="ASHTAMI", source_label="Demo fixture",
                            source_version="v1", verified=True)]
     result = RecurrenceGenerator().generate(definition, panchangam_dates=rows, system_horizon_date=date(2026, 12, 31))
     assert [item.local_date for item in result.occurrences] == [date(2026, 8, 8)]
@@ -46,7 +46,7 @@ def test_overridden_occurrence_survives_regeneration() -> None:
 def test_string_false_panchangam_flags_are_not_treated_as_true() -> None:
     definition = series(RecurrenceMode.PANCHANGAM_AMAVASYA, generation_horizon_date=date(2026, 8, 31))
     rows = [SeriesService._panchangam({"GregorianDate": "2026-08-08", "Timezone": "Asia/Kolkata", "IsAmavasya": "TRUE",
-        "SourceLabel": "Fictional fixture", "SourceVersion": "v1", "Verified": "FALSE", "RecordState": "ACTIVE"})]
+        "SourceLabel": "Demo fixture", "SourceVersion": "v1", "Verified": "FALSE", "RecordState": "ACTIVE"})]
     result = RecurrenceGenerator().generate(definition, panchangam_dates=rows, system_horizon_date=date(2026, 8, 31))
     assert result.occurrences == []
     assert result.health_status is SeriesHealthStatus.ERROR

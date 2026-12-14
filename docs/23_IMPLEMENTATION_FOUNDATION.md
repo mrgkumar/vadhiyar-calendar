@@ -40,7 +40,7 @@ contract closure changes are added.
   has a regression check for it;
 - frontend route shell;
 - Dexie schema and account/dataset-partitioned database identity;
-- fictional IndexedDB fixture rendering proof.
+- demo IndexedDB fixture rendering proof.
 - cached ceremony detail exposes the authoritative last operational-calculation freshness timestamp;
 - the frontend sync mapper preserves the complete machine-readable readiness
   reason list (`code` plus `explanation`) in the event cache while retaining a
@@ -259,7 +259,7 @@ existing header drift and refusing non-empty headerless worksheets. Its live exe
 dedicated operational workbook and service identity are configured.
 
 The same explicit apply seeds only missing `SystemState` markers, stable
-fictional-safe EventTypes, and configurable ConflictRules. Existing rows are
+demo-safe EventTypes, and configurable ConflictRules. Existing rows are
 never overwritten; repeated bootstrap runs are idempotent.
 Credential-free bootstrap plans contain the same defaults, using a stable
 fixture dataset generation marker for reproducible local verification.
@@ -663,12 +663,12 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 ## Authentication boundary validation
 
 - Production authentication remains fail-closed until a real Google identity verifier and protected Users-sheet directory are composed; no development token mode is enabled by default.
-- The route/dependency seam is covered with fictional identities: exchange produces an HttpOnly session cookie plus a readable CSRF cookie, session resolution is cookie-based, logout requires same-origin plus the matching CSRF token, and revoked sessions cannot authenticate.
+- The route/dependency seam is covered with demo identities: exchange produces an HttpOnly session cookie plus a readable CSRF cookie, session resolution is cookie-based, logout requires same-origin plus the matching CSRF token, and revoked sessions cannot authenticate.
 - `require_admin_session` rejects valid ASSISTANT sessions, and `SheetsUserDirectory` ignores inactive, deleted, or malformed authorization rows rather than granting access.
 - `current_session` receives typed settings through FastAPI dependency injection, keeping configuration testable and avoiding hidden global settings reads.
-- `compose_google_auth_service` provides the explicit `AUTH_MODE=google` composition: server-side Google ID-token verification plus the protected Google Sheets `Users` directory. The default `AUTH_MODE=unavailable` path rejects all credentials, including fictional development tokens.
+- `compose_google_auth_service` provides the explicit `AUTH_MODE=google` composition: server-side Google ID-token verification plus the protected Google Sheets `Users` directory. The default `AUTH_MODE=unavailable` path rejects all credentials, including demo development tokens.
 - `frontend/src/api/auth.ts` provides a typed browser seam for credential exchange, current-session lookup, and CSRF-cookie-backed logout. Requests include browser credentials; the frontend never verifies Google tokens or stores Google secrets.
-- `/auth/me` now returns the authenticated Google subject as part of the typed principal. `resolveSession` uses fixture mode only when no API origin exists; configured API deployments remain loading/authenticated/auth-required/error states and never render fictional data for an unauthenticated browser.
+- `/auth/me` now returns the authenticated Google subject as part of the typed principal. `resolveSession` uses fixture mode only when no API origin exists; configured API deployments remain loading/authenticated/auth-required/error states and never render demo data for an unauthenticated browser.
 
 ## Authenticated cache bootstrap
 
@@ -692,7 +692,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 - The Clients route now opens a detail view from IndexedDB, showing record
   state, version, locality, and cached contact information without a network
   read on navigation.
-- Fictional assistant fixtures contain only the authorized client/contact
+- Demo assistant fixtures contain only the authorized client/contact
   projection; an absent client renders an explicit not-found state.
 
 ## Client mutation UX slice
@@ -736,7 +736,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 - Authorized `Tasks` rows are mapped to typed cached records including target,
   blocking, status, and `waitingOn` context; assistants receive only their
-  authorized fictional projection in local fixtures.
+  authorized demo projection in local fixtures.
 - The Command Center and More route now expose cached task attention without
   introducing dependencies, workflow orchestration, or a full task CRUD UI.
 - More links to a cache-backed task detail route. Authorized users can queue
@@ -782,7 +782,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   authoritative promotion response remains responsible for creating records.
 - The `UPDATE_REQUEST` detail form now maps an existing client, task title,
   note, and optional blocking flag into the explicit CLIENT-linked follow-up
-  task workflow; it never patches the client directly. Fictional local fixtures
+  task workflow; it never patches the client directly. Demo local fixtures
   cover this mapping path.
 
 ## Operational-risk cache visibility slice
@@ -999,7 +999,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
 
 ## Admin authorization management slice
 
-- More now exposes an ADMIN-only authorized-user panel with fictional-safe
+- More now exposes an ADMIN-only authorized-user panel with demo-safe
   create and versioned role/colleague/active-state edits.
 - Changes use the existing offline outbox and `/users` mutation contract;
   authoritative IDs and authorization versions still come from the server.
@@ -1194,7 +1194,7 @@ Client creation uses `{client, contacts}`. The backend implementation must enfor
   and readiness remain server-owned.
 - Client contact and important-date mutations are ADMIN-only at service and
   API boundaries; assistants retain authorized read projections.
-- Local fixtures use fictional deterministic timestamps and notes so this seam
+- Local fixtures use demo deterministic timestamps and notes so this seam
   is testable without a network request. Event projection mapping is covered
   by the sync transport tests.
 

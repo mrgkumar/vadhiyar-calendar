@@ -72,7 +72,7 @@ integration.
    OAuth client ID and restricted Picker API key.
 5. Confirm the exact GitHub Pages origin in the Google OAuth client and Picker
    API-key restrictions.
-6. Run the real two-account smoke test using fictional records:
+6. Run the real two-account smoke test using demo records:
    sign-in, projection unlock, request-channel selection, assignment
    confirmation, airplane-mode queueing, reconnect, admin review, projection
    refresh, duplicate request, stale version, wrong passphrase, and revocation.

@@ -13,7 +13,7 @@ def test_ritual_profile_accepts_family_tradition_without_collecting_horoscope() 
 
 def test_ritual_profile_requires_explicit_purpose_for_lineage_details() -> None:
     with pytest.raises(ValueError, match="requiresLineageDetails"):
-        parse_ritual_profile({"familyTradition": "TAMIL", "gotra": "FICTIONAL_GOTRA"})
+        parse_ritual_profile({"familyTradition": "TAMIL", "gotra": "Demo_GOTRA"})
 
 
 def test_ritual_profile_rejects_arbitrary_horoscope_fields() -> None:

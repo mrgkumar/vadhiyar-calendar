@@ -12,7 +12,7 @@
 **Exit:** each external assumption has reproducible smoke evidence.
 
 ## Phase 1 — Repository foundation
-Monorepo, frontend/backend skeleton, lint/format/type checks, CI, environment configuration, health endpoints, routing shell, fictional fixtures and deployment scaffolds.
+Monorepo, frontend/backend skeleton, lint/format/type checks, CI, environment configuration, health endpoints, routing shell, demo fixtures and deployment scaffolds.
 
 ## Phase 2 — Sheets schema/repository
 Workbook bootstrap/validator, typed row mappers, batched repository, UUID/timestamps, SystemState, AuditLog, ProcessedRequests, SyncChanges, seed EventTypes/ConflictRules, backup/migration scaffolding.

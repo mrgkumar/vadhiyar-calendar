@@ -5,7 +5,7 @@ decision and its limits.
 
 ## Scope
 
-Run a fictional two-account pilot with Today, This Week, assignment confirmation, and offline retry. The static React build runs without FastAPI or Cloud Run. GitHub Pages publishes app assets and public OAuth configuration only. Keep workspace identifiers, ceremony data, tokens, passwords, and key material out of the published build and repository.
+Run a demo two-account pilot with Today, This Week, assignment confirmation, and offline retry. The static React build runs without FastAPI or Cloud Run. GitHub Pages publishes app assets and public OAuth configuration only. Keep workspace identifiers, ceremony data, tokens, passwords, and key material out of the published build and repository.
 
 ## Storage approach
 
@@ -25,4 +25,4 @@ Use one active admin device for authoritative writes during the pilot. Test inte
 
 ## Verification
 
-Use locally simulated storage to test offline replay, duplicate requests, stale versions, and rejected updates. Live acceptance requires verifying least-privilege OAuth, named-account sharing, assistant denial on master reads and projection writes, and the full approval loop on two accounts. Use fictional data throughout. Keep Calendar and operational migration outside this pilot.
+Use locally simulated storage to test offline replay, duplicate requests, stale versions, and rejected updates. Live acceptance requires verifying least-privilege OAuth, named-account sharing, assistant denial on master reads and projection writes, and the full approval loop on two accounts. Use demo data throughout. Keep Calendar and operational migration outside this pilot.

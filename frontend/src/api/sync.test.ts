@@ -6,11 +6,11 @@ const id = "00000000-0000-4000-8000-000000000001";
 describe("HttpSyncTransport", () => {
   it("validates and maps backend bootstrap and delta payloads", async () => {
     const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ environment: "local", dataset_generation: "fixture-1", cursor: 2, records: { Events: [{ EventID: id, EventTypeID: "fictional-event-type", Title: "Fictional ceremony", StartDateTimeUTC: "2026-08-08T10:00:00+00:00", EndDateTimeUTC: "2026-08-08T11:00:00+00:00", Timezone: "Asia/Kolkata", ClientID: "fictional-client", Location: "Fictional locality", LocationPending: "FALSE", MapsURL: "https://maps.example.test/fictional", Requirements: "Fictional requirements.", AssistantVisibleNotes: "Fictional visible note.", InternalNotes: "Fictional internal note.", CalendarProjectionRequired: "TRUE", LifecycleStatus: "CONFIRMED", ReadinessStatus: "READY", Version: 1 }] } })))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ cursor: 2, next_cursor: 3, dataset_generation: "fixture-1", has_more: false, changes: [{ entity_type: "Events", entity_id: id, operation: "UPSERT", payload: { EventID: id, Title: "Fictional ceremony", StartDateTimeUTC: "2026-08-08T10:00:00+00:00", ClientID: "fictional-client", Location: "Fictional locality", LifecycleStatus: "CONFIRMED", ReadinessStatus: "READY", Version: 2 }, record_version: 2, detail_version: 2 }] })));
+      .mockResolvedValueOnce(new Response(JSON.stringify({ environment: "local", dataset_generation: "fixture-1", cursor: 2, records: { Events: [{ EventID: id, EventTypeID: "demo-event-type", Title: "Demo ceremony", StartDateTimeUTC: "2026-08-08T10:00:00+00:00", EndDateTimeUTC: "2026-08-08T11:00:00+00:00", Timezone: "Asia/Kolkata", ClientID: "demo-client", Location: "Demo locality", LocationPending: "FALSE", MapsURL: "https://maps.example.test/demo", Requirements: "Demo requirements.", AssistantVisibleNotes: "Demo visible note.", InternalNotes: "Demo internal note.", CalendarProjectionRequired: "TRUE", LifecycleStatus: "CONFIRMED", ReadinessStatus: "READY", Version: 1 }] } })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ cursor: 2, next_cursor: 3, dataset_generation: "fixture-1", has_more: false, changes: [{ entity_type: "Events", entity_id: id, operation: "UPSERT", payload: { EventID: id, Title: "Demo ceremony", StartDateTimeUTC: "2026-08-08T10:00:00+00:00", ClientID: "demo-client", Location: "Demo locality", LifecycleStatus: "CONFIRMED", ReadinessStatus: "READY", Version: 2 }, record_version: 2, detail_version: 2 }] })));
     const transport = new HttpSyncTransport("https://api.example.test", fetcher);
     const bootstrap = await transport.fetchBootstrap();
-    expect(bootstrap.records.events?.[0]).toMatchObject({ id, title: "Fictional ceremony", eventTypeId: "fictional-event-type", endDateTimeUtc: "2026-08-08T11:00:00+00:00", timezone: "Asia/Kolkata", locationPending: false, mapsUrl: "https://maps.example.test/fictional", requirements: "Fictional requirements.", assistantVisibleNotes: "Fictional visible note.", internalNotes: "Fictional internal note.", calendarProjectionRequired: true, readinessStatus: "READY", readinessReasons: [] });
+    expect(bootstrap.records.events?.[0]).toMatchObject({ id, title: "Demo ceremony", eventTypeId: "demo-event-type", endDateTimeUtc: "2026-08-08T11:00:00+00:00", timezone: "Asia/Kolkata", locationPending: false, mapsUrl: "https://maps.example.test/demo", requirements: "Demo requirements.", assistantVisibleNotes: "Demo visible note.", internalNotes: "Demo internal note.", calendarProjectionRequired: true, readinessStatus: "READY", readinessReasons: [] });
     const delta = await transport.fetchDelta(2, 200);
     expect(delta.cursor).toBe(3);
     expect(delta.changes[0].entityType).toBe("events");
@@ -26,31 +26,31 @@ describe("HttpSyncTransport", () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-7", cursor: 7,
       records: {
-        Clients: [{ ClientID: id, DisplayName: "Fictional Family", Locality: "Whitefield", City: "Bengaluru", AddressLine: "Fictional address", MapsURL: "https://maps.example.test/fictional", PreferredLanguage: "Kannada", PreferredContactMethod: "WHATSAPP", PostalCode: "560001", GeneralNotes: "Fictional note", PanchangamRitualProfileJSON: '{"familyTradition":"TAMIL","requiresLineageDetails":false}', RecordState: "ACTIVE", Version: 3 }],
+        Clients: [{ ClientID: id, DisplayName: "Demo Family", Locality: "Whitefield", City: "Bengaluru", AddressLine: "Demo address", MapsURL: "https://maps.example.test/demo", PreferredLanguage: "Kannada", PreferredContactMethod: "WHATSAPP", PostalCode: "560001", GeneralNotes: "Demo note", PanchangamRitualProfileJSON: '{"familyTradition":"TAMIL","requiresLineageDetails":false}', RecordState: "ACTIVE", Version: 3 }],
         ClientContacts: [{ ClientContactID: "00000000-0000-4000-8000-000000000002", ClientID: id, ContactType: "PHONE", ContactValue: "+91 90000 00001", IsPrimary: "TRUE", WhatsAppEnabled: "FALSE", Version: 1 }],
       },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.clients?.[0]).toMatchObject({ id, displayName: "Fictional Family", locality: "Whitefield", city: "Bengaluru", addressLine: "Fictional address", mapsUrl: "https://maps.example.test/fictional", preferredLanguage: "Kannada", preferredContactMethod: "WHATSAPP", postalCode: "560001", generalNotes: "Fictional note", panchangamRitualProfile: { familyTradition: "TAMIL", requiresLineageDetails: false }, version: 3 });
+    expect(payload.records.clients?.[0]).toMatchObject({ id, displayName: "Demo Family", locality: "Whitefield", city: "Bengaluru", addressLine: "Demo address", mapsUrl: "https://maps.example.test/demo", preferredLanguage: "Kannada", preferredContactMethod: "WHATSAPP", postalCode: "560001", generalNotes: "Demo note", panchangamRitualProfile: { familyTradition: "TAMIL", requiresLineageDetails: false }, version: 3 });
     expect(payload.records.clientDetails?.[0]).toMatchObject({ clientId: id, contactType: "PHONE", isPrimary: true, whatsAppEnabled: false });
   });
 
   it("maps Gregorian client important dates into the cache shape", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-dates", cursor: 6,
-      records: { ClientImportantDates: [{ ClientImportantDateID: id, ClientID: "00000000-0000-4000-8000-000000000002", Label: "Fictional anniversary", DateMode: "GREGORIAN_ANNUAL", GregorianMonth: 8, GregorianDay: 15, Notes: "Fictional note", RecordState: "ACTIVE", Version: 2 }] },
+      records: { ClientImportantDates: [{ ClientImportantDateID: id, ClientID: "00000000-0000-4000-8000-000000000002", Label: "Demo anniversary", DateMode: "GREGORIAN_ANNUAL", GregorianMonth: 8, GregorianDay: 15, Notes: "Demo note", RecordState: "ACTIVE", Version: 2 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.clientImportantDates?.[0]).toMatchObject({ id, clientId: "00000000-0000-4000-8000-000000000002", label: "Fictional anniversary", dateMode: "GREGORIAN_ANNUAL", gregorianMonth: 8, gregorianDay: 15, version: 2 });
+    expect(payload.records.clientImportantDates?.[0]).toMatchObject({ id, clientId: "00000000-0000-4000-8000-000000000002", label: "Demo anniversary", dateMode: "GREGORIAN_ANNUAL", gregorianMonth: 8, gregorianDay: 15, version: 2 });
   });
 
   it("maps curated Panchangam source rows without calculating dates", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-panchangam", cursor: 12,
-      records: { PanchangamDates: [{ PanchangamDateID: id, GregorianDate: "2026-08-15", Timezone: "Asia/Kolkata", PanchangamProfileID: "fictional-thanjavur-vakya", CalendarTradition: "VAKYA", Vara: "SATURDAY", Masa: "SHRAVANA", Paksha: "KRISHNA", Tithi: "ASHTAMI", TithiStartLocal: "2026-08-14T20:00:00+05:30", TithiEndLocal: "2026-08-15T20:00:00+05:30", Nakshatra: "ROHINI", NakshatraStartLocal: "2026-08-15T01:00:00+05:30", NakshatraEndLocal: "2026-08-15T13:00:00+05:30", Yoga: "FICTIONAL_YOGA", Karana: "FICTIONAL_KARANA", IsAmavasya: "FALSE", SourceLabel: "Fictional curated source", SourceVersion: "2026-v1", SourceRevision: "fictional-revision", SunriseLocal: "06:02", SunsetLocal: "18:48", PanchangamDayStartLocal: "2026-08-15T06:02:00+05:30", PanchangamDayEndLocal: "2026-08-16T06:02:00+05:30", SourceWarningJSON: "[]", BoundaryAuditJSON: "{}", RahuKalamJSON: "{}", YamagandamJSON: "{}", GulikaKalamJSON: "{}", DurmuhurthamJSON: "{}", VarjyamJSON: "{}", AbhijitJSON: "{}", Verified: "TRUE", RecordState: "ACTIVE", Version: 2 }] },
+      records: { PanchangamDates: [{ PanchangamDateID: id, GregorianDate: "2026-08-15", Timezone: "Asia/Kolkata", PanchangamProfileID: "demo-thanjavur-vakya", CalendarTradition: "VAKYA", Vara: "SATURDAY", Masa: "SHRAVANA", Paksha: "KRISHNA", Tithi: "ASHTAMI", TithiStartLocal: "2026-08-14T20:00:00+05:30", TithiEndLocal: "2026-08-15T20:00:00+05:30", Nakshatra: "ROHINI", NakshatraStartLocal: "2026-08-15T01:00:00+05:30", NakshatraEndLocal: "2026-08-15T13:00:00+05:30", Yoga: "Demo_YOGA", Karana: "Demo_KARANA", IsAmavasya: "FALSE", SourceLabel: "Demo curated source", SourceVersion: "2026-v1", SourceRevision: "demo-revision", SunriseLocal: "06:02", SunsetLocal: "18:48", PanchangamDayStartLocal: "2026-08-15T06:02:00+05:30", PanchangamDayEndLocal: "2026-08-16T06:02:00+05:30", SourceWarningJSON: "[]", BoundaryAuditJSON: "{}", RahuKalamJSON: "{}", YamagandamJSON: "{}", GulikaKalamJSON: "{}", DurmuhurthamJSON: "{}", VarjyamJSON: "{}", AbhijitJSON: "{}", Verified: "TRUE", RecordState: "ACTIVE", Version: 2 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.panchangamDates?.[0]).toMatchObject({ id, gregorianDate: "2026-08-15", timezone: "Asia/Kolkata", panchangamProfileId: "fictional-thanjavur-vakya", calendarTradition: "VAKYA", vara: "SATURDAY", masa: "SHRAVANA", paksha: "KRISHNA", tithi: "ASHTAMI", tithiStartLocal: "2026-08-14T20:00:00+05:30", tithiEndLocal: "2026-08-15T20:00:00+05:30", nakshatra: "ROHINI", nakshatraStartLocal: "2026-08-15T01:00:00+05:30", nakshatraEndLocal: "2026-08-15T13:00:00+05:30", yoga: "FICTIONAL_YOGA", karana: "FICTIONAL_KARANA", isAmavasya: false, sourceVersion: "2026-v1", sourceRevision: "fictional-revision", sunriseLocal: "06:02", sunsetLocal: "18:48", panchangamDayStartLocal: "2026-08-15T06:02:00+05:30", panchangamDayEndLocal: "2026-08-16T06:02:00+05:30", sourceWarningJSON: "[]", boundaryAuditJSON: "{}", verified: true, version: 2 });
+    expect(payload.records.panchangamDates?.[0]).toMatchObject({ id, gregorianDate: "2026-08-15", timezone: "Asia/Kolkata", panchangamProfileId: "demo-thanjavur-vakya", calendarTradition: "VAKYA", vara: "SATURDAY", masa: "SHRAVANA", paksha: "KRISHNA", tithi: "ASHTAMI", tithiStartLocal: "2026-08-14T20:00:00+05:30", tithiEndLocal: "2026-08-15T20:00:00+05:30", nakshatra: "ROHINI", nakshatraStartLocal: "2026-08-15T01:00:00+05:30", nakshatraEndLocal: "2026-08-15T13:00:00+05:30", yoga: "Demo_YOGA", karana: "Demo_KARANA", isAmavasya: false, sourceVersion: "2026-v1", sourceRevision: "demo-revision", sunriseLocal: "06:02", sunsetLocal: "18:48", panchangamDayStartLocal: "2026-08-15T06:02:00+05:30", panchangamDayEndLocal: "2026-08-16T06:02:00+05:30", sourceWarningJSON: "[]", boundaryAuditJSON: "{}", verified: true, version: 2 });
   });
 
   it("maps assignment projections without turning derived coverage into writable assignment state", async () => {
@@ -66,36 +66,36 @@ describe("HttpSyncTransport", () => {
   it("maps task progress and waiting context into the local cache shape", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-9", cursor: 9,
-      records: { Tasks: [{ TaskID: id, Title: "Confirm fictional details", RelatedEntityType: "EVENT", RelatedEntityID: "00000000-0000-4000-8000-000000000003", TaskStatus: "WAITING", IsBlocking: "TRUE", WaitingOn: "client confirmation", Version: 4 }] },
+      records: { Tasks: [{ TaskID: id, Title: "Confirm demo details", RelatedEntityType: "EVENT", RelatedEntityID: "00000000-0000-4000-8000-000000000003", TaskStatus: "WAITING", IsBlocking: "TRUE", WaitingOn: "client confirmation", Version: 4 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.tasks?.[0]).toMatchObject({ id, title: "Confirm fictional details", status: "WAITING", isBlocking: true, waitingOn: "client confirmation", version: 4 });
+    expect(payload.records.tasks?.[0]).toMatchObject({ id, title: "Confirm demo details", status: "WAITING", isBlocking: true, waitingOn: "client confirmation", version: 4 });
   });
 
   it("maps admin-only quarantined intake rows without turning them into clients", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-10", cursor: 10,
-      records: { IntakeRequests: [{ IntakeRequestID: id, RequestType: "NEW_CLIENT", SubmitterName: "Fictional Submitter", ClientName: "Fictional Intake Family", RequestedDate: "2026-08-15", IntakeStatus: "NEW", Notes: "Fictional request", Version: 1 }] },
+      records: { IntakeRequests: [{ IntakeRequestID: id, RequestType: "NEW_CLIENT", SubmitterName: "Demo Submitter", ClientName: "Demo Intake Family", RequestedDate: "2026-08-15", IntakeStatus: "NEW", Notes: "Demo request", Version: 1 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.intakeRequests?.[0]).toMatchObject({ id, requestType: "NEW_CLIENT", intakeStatus: "NEW", clientName: "Fictional Intake Family" });
+    expect(payload.records.intakeRequests?.[0]).toMatchObject({ id, requestType: "NEW_CLIENT", intakeStatus: "NEW", clientName: "Demo Intake Family" });
     expect(payload.records.clients).toBeUndefined();
   });
 
   it("maps operational risks separately from technical version conflicts", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-11", cursor: 11,
-      records: { DetectedConflicts: [{ ConflictID: id, EventID: "00000000-0000-4000-8000-000000000003", ConflictType: "TIME_BUFFER", Severity: "WARNING", ReasonCode: "TIME_BUFFER", ReasonText: "Fictional buffer is short.", SuggestedAction: "Review the schedule.", ConflictStatus: "OPEN", Version: 2 }] },
+      records: { DetectedConflicts: [{ ConflictID: id, EventID: "00000000-0000-4000-8000-000000000003", ConflictType: "TIME_BUFFER", Severity: "WARNING", ReasonCode: "TIME_BUFFER", ReasonText: "Demo buffer is short.", SuggestedAction: "Review the schedule.", ConflictStatus: "OPEN", Version: 2 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.detectedConflicts?.[0]).toMatchObject({ id, conflictType: "TIME_BUFFER", severity: "WARNING", reason: "Fictional buffer is short.", status: "OPEN", version: 2 });
+    expect(payload.records.detectedConflicts?.[0]).toMatchObject({ id, conflictType: "TIME_BUFFER", severity: "WARNING", reason: "Demo buffer is short.", status: "OPEN", version: 2 });
     expect(payload.records.detectedConflicts?.[0]).not.toHaveProperty("httpStatus");
   });
 
   it("maps the admin-only Calendar projection queue into its cache shape", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-12", cursor: 12,
-      records: { CalendarSyncQueue: [{ QueueID: id, EventID: "00000000-0000-4000-8000-000000000003", Operation: "CREATE", Status: "FAILED", AttemptCount: 2, LastErrorCode: "CALENDAR_NOT_CONFIGURED", LastErrorMessage: "Fictional setup missing.", Version: 3 }] },
+      records: { CalendarSyncQueue: [{ QueueID: id, EventID: "00000000-0000-4000-8000-000000000003", Operation: "CREATE", Status: "FAILED", AttemptCount: 2, LastErrorCode: "CALENDAR_NOT_CONFIGURED", LastErrorMessage: "Demo setup missing.", Version: 3 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
     expect(payload.records.calendarQueue?.[0]).toMatchObject({ id, eventId: "00000000-0000-4000-8000-000000000003", operation: "CREATE", status: "FAILED", attemptCount: 2, version: 3 });
@@ -104,27 +104,27 @@ describe("HttpSyncTransport", () => {
   it("maps series health reasons and freshness into the cache shape", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-13", cursor: 13,
-      records: { EventSeries: [{ EventSeriesID: id, ClientID: "00000000-0000-0000-0000-000000000009", Title: "Fictional series", SeriesHealthStatus: "WARNING", SeriesHealthReasonJSON: [{ code: "SOURCE_COVERAGE", explanation: "Fictional source coverage is short." }], LastCalculatedAt: "2026-08-08T00:00:00Z", Version: 2 }] },
+      records: { EventSeries: [{ EventSeriesID: id, ClientID: "00000000-0000-0000-0000-000000000009", Title: "Demo series", SeriesHealthStatus: "WARNING", SeriesHealthReasonJSON: [{ code: "SOURCE_COVERAGE", explanation: "Demo source coverage is short." }], LastCalculatedAt: "2026-08-08T00:00:00Z", Version: 2 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.eventSeries?.[0]).toMatchObject({ id, clientId: "00000000-0000-0000-0000-000000000009", title: "Fictional series", health: "WARNING", healthReason: "Fictional source coverage is short.", version: 2 });
+    expect(payload.records.eventSeries?.[0]).toMatchObject({ id, clientId: "00000000-0000-0000-0000-000000000009", title: "Demo series", health: "WARNING", healthReason: "Demo source coverage is short.", version: 2 });
   });
 
   it("maps colleague and colleague-contact projections", async () => {
     const contactId = "00000000-0000-4000-8000-000000000002";
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-14", cursor: 14,
-      records: { Colleagues: [{ ColleagueID: id, DisplayName: "Fictional Ramesh", RoleDescription: "Assistant purohit", Area: "Whitefield", Notes: "Admin note", RecordState: "ACTIVE", Version: 2 }], ColleagueContacts: [{ ColleagueContactID: contactId, ColleagueID: id, ContactType: "PHONE", ContactValue: "+91 90000 00003", IsPrimary: "TRUE", WhatsAppEnabled: "TRUE", Version: 1 }] },
+      records: { Colleagues: [{ ColleagueID: id, DisplayName: "Demo Ramesh", RoleDescription: "Assistant purohit", Area: "Whitefield", Notes: "Admin note", RecordState: "ACTIVE", Version: 2 }], ColleagueContacts: [{ ColleagueContactID: contactId, ColleagueID: id, ContactType: "PHONE", ContactValue: "+91 90000 00003", IsPrimary: "TRUE", WhatsAppEnabled: "TRUE", Version: 1 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.colleagues?.[0]).toMatchObject({ id, displayName: "Fictional Ramesh", roleDescription: "Assistant purohit", version: 2 });
+    expect(payload.records.colleagues?.[0]).toMatchObject({ id, displayName: "Demo Ramesh", roleDescription: "Assistant purohit", version: 2 });
     expect(payload.records.colleagueDetails?.[0]).toMatchObject({ id: contactId, colleagueId: id, contactType: "PHONE", isPrimary: true, whatsAppEnabled: true });
   });
 
   it("preserves event operational calculation freshness", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-15", cursor: 15,
-      records: { Events: [{ EventID: id, ClientID: "00000000-0000-0000-0000-000000000009", Title: "Fictional ceremony", StartDateTimeUTC: "2026-08-08T04:30:00Z", Timezone: "Asia/Kolkata", Location: "Fictional venue", LifecycleStatus: "CONFIRMED", ClientConfirmationStatus: "CONFIRMED", AssistantCoverageStatus: "CONFIRMED", CoverageRequired: false, ReadinessStatus: "READY", ReadinessReasonJSON: [], LastOperationalCalculatedAt: "2026-08-08T00:00:00Z", Version: 2 }] },
+      records: { Events: [{ EventID: id, ClientID: "00000000-0000-0000-0000-000000000009", Title: "Demo ceremony", StartDateTimeUTC: "2026-08-08T04:30:00Z", Timezone: "Asia/Kolkata", Location: "Demo venue", LifecycleStatus: "CONFIRMED", ClientConfirmationStatus: "CONFIRMED", AssistantCoverageStatus: "CONFIRMED", CoverageRequired: false, ReadinessStatus: "READY", ReadinessReasonJSON: [], LastOperationalCalculatedAt: "2026-08-08T00:00:00Z", Version: 2 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
     expect(payload.records.events?.[0]).toMatchObject({ id, lastOperationalCalculatedAt: "2026-08-08T00:00:00Z" });
@@ -134,23 +134,23 @@ describe("HttpSyncTransport", () => {
     const id = "00000000-0000-0000-0000-000000000099";
     const transport = new HttpSyncTransport("https://api.example.test", async () => new Response(JSON.stringify({
       environment: "development", dataset_generation: "one", cursor: 1,
-      records: { Users: [{ UserID: id, GoogleSubject: "fictional-subject", Email: "fictional@example.test", DisplayName: "Fictional Admin", Role: "ADMIN", Active: true, AuthorizationVersion: 3, Version: 4 }] },
+      records: { Users: [{ UserID: id, GoogleSubject: "demo-subject", Email: "demo@example.test", DisplayName: "Demo Admin", Role: "ADMIN", Active: true, AuthorizationVersion: 3, Version: 4 }] },
     }), { status: 200, headers: { "Content-Type": "application/json" } }));
     const payload = await transport.fetchBootstrap();
-    expect(payload.records.users?.[0]).toMatchObject({ id, email: "fictional@example.test", role: "ADMIN", active: true, authorizationVersion: 3, version: 4 });
+    expect(payload.records.users?.[0]).toMatchObject({ id, email: "demo@example.test", role: "ADMIN", active: true, authorizationVersion: 3, version: 4 });
   });
 
   it("maps the admin event-type catalog into the cache shape", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       environment: "production", dataset_generation: "generation-15", cursor: 15,
-      records: { EventTypes: [{ EventTypeID: id, Name: "Fictional Homam", DefaultDurationMinutes: 60, DefaultRequirements: "Fictional requirements", RecordState: "ACTIVE", SortOrder: 1, Version: 2 }] },
+      records: { EventTypes: [{ EventTypeID: id, Name: "Demo Homam", DefaultDurationMinutes: 60, DefaultRequirements: "Demo requirements", RecordState: "ACTIVE", SortOrder: 1, Version: 2 }] },
     })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
-    expect(payload.records.eventTypes?.[0]).toMatchObject({ id, name: "Fictional Homam", defaultDurationMinutes: 60, defaultRequirements: "Fictional requirements", sortOrder: 1, version: 2 });
+    expect(payload.records.eventTypes?.[0]).toMatchObject({ id, name: "Demo Homam", defaultDurationMinutes: 60, defaultRequirements: "Demo requirements", sortOrder: 1, version: 2 });
   });
 
   it("normalizes string-valued event-type duration cells from Sheets", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ environment: "production", dataset_generation: "generation-16", cursor: 16, records: { EventTypes: [{ EventTypeID: id, Name: "Fictional Puja", DefaultDurationMinutes: "75", SortOrder: "2", Version: "3" }] } })));
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({ environment: "production", dataset_generation: "generation-16", cursor: 16, records: { EventTypes: [{ EventTypeID: id, Name: "Demo Puja", DefaultDurationMinutes: "75", SortOrder: "2", Version: "3" }] } })));
     const payload = await new HttpSyncTransport("https://api.example.test", fetcher).fetchBootstrap();
     expect(payload.records.eventTypes?.[0]).toMatchObject({ defaultDurationMinutes: 75, sortOrder: 2, version: 3 });
   });

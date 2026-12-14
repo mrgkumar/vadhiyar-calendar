@@ -4,14 +4,14 @@ import { buildSuggestedActions, enrichEventClientLabels, isActionableConflict, i
 describe("event presentation joins", () => {
   it("uses the authorized cached client label instead of the event foreign key", () => {
     const result = enrichEventClientLabels([
-      { id: "event-1", time: "06:30", title: "Fictional ceremony", client: "client-1", clientId: "client-1", location: "Fictional venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 },
-    ], [{ id: "client-1", displayName: "Fictional Srinivasan Family", version: 1 }]);
+      { id: "event-1", time: "06:30", title: "Demo ceremony", client: "client-1", clientId: "client-1", location: "Demo venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 },
+    ], [{ id: "client-1", displayName: "Demo Srinivasan Family", version: 1 }]);
 
-    expect(result[0].client).toBe("Fictional Srinivasan Family");
+    expect(result[0].client).toBe("Demo Srinivasan Family");
   });
 
   it("keeps the server-provided label when the client is not cached", () => {
-    const event = { id: "event-1", time: "06:30", title: "Fictional ceremony", client: "Fictional fallback", clientId: "missing", location: "Fictional venue", lifecycleStatus: "CONFIRMED" as const, readinessStatus: "READY" as const, version: 1 };
+    const event = { id: "event-1", time: "06:30", title: "Demo ceremony", client: "Demo fallback", clientId: "missing", location: "Demo venue", lifecycleStatus: "CONFIRMED" as const, readinessStatus: "READY" as const, version: 1 };
     expect(enrichEventClientLabels([event], [])[0]).toEqual(event);
   });
 
@@ -29,8 +29,8 @@ describe("event presentation joins", () => {
     expect(isActionableConflict({ status: "DISMISSED" })).toBe(false);
     const actions = buildSuggestedActions({
       events: [], tasks: [], conflicts: [
-        { id: "resolved", eventId: "event-1", conflictType: "TIME_BUFFER", severity: "WARNING", reasonCode: "TIME_BUFFER", reason: "Resolved fictional risk", suggestedAction: "No action", status: "RESOLVED", version: 1 },
-        { id: "open", eventId: "event-1", conflictType: "TIME_BUFFER", severity: "WARNING", reasonCode: "TIME_BUFFER", reason: "Open fictional risk", suggestedAction: "Review schedule", status: "OPEN", version: 1 },
+        { id: "resolved", eventId: "event-1", conflictType: "TIME_BUFFER", severity: "WARNING", reasonCode: "TIME_BUFFER", reason: "Resolved demo risk", suggestedAction: "No action", status: "RESOLVED", version: 1 },
+        { id: "open", eventId: "event-1", conflictType: "TIME_BUFFER", severity: "WARNING", reasonCode: "TIME_BUFFER", reason: "Open demo risk", suggestedAction: "Review schedule", status: "OPEN", version: 1 },
       ], series: [], intakeRequests: [], calendarQueue: [], outboxNeedsReview: 0,
     });
     expect(actions.map((action) => action.id)).toEqual(["conflict-open"]);
@@ -38,9 +38,9 @@ describe("event presentation joins", () => {
 
   it("creates read-only next-action links without mutation payloads", () => {
     const actions = buildSuggestedActions({
-      events: [{ id: "event-1", time: "06:30", title: "Fictional ceremony", client: "Fictional family", location: "Fictional venue", lifecycleStatus: "CONFIRMED", readinessStatus: "AT_RISK", reason: "Fictional confirmation is pending.", version: 1 }],
+      events: [{ id: "event-1", time: "06:30", title: "Demo ceremony", client: "Demo family", location: "Demo venue", lifecycleStatus: "CONFIRMED", readinessStatus: "AT_RISK", reason: "Demo confirmation is pending.", version: 1 }],
       tasks: [], conflicts: [], series: [], intakeRequests: [], calendarQueue: [], outboxNeedsReview: 0,
     });
-    expect(actions).toEqual([{ id: "event-readiness-event-1", label: "Review Fictional ceremony", reason: "Fictional confirmation is pending.", href: "/events/event-1" }]);
+    expect(actions).toEqual([{ id: "event-readiness-event-1", label: "Review Demo ceremony", reason: "Demo confirmation is pending.", href: "/events/event-1" }]);
   });
 });

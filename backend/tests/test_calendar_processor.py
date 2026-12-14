@@ -9,7 +9,7 @@ from app.repositories.transactional import MutationRequest, TransactionalInMemor
 
 
 def admin() -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="calendar-processor", email="fixture@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    return ApplicationUser(user_id=uuid4(), google_subject="calendar-processor", email="fixture@example.test", display_name="Demo Admin", role=Role.ADMIN)
 
 
 class Provider:
@@ -35,7 +35,7 @@ class Provider:
 
 def rows(repo: TransactionalInMemorySheetsRepository) -> tuple[dict, dict]:
     event_id, queue_id = uuid4(), uuid4()
-    event = {"EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Fictional ceremony", "StartDateTimeUTC": "2026-08-08T04:30:00+00:00", "EndDateTimeUTC": "2026-08-08T05:30:00+00:00", "Timezone": "Asia/Kolkata", "Location": "Fictional venue", "LocationPending": False, "MapsURL": None, "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "NOT_REQUIRED", "CoverageRequired": False, "ReadinessStatus": "READY", "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": True, "CalendarEventID": None, "CalendarSyncStatus": "PENDING", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
+    event = {"EventID": str(event_id), "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL", "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": str(uuid4()), "EventTypeID": None, "Title": "Demo ceremony", "StartDateTimeUTC": "2026-08-08T04:30:00+00:00", "EndDateTimeUTC": "2026-08-08T05:30:00+00:00", "Timezone": "Asia/Kolkata", "Location": "Demo venue", "LocationPending": False, "MapsURL": None, "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": "NOT_REQUIRED", "CoverageRequired": False, "ReadinessStatus": "READY", "ReadinessReasonJSON": [], "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": None, "InternalNotes": None, "CalendarProjectionRequired": True, "CalendarEventID": None, "CalendarSyncStatus": "PENDING", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
     queue = {"QueueID": str(queue_id), "EventID": str(event_id), "Operation": "CREATE", "Status": "PENDING", "AttemptCount": 0, "NextAttemptAt": None, "LastAttemptAt": None, "LastErrorCode": None, "LastErrorMessage": None, "Version": 1, "CreatedAt": "", "CreatedBy": "fixture", "UpdatedAt": "", "UpdatedBy": "fixture", "DeletedAt": None}
     repo.append_rows("Events", [event]); repo.append_rows("CalendarSyncQueue", [queue])
     return event, queue

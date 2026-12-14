@@ -5,7 +5,7 @@ import { PanchangamCandidateSearch } from "./PanchangamCandidateSearch";
 describe("Panchangam candidate search", () => {
   it("shows a source-explained non-authoritative suggestion", async () => {
     const requester = vi.fn(async () => ({
-      candidates: [{ observanceDate: "2027-07-18", status: "SUGGESTED" as const, ritualType: "AMAVASYA_TARPANAM", timeWindowStartLocal: "06:03", timeWindowEndLocal: "18:36", reasonCodes: ["TITHI_MATCH", "AMAVASYA_MATCH"], explanation: "Curated source matches AMAVASYA.", warnings: [], panchangamProfileId: "vakya-thanjavur", calendarTradition: "VAKYA", sourceLabel: "Vakya Panchangam", sourceVersion: "v24.12.0", sourceRevision: "fictional-revision", requiresExplicitAcceptance: true as const }], unresolvedReasonCodes: [], unresolvedExplanation: "",
+      candidates: [{ observanceDate: "2027-07-18", status: "SUGGESTED" as const, ritualType: "AMAVASYA_TARPANAM", timeWindowStartLocal: "06:03", timeWindowEndLocal: "18:36", reasonCodes: ["TITHI_MATCH", "AMAVASYA_MATCH"], explanation: "Curated source matches AMAVASYA.", warnings: [], panchangamProfileId: "vakya-thanjavur", calendarTradition: "VAKYA", sourceLabel: "Vakya Panchangam", sourceVersion: "v24.12.0", sourceRevision: "demo-revision", requiresExplicitAcceptance: true as const }], unresolvedReasonCodes: [], unresolvedExplanation: "",
     }));
     render(<PanchangamCandidateSearch apiOrigin="https://api.example.test" requester={requester} />);
     fireEvent.change(screen.getByLabelText("Candidate requested start"), { target: { value: "2027-07-18" } });

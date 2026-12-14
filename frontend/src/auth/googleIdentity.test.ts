@@ -21,16 +21,16 @@ describe("GIS browser seam", () => {
         id: { initialize: () => undefined, renderButton: () => undefined, cancel: () => undefined },
         oauth2: {
           initTokenClient: vi.fn(({ callback }) => {
-            requestAccessToken.mockImplementation(() => callback({ access_token: "fictional-token" }));
+            requestAccessToken.mockImplementation(() => callback({ access_token: "demo-token" }));
             return { requestAccessToken };
           }),
         },
       },
     };
     window.google = api;
-    await expect((await import("./googleIdentity")).requestPilotDriveToken("fictional-client-id")).resolves.toBe("fictional-token");
+    await expect((await import("./googleIdentity")).requestPilotDriveToken("demo-client-id")).resolves.toBe("demo-token");
     expect(api.accounts.oauth2.initTokenClient).toHaveBeenCalledWith(expect.objectContaining({
-      client_id: "fictional-client-id",
+      client_id: "demo-client-id",
       scope: "https://www.googleapis.com/auth/drive.file",
     }));
     delete window.google;

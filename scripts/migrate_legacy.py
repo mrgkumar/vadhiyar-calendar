@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preview/apply a fictional legacy JSON export through the safe migration seam."""
+"""Preview/apply a demo legacy JSON export through the safe migration seam."""
 from __future__ import annotations
 
 import argparse

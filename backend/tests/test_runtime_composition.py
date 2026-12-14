@@ -66,7 +66,7 @@ def test_google_runtime_requires_explicit_mutation_approval(monkeypatch) -> None
 
 def test_google_runtime_fails_closed_when_configuration_or_adc_is_unavailable(monkeypatch) -> None:
     monkeypatch.setenv("VADHIYAR_RUNTIME_MODE", "google")
-    monkeypatch.setattr("app.runtime.compose_google_repository", lambda settings: (_ for _ in ()).throw(RuntimeError("fictional ADC unavailable")))
+    monkeypatch.setattr("app.runtime.compose_google_repository", lambda settings: (_ for _ in ()).throw(RuntimeError("demo ADC unavailable")))
     get_runtime_repository.cache_clear()
     assert get_runtime_repository() is None
     get_runtime_repository.cache_clear()
@@ -78,15 +78,15 @@ def test_google_repository_composition_is_explicit_and_injectable() -> None:
             raise AssertionError("fake composition must not call Google APIs")
 
     settings = Settings(
-        google_oauth_client_id="fictional-client",
-        operational_spreadsheet_id="fictional-sheet",
-        calendar_id="fictional-calendar",
-        panchangam_source_spreadsheet_id="fictional-panchangam",
+        google_oauth_client_id="demo-client",
+        operational_spreadsheet_id="demo-sheet",
+        calendar_id="demo-calendar",
+        panchangam_source_spreadsheet_id="demo-panchangam",
         session_secret="a-development-secret-long-enough",
     )
     repository = compose_google_repository(settings, sheets_service=Service())
     assert isinstance(repository, GoogleSheetsTransactionalRepository)
-    assert repository.spreadsheet_id == "fictional-sheet"
+    assert repository.spreadsheet_id == "demo-sheet"
 
 
 def test_calendar_processor_composition_is_backend_only_and_injectable() -> None:
@@ -94,10 +94,10 @@ def test_calendar_processor_composition_is_backend_only_and_injectable() -> None
         pass
 
     settings = Settings(
-        google_oauth_client_id="fictional-client",
-        operational_spreadsheet_id="fictional-sheet",
-        calendar_id="fictional-calendar",
-        panchangam_source_spreadsheet_id="fictional-panchangam",
+        google_oauth_client_id="demo-client",
+        operational_spreadsheet_id="demo-sheet",
+        calendar_id="demo-calendar",
+        panchangam_source_spreadsheet_id="demo-panchangam",
         session_secret="a-development-secret-long-enough",
     )
     processor = compose_google_calendar_processor(
@@ -106,4 +106,4 @@ def test_calendar_processor_composition_is_backend_only_and_injectable() -> None
         calendar_service=CalendarService(),
     )
     assert isinstance(processor, CalendarQueueProcessor)
-    assert processor.provider.calendar_id == "fictional-calendar"
+    assert processor.provider.calendar_id == "demo-calendar"

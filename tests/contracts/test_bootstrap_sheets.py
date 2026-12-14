@@ -109,8 +109,8 @@ def test_credential_free_plan_contains_the_same_defaults_as_apply() -> None:
 def test_apply_bootstrap_runs_against_fake_sheets_and_is_idempotent(monkeypatch) -> None:
     fake = _FakeService()
     monkeypatch.setattr("app.google_clients.build_sheets_service", lambda: fake)
-    first = apply_bootstrap("fictional-sheet")
-    second = apply_bootstrap("fictional-sheet")
+    first = apply_bootstrap("demo-sheet")
+    second = apply_bootstrap("demo-sheet")
     assert first == (21, 21, 13)
     assert second == (0, 0, 0)
     assert len(fake.api.tables["SystemState"]) == 5

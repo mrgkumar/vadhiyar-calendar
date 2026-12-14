@@ -13,7 +13,7 @@ from app.tests_support import client_create_input
 
 def user() -> ApplicationUser:
     return ApplicationUser(user_id=uuid4(), google_subject="admin", email="fixture@example.test",
-                           display_name="Fictional Admin", role=Role.ADMIN)
+                           display_name="Demo Admin", role=Role.ADMIN)
 
 
 def test_contact_service_normalizes_and_rejects_duplicate_primary_phone() -> None:
@@ -26,7 +26,7 @@ def test_contact_service_normalizes_and_rejects_duplicate_primary_phone() -> Non
     with pytest.raises(ContactValidationError, match="duplicate phone"):
         service.create(owner, client.client_id, ContactInput(contact_type=ContactType.PHONE, contact_value="91234-56789"), request_id=uuid4())
     with pytest.raises(ContactValidationError, match="primary"):
-        service.create(owner, client.client_id, ContactInput(contact_type=ContactType.EMAIL, contact_value="fictional@example.test", is_primary=True), request_id=uuid4())
+        service.create(owner, client.client_id, ContactInput(contact_type=ContactType.EMAIL, contact_value="demo@example.test", is_primary=True), request_id=uuid4())
 
 
 def test_contact_update_checks_version_and_archive_is_tombstone() -> None:
@@ -67,7 +67,7 @@ def test_assistant_cannot_mutate_client_contacts() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), user()
     client = ClientCreationService(repo).create(client_create_input(), request_id=uuid4())
     assistant = ApplicationUser(user_id=uuid4(), google_subject="contact-assistant", email="contact-assistant@example.test",
-                                display_name="Fictional Assistant", role=Role.ASSISTANT)
+                                display_name="Demo Assistant", role=Role.ASSISTANT)
     with pytest.raises(PermissionError, match="administrators"):
         ClientContactService(repo).create(assistant, client.client_id,
             ContactInput(contact_type=ContactType.EMAIL, contact_value="assistant@example.test"), request_id=uuid4())

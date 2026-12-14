@@ -14,8 +14,8 @@ class FakeUsers:
 
 def row(**overrides):
     value = {
-        "UserID": str(uuid4()), "GoogleSubject": "subject", "Email": "fictional@example.test",
-        "DisplayName": "Fictional User", "Role": "ASSISTANT", "ColleagueID": "",
+        "UserID": str(uuid4()), "GoogleSubject": "subject", "Email": "demo@example.test",
+        "DisplayName": "Demo User", "Role": "ASSISTANT", "ColleagueID": "",
         "Active": "TRUE", "AuthorizationVersion": "3", "DeletedAt": "",
     }
     value.update(overrides)

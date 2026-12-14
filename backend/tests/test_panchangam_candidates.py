@@ -10,7 +10,7 @@ def test_candidate_matching_returns_explainable_non_authoritative_suggestion() -
             "CalendarTradition": "VAKYA", "Tithi": "AMAVASYA", "Nakshatra": "PUSHYA",
             "IsAmavasya": True, "SunriseLocal": "06:03", "SunsetLocal": "18:36",
             "SourceLabel": "Vakya Panchangam", "SourceVersion": "v24.12.0",
-            "SourceRevision": "fictional-revision", "Verified": True,
+            "SourceRevision": "demo-revision", "Verified": True,
             "SourceWarningJSON": "[]",
         },
         {
@@ -18,7 +18,7 @@ def test_candidate_matching_returns_explainable_non_authoritative_suggestion() -
             "CalendarTradition": "VAKYA", "Tithi": "SHUKLA_PRATHAMA", "Nakshatra": "ASHLESHA",
             "IsAmavasya": False, "SunriseLocal": "06:03", "SunsetLocal": "18:36",
             "SourceLabel": "Vakya Panchangam", "SourceVersion": "v24.12.0",
-            "SourceRevision": "fictional-revision", "Verified": True,
+            "SourceRevision": "demo-revision", "Verified": True,
             "SourceWarningJSON": "[]",
         },
     ]
@@ -43,7 +43,7 @@ def test_candidate_matching_returns_explainable_non_authoritative_suggestion() -
     assert candidate.time_window_end_local == "18:36"
     assert candidate.reason_codes == ["TITHI_MATCH", "AMAVASYA_MATCH"]
     assert "AMAVASYA" in candidate.explanation
-    assert candidate.source_revision == "fictional-revision"
+    assert candidate.source_revision == "demo-revision"
     assert candidate.requires_explicit_acceptance is True
 
 
@@ -52,7 +52,7 @@ def test_candidate_matching_explains_unresolved_condition_without_mutating_rows(
         "GregorianDate": "2027-07-18", "PanchangamProfileID": "vakya-thanjavur",
         "CalendarTradition": "VAKYA", "Tithi": "SHUKLA_PRATHAMA", "Nakshatra": "ROHINI",
         "IsAmavasya": False, "SourceLabel": "Vakya Panchangam", "SourceVersion": "v24.12.0",
-        "SourceRevision": "fictional-revision", "Verified": True, "SourceWarningJSON": "[]",
+        "SourceRevision": "demo-revision", "Verified": True, "SourceWarningJSON": "[]",
     }]
     before = [dict(row) for row in rows]
 
@@ -79,8 +79,8 @@ def test_event_type_requirements_supply_curated_panchangam_conditions() -> None:
         panchangam_profile_id="vakya-thanjavur",
     )
     event_type = {
-        "EventTypeID": "fictional-amavasya",
-        "Name": "Fictional Amavasya Tarpanam",
+        "EventTypeID": "demo-amavasya",
+        "Name": "Demo Amavasya Tarpanam",
         "DefaultRequirements": '{"panchangam":{"requiredTithi":"AMAVASYA","requireAmavasya":true,"familyTradition":"TAMIL"}}',
     }
 
@@ -95,8 +95,8 @@ def test_candidate_applies_priest_availability_and_travel_buffer_to_source_windo
     rows = [{
         "GregorianDate": "2027-07-18", "PanchangamProfileID": "vakya-thanjavur",
         "CalendarTradition": "VAKYA", "Tithi": "AMAVASYA", "IsAmavasya": True,
-        "SunriseLocal": "06:00", "SunsetLocal": "18:00", "SourceLabel": "Fictional Vakya",
-        "SourceVersion": "fictional-v1", "SourceRevision": "fictional-revision", "Verified": True,
+        "SunriseLocal": "06:00", "SunsetLocal": "18:00", "SourceLabel": "Demo Vakya",
+        "SourceVersion": "demo-v1", "SourceRevision": "demo-revision", "Verified": True,
         "SourceWarningJSON": "[]",
     }]
 
@@ -117,8 +117,8 @@ def test_candidate_explains_when_priest_availability_leaves_no_schedulable_windo
     rows = [{
         "GregorianDate": "2027-07-18", "PanchangamProfileID": "vakya-thanjavur",
         "CalendarTradition": "VAKYA", "Tithi": "AMAVASYA", "IsAmavasya": True,
-        "SunriseLocal": "06:00", "SunsetLocal": "18:00", "SourceLabel": "Fictional Vakya",
-        "SourceVersion": "fictional-v1", "SourceRevision": "fictional-revision", "Verified": True,
+        "SunriseLocal": "06:00", "SunsetLocal": "18:00", "SourceLabel": "Demo Vakya",
+        "SourceVersion": "demo-v1", "SourceRevision": "demo-revision", "Verified": True,
         "SourceWarningJSON": "[]",
     }]
 

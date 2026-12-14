@@ -30,7 +30,7 @@ def main() -> int:
         calendarId=calendar_id,
         body={
             "summary": "Vadhiyar Calendar integration smoke marker",
-            "description": "Fictional temporary marker created by the Phase 0B smoke test.",
+            "description": "Demo temporary marker created by the Phase 0B smoke test.",
             "start": {"dateTime": start.isoformat(), "timeZone": "UTC"},
             "end": {"dateTime": end.isoformat(), "timeZone": "UTC"},
         },

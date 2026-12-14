@@ -14,7 +14,7 @@ def _install_google_stubs(monkeypatch):
 
     def default(*, scopes):
         calls.append(("adc", scopes))
-        return object(), "fictional-project"
+        return object(), "demo-project"
 
     def build(name, version, *, credentials, cache_discovery):
         calls.append(("build", (name, version, credentials, cache_discovery)))

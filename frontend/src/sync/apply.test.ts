@@ -12,17 +12,17 @@ describe("atomic cache synchronization", () => {
 
   it("bootstraps records and cursor atomically", async () => {
     db = database();
-    await applyBootstrap(db, { cursor: 4, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Fictional Ceremony", client: "Fictional Family", location: "Fictional Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] } }, { environment: "test", subject: "sync-user" });
-    expect((await db.events.get("event-1"))?.title).toBe("Fictional Ceremony");
+    await applyBootstrap(db, { cursor: 4, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Demo Ceremony", client: "Demo Family", location: "Demo Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] } }, { environment: "test", subject: "sync-user" });
+    expect((await db.events.get("event-1"))?.title).toBe("Demo Ceremony");
     expect((await db.syncState.get("current"))?.cursor).toBe(4);
   });
 
   it("applies UPSERT, DELETE, and REVOKE before advancing cursor", async () => {
     db = database();
-    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Old", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] } }, { environment: "test", subject: "sync-user" });
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Old", client: "Demo", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] } }, { environment: "test", subject: "sync-user" });
     await applyDelta(db, { cursor: 4, datasetGeneration: "one", changes: [
-      { operation: "UPSERT", entityType: "events", entityId: "event-1", payload: { id: "event-1", time: "07:00", title: "Updated", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } },
-      { operation: "UPSERT", entityType: "events", entityId: "event-2", payload: { id: "event-2", time: "08:00", title: "Second", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } },
+      { operation: "UPSERT", entityType: "events", entityId: "event-1", payload: { id: "event-1", time: "07:00", title: "Updated", client: "Demo", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } },
+      { operation: "UPSERT", entityType: "events", entityId: "event-2", payload: { id: "event-2", time: "08:00", title: "Second", client: "Demo", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } },
       { operation: "DELETE", entityType: "events", entityId: "event-2" },
       { operation: "REVOKE", entityType: "events", entityId: "event-1" },
     ] });
@@ -48,7 +48,7 @@ describe("atomic cache synchronization", () => {
 
   it("rejects a delayed older delta without changing records or cursor", async () => {
     db = database();
-    await applyBootstrap(db, { cursor: 5, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Current", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 2 }] } }, { environment: "test", subject: "sync-user" });
+    await applyBootstrap(db, { cursor: 5, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Current", client: "Demo", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 2 }] } }, { environment: "test", subject: "sync-user" });
     await expect(applyDelta(db, { cursor: 4, datasetGeneration: "one", changes: [{ operation: "UPSERT", entityType: "events", entityId: "event-1", payload: { id: "event-1", title: "Stale", version: 1 } }] })).rejects.toBeInstanceOf(StaleDeltaPage);
     expect((await db.events.get("event-1"))?.title).toBe("Current");
     expect((await db.syncState.get("current"))?.cursor).toBe(5);
@@ -56,7 +56,7 @@ describe("atomic cache synchronization", () => {
 
   it("ignores stale per-record changes while advancing the page cursor", async () => {
     db = database();
-    await applyBootstrap(db, { cursor: 5, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Current", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 4 }] } }, { environment: "test", subject: "sync-user" });
+    await applyBootstrap(db, { cursor: 5, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Current", client: "Demo", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 4 }] } }, { environment: "test", subject: "sync-user" });
     await applyDelta(db, { cursor: 9, datasetGeneration: "one", changes: [
       { operation: "UPSERT", entityType: "events", entityId: "event-1", recordVersion: 3, payload: { id: "event-1", title: "Stale", version: 3 } },
       { operation: "DELETE", entityType: "events", entityId: "event-1", recordVersion: 3 },

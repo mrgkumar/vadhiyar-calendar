@@ -56,7 +56,7 @@ def client_header() -> list[str]:
 
 
 def client_row(client_id: str) -> list[str]:
-    return [client_id, "Fictional Client", "", "", "", "", "Fictional Locality", "", "", "", "", "{}", "ACTIVE", "1", "", "fixture", "", "fixture", ""]
+    return [client_id, "Demo Client", "", "", "", "", "Demo Locality", "", "", "", "", "{}", "ACTIVE", "1", "", "fixture", "", "fixture", ""]
 
 
 def test_google_repository_reads_exact_headers_and_maps_rows() -> None:
@@ -66,7 +66,7 @@ def test_google_repository_reads_exact_headers_and_maps_rows() -> None:
     schema = SheetSchema({"Clients": client_header()})
     repo = GoogleSheetsRepository("fixture-sheet", FakeService(values, ["Clients"]), schema)
     rows = repo.list_rows("Clients")
-    assert rows[0]["DisplayName"] == "Fictional Client"
+    assert rows[0]["DisplayName"] == "Demo Client"
 
 
 def test_google_repository_exposes_canonical_typed_client_rows() -> None:
@@ -94,7 +94,7 @@ def test_google_repository_exposes_typed_event_rows_with_decoded_state() -> None
     row = {column: None for column in columns}
     row.update({
         "EventID": event_id, "OccurrenceSource": "MANUAL", "OccurrenceOverride": "FALSE", "ClientID": client_id,
-        "Title": "Fictional ceremony", "StartDateTimeUTC": "2026-08-08T04:30:00+00:00", "Timezone": "Asia/Kolkata",
+        "Title": "Demo ceremony", "StartDateTimeUTC": "2026-08-08T04:30:00+00:00", "Timezone": "Asia/Kolkata",
         "LocationPending": "TRUE", "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED",
         "AssistantCoverageStatus": "NOT_REQUIRED", "CoverageRequired": "FALSE", "ReadinessStatus": "READY",
         "ReadinessReasonJSON": "[]", "CalendarProjectionRequired": "FALSE", "CalendarSyncStatus": "NOT_REQUIRED", "RecordState": "ACTIVE", "Version": "1",
@@ -131,9 +131,9 @@ def test_google_repository_rejects_worksheet_drift() -> None:
 def test_google_repository_decodes_json_and_boolean_cells_from_values_api() -> None:
     from app.repositories.sheet_schema import SheetSchema
     schema = SheetSchema({"Fixture": ["FixtureID", "ConfigJSON", "Enabled"]})
-    values = {"Fixture": [["FixtureID", "ConfigJSON", "Enabled"], ["fixture-1", '{"fictional":true}', "FALSE"]]}
+    values = {"Fixture": [["FixtureID", "ConfigJSON", "Enabled"], ["fixture-1", '{"demo":true}', "FALSE"]]}
     row = GoogleSheetsRepository("fixture-sheet", FakeService(values, ["Fixture"]), schema).list_rows("Fixture")[0]
-    assert row == {"FixtureID": "fixture-1", "ConfigJSON": {"fictional": True}, "Enabled": False}
+    assert row == {"FixtureID": "fixture-1", "ConfigJSON": {"demo": True}, "Enabled": False}
 
 
 def test_google_repository_verification_rejects_duplicate_active_ids() -> None:

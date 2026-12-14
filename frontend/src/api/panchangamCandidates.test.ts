@@ -9,7 +9,7 @@ describe("Panchangam candidate API", () => {
         timeWindowStartLocal: "06:03", timeWindowEndLocal: "18:36",
         reasonCodes: ["TITHI_MATCH", "AMAVASYA_MATCH"], explanation: "Curated source match.", warnings: [],
         panchangamProfileId: "vakya-thanjavur", calendarTradition: "VAKYA", sourceLabel: "Vakya Panchangam",
-        sourceVersion: "v24.12.0", sourceRevision: "fictional-revision", requiresExplicitAcceptance: true,
+        sourceVersion: "v24.12.0", sourceRevision: "demo-revision", requiresExplicitAcceptance: true,
       }], unresolvedReasonCodes: [], unresolvedExplanation: "",
     })));
     const result = await findPanchangamCandidates("https://api.example.test", {

@@ -2,13 +2,14 @@ import { AuthApiError, createAuthClient, type AuthClient, type CurrentUser } fro
 
 export type SessionState =
   | { status: "FIXTURE" }
+  | { status: "PILOT" }
   | { status: "LOADING" }
   | { status: "AUTHENTICATED"; user: CurrentUser }
   | { status: "AUTH_REQUIRED" }
   | { status: "ERROR"; error: unknown };
 
 export async function resolveSession(client?: AuthClient): Promise<SessionState> {
-  if (!client && !import.meta.env.VITE_API_ORIGIN) return { status: "FIXTURE" };
+  if (!client && !import.meta.env.VITE_API_ORIGIN) return import.meta.env.VITE_ENVIRONMENT === "production" ? { status: "PILOT" } : { status: "FIXTURE" };
   try {
     const user = await (client ?? createAuthClient()).me();
     return { status: "AUTHENTICATED", user };

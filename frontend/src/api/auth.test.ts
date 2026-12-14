@@ -3,9 +3,9 @@ import { AuthClient } from "./auth";
 
 const user = {
   user_id: "00000000-0000-4000-8000-000000000001",
-  google_subject: "fictional-google-subject",
-  email: "fictional.admin@example.test",
-  display_name: "Fictional Admin",
+  google_subject: "demo-google-subject",
+  email: "demo.admin@example.test",
+  display_name: "Demo Admin",
   role: "ADMIN",
   colleague_id: null,
   authorization_version: 2,
@@ -14,16 +14,16 @@ const user = {
 describe("AuthClient", () => {
   it("exchanges credentials with an include-credentials request and validates the user", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(user), { status: 200 }));
-    const result = await new AuthClient("https://api.example.test", fetcher).exchange("fictional-id-token");
+    const result = await new AuthClient("https://api.example.test", fetcher).exchange("demo-id-token");
     expect(result).toMatchObject({ userId: user.user_id, googleSubject: user.google_subject, role: "ADMIN", authorizationVersion: 2 });
-    expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/auth/exchange", expect.objectContaining({ method: "POST", credentials: "include", body: JSON.stringify({ credential: "fictional-id-token" }) }));
+    expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/auth/exchange", expect.objectContaining({ method: "POST", credentials: "include", body: JSON.stringify({ credential: "demo-id-token" }) }));
   });
 
   it("reads the browser-readable CSRF cookie for logout", async () => {
-    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=fictional-csrf" });
+    Object.defineProperty(document, "cookie", { configurable: true, value: "vadhiyar_csrf=demo-csrf" });
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
     await new AuthClient("https://api.example.test", fetcher).logout();
-    expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/auth/logout", expect.objectContaining({ method: "POST", credentials: "include", headers: expect.objectContaining({ "X-CSRF-Token": "fictional-csrf" }) }));
+    expect(fetcher).toHaveBeenCalledWith("https://api.example.test/api/v1/auth/logout", expect.objectContaining({ method: "POST", credentials: "include", headers: expect.objectContaining({ "X-CSRF-Token": "demo-csrf" }) }));
   });
 
   it("fails closed when the CSRF cookie is absent or the server rejects auth", async () => {

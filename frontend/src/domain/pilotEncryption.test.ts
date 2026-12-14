@@ -4,7 +4,7 @@ import { createPilotKey, createPilotKeyFromPassphrase, decryptPilotData, encrypt
 
 it('round-trips encrypted data and binds it to its workspace and file purpose', async () => {
   const key = await createPilotKey()
-  const value = { label: 'Fictional ceremony' }
+  const value = { label: 'Demo ceremony' }
   const envelope = await encryptPilotData(key, 'pilot', 'master', value)
   expect(await decryptPilotData(key, 'pilot', 'master', envelope)).toEqual(value)
   await expect(decryptPilotData(key, 'other', 'master', envelope)).rejects.toThrow()
@@ -14,8 +14,8 @@ it('round-trips encrypted data and binds it to its workspace and file purpose', 
 })
 
 it('derives the same key from a passphrase and rejects short passphrases', async () => {
-  const material = await createPilotKeyFromPassphrase('fictional-pilot-passphrase')
-  const rederived = await derivePilotKey('fictional-pilot-passphrase', material.salt)
+  const material = await createPilotKeyFromPassphrase('demo-pilot-passphrase')
+  const rederived = await derivePilotKey('demo-pilot-passphrase', material.salt)
   const envelope = await encryptPilotData(material.key, 'pilot', 'master', { version: 1 })
   expect(await decryptPilotData(rederived, 'pilot', 'master', envelope)).toEqual({ version: 1 })
   await expect(derivePilotKey('short', material.salt)).rejects.toThrow('PILOT_PASSPHRASE_TOO_SHORT')

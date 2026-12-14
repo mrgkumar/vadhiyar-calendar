@@ -29,7 +29,7 @@ class FakeCalendar:
 
 
 def event(**overrides: object) -> CalendarEvent:
-    values: dict[str, object] = {"event_id": uuid4(), "title": "Fictional Ceremony", "start_datetime_utc": datetime(2026, 8, 7, 10, tzinfo=UTC), "timezone": "Asia/Kolkata", "lifecycle_status": EventLifecycleStatus.CONFIRMED, "calendar_projection_required": True}
+    values: dict[str, object] = {"event_id": uuid4(), "title": "Demo Ceremony", "start_datetime_utc": datetime(2026, 8, 7, 10, tzinfo=UTC), "timezone": "Asia/Kolkata", "lifecycle_status": EventLifecycleStatus.CONFIRMED, "calendar_projection_required": True}
     values.update(overrides)
     return CalendarEvent(**values)
 
@@ -59,7 +59,7 @@ def test_non_retryable_failure_is_visible_without_rollback() -> None:
     assert service.process_due()["failed"] == 1
     assert service.queue[record.event_id].status is CalendarSyncStatus.FAILED
     assert record.calendar_sync_status is CalendarSyncStatus.FAILED
-    assert record.title == "Fictional Ceremony"
+    assert record.title == "Demo Ceremony"
 
 
 def test_unconfirmed_event_is_not_projected_and_cancelled_event_is_deleted() -> None:

@@ -17,19 +17,19 @@ from app.config import Settings
 
 class BoundaryVerifier:
     def verify(self, credential: str) -> VerifiedGoogleIdentity:
-        if credential != "fictional-id-token":
+        if credential != "demo-id-token":
             raise IdentityVerificationError("invalid token")
         return VerifiedGoogleIdentity(
-            subject="fictional-google-subject",
-            email="fictional.admin@example.test",
-            display_name="Fictional Admin",
+            subject="demo-google-subject",
+            email="demo.admin@example.test",
+            display_name="Demo Admin",
         )
 
 
 def make_user(role: Role = Role.ADMIN, active: bool = True) -> ApplicationUser:
     return ApplicationUser(
-        user_id=uuid4(), google_subject="fictional-google-subject",
-        email="fictional.admin@example.test", display_name="Fictional Admin",
+        user_id=uuid4(), google_subject="demo-google-subject",
+        email="demo.admin@example.test", display_name="Demo Admin",
         role=role, active=active,
     )
 
@@ -38,7 +38,7 @@ def make_auth(user: ApplicationUser | None = None) -> AuthService:
     user = user or make_user()
     return AuthService(
         BoundaryVerifier(), InMemoryUserDirectory([user]),
-        SessionManager("fictional-session-secret-long-enough"),
+        SessionManager("demo-session-secret-long-enough"),
     )
 
 
@@ -53,15 +53,15 @@ def test_exchange_sets_http_only_session_and_readable_csrf_cookie() -> None:
     auth = make_auth()
     response = Response()
     settings = Settings(
-        google_oauth_client_id="fictional-client-id", operational_spreadsheet_id="fictional-sheet",
-        calendar_id="fictional-calendar", panchangam_source_spreadsheet_id="fictional-panchangam",
-        session_secret="fictional-settings-secret-long-enough",
+        google_oauth_client_id="demo-client-id", operational_spreadsheet_id="demo-sheet",
+        calendar_id="demo-calendar", panchangam_source_spreadsheet_id="demo-panchangam",
+        session_secret="demo-settings-secret-long-enough",
     )
 
-    result = exchange(CredentialInput(credential="fictional-id-token"), response, auth, settings)
+    result = exchange(CredentialInput(credential="demo-id-token"), response, auth, settings)
 
     assert result.role == Role.ADMIN.value
-    assert result.google_subject == "fictional-google-subject"
+    assert result.google_subject == "demo-google-subject"
     set_cookies = [value.decode() for key, value in response.raw_headers if key == b"set-cookie"]
     assert any("vadhiyar_session=" in value and "HttpOnly" in value for value in set_cookies)
     assert any("vadhiyar_csrf=" in value and "HttpOnly" not in value for value in set_cookies)
@@ -72,12 +72,12 @@ def test_exchange_honors_configured_cookie_samesite_policy() -> None:
     auth = make_auth()
     response = Response()
     settings = Settings(
-        google_oauth_client_id="fictional-client-id", operational_spreadsheet_id="fictional-sheet",
-        calendar_id="fictional-calendar", panchangam_source_spreadsheet_id="fictional-panchangam",
-        session_secret="fictional-settings-secret-long-enough", session_cookie_samesite="strict",
+        google_oauth_client_id="demo-client-id", operational_spreadsheet_id="demo-sheet",
+        calendar_id="demo-calendar", panchangam_source_spreadsheet_id="demo-panchangam",
+        session_secret="demo-settings-secret-long-enough", session_cookie_samesite="strict",
     )
 
-    exchange(CredentialInput(credential="fictional-id-token"), response, auth, settings)
+    exchange(CredentialInput(credential="demo-id-token"), response, auth, settings)
 
     set_cookies = [value.decode() for key, value in response.raw_headers if key == b"set-cookie"]
     assert all("SameSite=strict" in value for value in set_cookies)
@@ -85,25 +85,25 @@ def test_exchange_honors_configured_cookie_samesite_policy() -> None:
 
 def test_session_dependency_resolves_cookie_and_me_returns_authorized_user() -> None:
     auth = make_auth()
-    token, session = auth.exchange("fictional-id-token")
+    token, session = auth.exchange("demo-id-token")
     settings = Settings(
-        google_oauth_client_id="fictional-client-id", operational_spreadsheet_id="fictional-sheet",
-        calendar_id="fictional-calendar", panchangam_source_spreadsheet_id="fictional-panchangam",
-        session_secret="fictional-settings-secret-long-enough",
+        google_oauth_client_id="demo-client-id", operational_spreadsheet_id="demo-sheet",
+        calendar_id="demo-calendar", panchangam_source_spreadsheet_id="demo-panchangam",
+        session_secret="demo-settings-secret-long-enough",
     )
     resolved = current_session(request_with_cookie(token), auth, settings)
 
     assert resolved.claims.session_id == session.claims.session_id
-    assert me(resolved).email == "fictional.admin@example.test"
+    assert me(resolved).email == "demo.admin@example.test"
 
 
 def test_logout_requires_same_origin_and_session_csrf_then_revokes_cookie_session() -> None:
     auth = make_auth()
-    token, session = auth.exchange("fictional-id-token")
+    token, session = auth.exchange("demo-id-token")
     settings = Settings(
-        google_oauth_client_id="fictional-client-id", operational_spreadsheet_id="fictional-sheet",
-        calendar_id="fictional-calendar", panchangam_source_spreadsheet_id="fictional-panchangam",
-        session_secret="fictional-settings-secret-long-enough",
+        google_oauth_client_id="demo-client-id", operational_spreadsheet_id="demo-sheet",
+        calendar_id="demo-calendar", panchangam_source_spreadsheet_id="demo-panchangam",
+        session_secret="demo-settings-secret-long-enough",
     )
     with pytest.raises(HTTPException, match="403"):
         require_csrf(session.claims.csrf_token, "https://wrong.example", settings)
@@ -119,11 +119,11 @@ def test_logout_requires_same_origin_and_session_csrf_then_revokes_cookie_sessio
 
 def test_mutation_csrf_dependency_compares_header_to_session_token() -> None:
     auth = make_auth()
-    _, session = auth.exchange("fictional-id-token")
+    _, session = auth.exchange("demo-id-token")
     settings = Settings(
-        google_oauth_client_id="fictional-client-id", operational_spreadsheet_id="fictional-sheet",
-        calendar_id="fictional-calendar", panchangam_source_spreadsheet_id="fictional-panchangam",
-        session_secret="fictional-settings-secret-long-enough",
+        google_oauth_client_id="demo-client-id", operational_spreadsheet_id="demo-sheet",
+        calendar_id="demo-calendar", panchangam_source_spreadsheet_id="demo-panchangam",
+        session_secret="demo-settings-secret-long-enough",
     )
     with pytest.raises(HTTPException, match="403"):
         require_csrf("wrong-csrf", settings.app_origin, settings, session)
@@ -133,7 +133,7 @@ def test_mutation_csrf_dependency_compares_header_to_session_token() -> None:
 def test_admin_dependency_rejects_assistant_even_with_valid_session() -> None:
     assistant = make_user(Role.ASSISTANT)
     auth = make_auth(assistant)
-    _, session = auth.exchange("fictional-id-token")
+    _, session = auth.exchange("demo-id-token")
 
     with pytest.raises(HTTPException) as error:
         require_admin_session(session)
@@ -148,11 +148,11 @@ def test_users_sheet_directory_is_active_and_fail_closed_on_invalid_rows() -> No
             assert sheet_name == "Users"
             return [
                 {"UserID": str(user_id), "GoogleSubject": "disabled", "Email": "x@example.test", "DisplayName": "X", "Role": "ADMIN", "Active": "FALSE"},
-                {"UserID": "not-a-uuid", "GoogleSubject": "fictional-google-subject", "Email": "x@example.test", "DisplayName": "X", "Role": "ADMIN", "Active": "TRUE"},
-                {"UserID": str(user_id), "GoogleSubject": "fictional-google-subject", "Email": "admin@example.test", "DisplayName": "Fictional Admin", "Role": "ADMIN", "Active": "TRUE", "AuthorizationVersion": "3"},
+                {"UserID": "not-a-uuid", "GoogleSubject": "demo-google-subject", "Email": "x@example.test", "DisplayName": "X", "Role": "ADMIN", "Active": "TRUE"},
+                {"UserID": str(user_id), "GoogleSubject": "demo-google-subject", "Email": "admin@example.test", "DisplayName": "Demo Admin", "Role": "ADMIN", "Active": "TRUE", "AuthorizationVersion": "3"},
             ]
 
-    resolved = SheetsUserDirectory(FakeUsersRepository()).find_active_by_subject("fictional-google-subject")
+    resolved = SheetsUserDirectory(FakeUsersRepository()).find_active_by_subject("demo-google-subject")
     assert resolved is not None
     assert resolved.authorization_version == 3
     assert SheetsUserDirectory(FakeUsersRepository()).find_active_by_subject("disabled") is None

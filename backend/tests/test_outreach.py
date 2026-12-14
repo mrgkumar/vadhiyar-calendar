@@ -11,7 +11,7 @@ from app.tests_support import client_create_input
 
 
 def admin() -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Demo Admin", role=Role.ADMIN)
 
 
 def test_outreach_records_launch_only_and_retries_idempotently() -> None:

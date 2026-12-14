@@ -47,7 +47,7 @@ general astrology dashboard.
 - [x] Do not copy generated `dist` HTML into the calendar hub.
 - [x] Do not modify the Vakya repository as part of calendar-hub work.
 - [x] Pin the source revision/version used for an import.
-- [x] Add an adapter fixture with fictional dates and locations.
+- [x] Add an adapter fixture with demo dates and locations.
 - [x] Add protected regression cases from the Vakya repository.
 - [x] Produce a normalized export suitable for `PanchangamDates`.
 - [x] Validate duplicate Gregorian dates and required provenance before import.
@@ -119,18 +119,18 @@ Each normalized date should be able to explain itself:
   "sourceRevision": "recorded-at-import",
   "tithi": "SHUKLA_PANCHAMI",
   "nakshatra": "ROHINI",
-  "yoga": "FICTIONAL_SOURCE_VALUE",
-  "karana": "FICTIONAL_SOURCE_VALUE",
+  "yoga": "Demo_SOURCE_VALUE",
+  "karana": "Demo_SOURCE_VALUE",
   "sunriseLocal": "06:02",
   "sunsetLocal": "18:48",
   "matchingBasis": "NAKSHATRA_AT_RITUAL_BOUNDARY",
-  "sourceRecordReference": "fictional-source-row-001",
+  "sourceRecordReference": "demo-source-row-001",
   "provenanceStatus": "IMPORTED_PENDING_REVIEW",
   "auditFlags": []
 }
 ```
 
-The example values are fictional and must not be treated as a real Panchangam
+The example values are demo and must not be treated as a real Panchangam
 prediction.
 
 ## Later enhancements

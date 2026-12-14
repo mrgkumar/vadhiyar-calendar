@@ -14,7 +14,7 @@ describe("offline mutation outbox", () => {
 
   it("deduplicates the same request ID and rejects a mismatched retry", async () => {
     db = database();
-    const request = { requestId: "request-1", entityType: "events" as const, entityId: "event-1", operation: "UPDATE" as const, baseVersion: 4, payload: { title: "Fictional update" } };
+    const request = { requestId: "request-1", entityType: "events" as const, entityId: "event-1", operation: "UPDATE" as const, baseVersion: 4, payload: { title: "Demo update" } };
     const first = await enqueueMutation(db, request);
     expect(await enqueueMutation(db, request)).toMatchObject({ requestId: first.requestId });
     await expect(enqueueMutation(db, { ...request, payload: { title: "Different" } })).rejects.toBeInstanceOf(IdempotencyMismatchError);
@@ -22,24 +22,24 @@ describe("offline mutation outbox", () => {
 
   it("allows CREATE to wait for a server-generated authoritative ID", async () => {
     db = database();
-    const mutation = await enqueueMutation(db, { requestId: "server-id", entityType: "events", operation: "CREATE", payload: { title: "Fictional" } });
+    const mutation = await enqueueMutation(db, { requestId: "server-id", entityType: "events", operation: "CREATE", payload: { title: "Demo" } });
     expect(mutation.entityId).toBeUndefined();
     await expect(enqueueMutation(db, { requestId: "needs-id", entityType: "events", operation: "UPDATE", baseVersion: 1, payload: {} })).rejects.toMatchObject({ code: "VERSION_AND_ID_REQUIRED" });
   });
 
   it("supports safe optimistic state while retaining the outbox record", async () => {
     db = database();
-    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Before", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] } }, { environment: "test", subject: "outbox-user" });
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Before", client: "Demo", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 1 }] } }, { environment: "test", subject: "outbox-user" });
     await enqueueMutation(db, { requestId: "request-1", entityType: "events", entityId: "event-1", operation: "UPDATE", baseVersion: 1, payload: { title: "Optimistic" } }, true);
-    expect(await db.events.get("event-1")).toMatchObject({ title: "Optimistic", client: "Fictional", readinessStatus: "READY" });
+    expect(await db.events.get("event-1")).toMatchObject({ title: "Optimistic", client: "Demo", readinessStatus: "READY" });
     expect(await db.pendingMutations.count()).toBe(1);
   });
 
   it("retries transient failures and does not retry version conflicts", async () => {
     db = database();
     await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "outbox-user" });
-    await enqueueMutation(db, { requestId: "transient", entityType: "events", entityId: "event-1", operation: "CREATE", payload: { title: "Fictional" } });
-    await enqueueMutation(db, { requestId: "conflict", entityType: "events", entityId: "event-2", operation: "UPDATE", baseVersion: 1, payload: { title: "Fictional" } });
+    await enqueueMutation(db, { requestId: "transient", entityType: "events", entityId: "event-1", operation: "CREATE", payload: { title: "Demo" } });
+    await enqueueMutation(db, { requestId: "conflict", entityType: "events", entityId: "event-2", operation: "UPDATE", baseVersion: 1, payload: { title: "Demo" } });
     const transport: MutationTransport = { send: vi.fn(async (request) => { if (request.requestId === "transient") throw new MutationError("RATE_LIMITED", 429); throw new MutationError("VERSION_CONFLICT", 409); }) };
     const summary = await flushOutbox(db, transport, new Date("2026-08-07T10:00:00Z"), () => 0.5);
     expect(summary.retried).toBe(1);
@@ -50,7 +50,7 @@ describe("offline mutation outbox", () => {
 
   it("rolls back an optimistic update after a permanent failure", async () => {
     db = database();
-    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Authoritative", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 3 }] } }, { environment: "test", subject: "outbox-user" });
+    await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: { events: [{ id: "event-1", time: "06:30", title: "Authoritative", client: "Demo", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY", version: 3 }] } }, { environment: "test", subject: "outbox-user" });
     await enqueueMutation(db, { requestId: "rollback", entityType: "events", entityId: "event-1", operation: "UPDATE", baseVersion: 3, payload: { title: "Optimistic" } }, true);
     expect((await db.events.get("event-1"))?.title).toBe("Optimistic");
 
@@ -77,7 +77,7 @@ describe("offline mutation outbox", () => {
     const transport: MutationTransport = { send: vi.fn(async (request) => {
       expect(request).not.toHaveProperty("optimisticPrevious");
       expect(request).not.toHaveProperty("createdAt");
-      return { cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", time: "06:30", title: "Canonical", client: "Fictional", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } } };
+      return { cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-1", payload: { id: "event-1", time: "06:30", title: "Canonical", client: "Demo", location: "Venue", lifecycleStatus: "CONFIRMED", readinessStatus: "READY" } } };
     }) };
     expect((await flushOutbox(db, transport)).succeeded).toBe(1);
     expect(await db.pendingMutations.count()).toBe(0);
@@ -105,8 +105,8 @@ describe("offline mutation outbox", () => {
     const sender = new OutboxCoordinator(name);
     const receiver = new OutboxCoordinator(name);
     const signal = new Promise<{ type: string; requestId?: string }>((resolve) => receiver.subscribe(resolve));
-    sender.announce({ type: "MUTATION_ENQUEUED", requestId: "fictional-request" });
-    await expect(signal).resolves.toMatchObject({ type: "MUTATION_ENQUEUED", requestId: "fictional-request" });
+    sender.announce({ type: "MUTATION_ENQUEUED", requestId: "demo-request" });
+    await expect(signal).resolves.toMatchObject({ type: "MUTATION_ENQUEUED", requestId: "demo-request" });
     sender.close();
     receiver.close();
   });
@@ -115,7 +115,7 @@ describe("offline mutation outbox", () => {
     db = database();
     secondDb = database();
     await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "outbox-user" });
-    await enqueueMutation(db, { requestId: "shared-flush", entityType: "events", operation: "CREATE", payload: { title: "Fictional" } });
+    await enqueueMutation(db, { requestId: "shared-flush", entityType: "events", operation: "CREATE", payload: { title: "Demo" } });
     let releaseTransport!: () => void;
     const transportStarted = new Promise<void>((resolve) => { releaseTransport = resolve; });
     const first = flushOutbox(db, {
@@ -131,7 +131,7 @@ describe("offline mutation outbox", () => {
     db = database();
     await applyBootstrap(db, { cursor: 1, datasetGeneration: "one", records: {} }, { environment: "test", subject: "outbox-user" });
     await db.outboxLeases.put({ id: "flush", owner: "crashed-tab", expiresAt: "2026-08-08T05:00:00.000Z" });
-    await enqueueMutation(db, { requestId: "expired-lease", entityType: "events", operation: "CREATE", payload: { title: "Fictional" } });
+    await enqueueMutation(db, { requestId: "expired-lease", entityType: "events", operation: "CREATE", payload: { title: "Demo" } });
     const result = await flushOutbox(db, { send: async () => ({ cursor: 2, datasetGeneration: "one", change: { operation: "UPSERT" as const, entityType: "events" as const, entityId: "event-2", payload: { id: "event-2", title: "Canonical" } } }) }, new Date("2026-08-08T06:00:00.000Z"));
     expect(result).toMatchObject({ succeeded: 1, skipped: false });
   });

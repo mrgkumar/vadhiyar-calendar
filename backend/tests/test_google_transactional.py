@@ -56,9 +56,9 @@ def test_transactional_adapter_preflights_and_emits_one_batch_update() -> None:
     values = {name: [columns] for name, columns in schema.worksheets.items()}
     sheets = Sheets(values, list(schema.worksheets))
     repo = GoogleSheetsTransactionalRepository("fixture", Service(sheets), schema)
-    user = ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    user = ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Demo Admin", role=Role.ADMIN)
     client_id, request_id = uuid4(), uuid4()
-    record = dict(zip(schema.worksheets["Clients"], [str(client_id), "Fictional", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, 1, "now", str(user.user_id), "now", str(user.user_id), None], strict=True))
+    record = dict(zip(schema.worksheets["Clients"], [str(client_id), "Demo", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, 1, "now", str(user.user_id), "now", str(user.user_id), None], strict=True))
     result = repo.apply(MutationRequest(request_id=request_id, user_id=user.user_id, user_email=user.email, action="client.create", entity_type="Clients", entity_id=client_id, operation="CREATE", record=record))
     assert result.version == 1
     assert sheets.batch is not None
@@ -83,12 +83,12 @@ def test_transactional_adapter_exposes_sync_read_seam() -> None:
 def test_google_preflight_rejects_reused_request_id_with_changed_body() -> None:
     entity_id, request_id = uuid4(), uuid4()
     request = MutationRequest(request_id=request_id, action="client.create", entity_type="Clients", entity_id=entity_id,
-                              operation="CREATE", record={"ClientID": str(entity_id), "DisplayName": "Fictional"})
+                              operation="CREATE", record={"ClientID": str(entity_id), "DisplayName": "Demo"})
     result = MutationResult(request_id=request_id, entity_type="Clients", entity_id=entity_id,
                             operation="CREATE", record=request.record, version=1)
     snapshot = {"ProcessedRequests": {"rows": [{"RequestID": str(request_id), "ResultJSON": result.model_dump_json(),
                                                   "RequestFingerprint": TransactionalInMemorySheetsRepository._fingerprint(request)}]}}
-    changed = request.model_copy(update={"record": {**request.record, "DisplayName": "Changed Fictional"}})
+    changed = request.model_copy(update={"record": {**request.record, "DisplayName": "Changed Demo"}})
     try:
         GoogleSheetsTransactionalRepository._prior_results(snapshot, [changed])
     except IdempotencyConflict:
@@ -106,7 +106,7 @@ def test_transactional_adapter_rejects_stale_version_before_google_write() -> No
         "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "RequestFingerprint", "ProcessedAt", "ExpiresAt"],
     })
     client_id = uuid4()
-    row = [str(client_id), "Fictional Client", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, "3", "now", "fixture", "now", "fixture", ""]
+    row = [str(client_id), "Demo Client", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, "3", "now", "fixture", "now", "fixture", ""]
     values = {name: [schema.worksheets[name]] for name in schema.worksheets}
     values["Clients"].append(row)
     sheets = Sheets(values, list(schema.worksheets))
@@ -114,7 +114,7 @@ def test_transactional_adapter_rejects_stale_version_before_google_write() -> No
     request = MutationRequest(
         request_id=uuid4(), entity_type="Clients", entity_id=client_id,
         operation="UPDATE", action="client.update", expected_version=2,
-        record={"DisplayName": "Changed Fictional Client"},
+        record={"DisplayName": "Changed Demo Client"},
     )
     try:
         repo.apply(request)
@@ -134,15 +134,15 @@ def test_transactional_adapter_fails_closed_when_workbook_drifts_before_write() 
         "ProcessedRequests": ["RequestID", "UserID", "Action", "EntityType", "EntityID", "ResultStatus", "ResultJSON", "RequestFingerprint", "ProcessedAt", "ExpiresAt"],
     })
     drift_id = uuid4()
-    drift_row = [str(drift_id), "External Fictional Edit", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, "1", "now", "fixture", "now", "fixture", ""]
+    drift_row = [str(drift_id), "External Demo Edit", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, "1", "now", "fixture", "now", "fixture", ""]
     values = {name: [schema.worksheets[name]] for name in schema.worksheets}
     drifting_values = DriftingValues(values, drift_after=len(schema.worksheets) + 1, drift_row=drift_row)
     sheets = Sheets(values, list(schema.worksheets))
     sheets.values_api = drifting_values
     repo = GoogleSheetsTransactionalRepository("fixture", Service(sheets), schema)
-    user = ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    user = ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Demo Admin", role=Role.ADMIN)
     client_id = uuid4()
-    record = dict(zip(columns, [str(client_id), "New Fictional Client", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, 1, "now", str(user.user_id), "now", str(user.user_id), None], strict=True))
+    record = dict(zip(columns, [str(client_id), "New Demo Client", "", "", "", "", "", "", "", "", "", RecordState.ACTIVE.value, 1, "now", str(user.user_id), "now", str(user.user_id), None], strict=True))
     request = MutationRequest(request_id=uuid4(), user_id=user.user_id, user_email=user.email, action="client.create", entity_type="Clients", entity_id=client_id, operation="CREATE", record=record)
 
     try:

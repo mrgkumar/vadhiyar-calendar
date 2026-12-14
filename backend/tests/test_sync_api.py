@@ -14,7 +14,7 @@ from app.services.sync import AuthorizedSyncService, SyncIntegrationUnavailable,
 def session() -> AuthenticatedSession:
     now = datetime.now(UTC)
     user = ApplicationUser(user_id=uuid4(), google_subject="fixture-admin", email="fixture@example.test",
-                           display_name="Fictional Admin", role=Role.ADMIN)
+                           display_name="Demo Admin", role=Role.ADMIN)
     return AuthenticatedSession(claims=SessionClaims(session_id="fixture", user_id=user.user_id,
                            google_subject=user.google_subject, role=user.role, csrf_token="csrf",
                            issued_at=now, expires_at=now + timedelta(hours=1)), user=user)

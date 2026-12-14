@@ -12,7 +12,7 @@ from app.services.event_types import EventTypeCreate, EventTypeService
 
 
 def user(role: Role = Role.ADMIN) -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="fixture", email="fixture@example.test", display_name="Fictional User", role=role)
+    return ApplicationUser(user_id=uuid4(), google_subject="fixture", email="fixture@example.test", display_name="Demo User", role=role)
 
 
 def admin_session(owner: ApplicationUser) -> AuthenticatedSession:
@@ -25,8 +25,8 @@ def admin_session(owner: ApplicationUser) -> AuthenticatedSession:
 def test_event_type_create_list_update_uses_contract_fields_and_versions() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), user()
     service = EventTypeService(repo)
-    created = service.create(owner, EventTypeCreate(name="Fictional Homam", default_duration_minutes=90, record_state="ACTIVE"), request_id=uuid4())
-    assert service.list()[0]["Name"] == "Fictional Homam"
+    created = service.create(owner, EventTypeCreate(name="Demo Homam", default_duration_minutes=90, record_state="ACTIVE"), request_id=uuid4())
+    assert service.list()[0]["Name"] == "Demo Homam"
     updated = service.update(owner, created.event_type_id, {"DefaultDurationMinutes": 120}, expected_version=1, request_id=uuid4())
     assert updated.version == 2
 
@@ -34,10 +34,10 @@ def test_event_type_create_list_update_uses_contract_fields_and_versions() -> No
 def test_event_type_api_routes_use_admin_service() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), user()
     service = EventTypeService(repo)
-    created = create_event_type(EventTypeInput.model_validate({"name": "Fictional Homam", "recordState": "ACTIVE"}),
+    created = create_event_type(EventTypeInput.model_validate({"name": "Demo Homam", "recordState": "ACTIVE"}),
                                 uuid4(), admin_session(owner), "csrf", service)
-    assert list_event_types(admin_session(owner), service)[0]["Name"] == "Fictional Homam"
-    updated = update_event_type(created.event_type_id, EventTypePatch.model_validate({"name": "Updated Fictional Homam"}),
+    assert list_event_types(admin_session(owner), service)[0]["Name"] == "Demo Homam"
+    updated = update_event_type(created.event_type_id, EventTypePatch.model_validate({"name": "Updated Demo Homam"}),
                                  uuid4(), 1, admin_session(owner), "csrf", service)
     assert updated.version == 2
 

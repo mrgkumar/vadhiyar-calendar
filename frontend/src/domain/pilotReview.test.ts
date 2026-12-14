@@ -16,7 +16,7 @@ it('approves a request exactly once and increments the assignment version once',
 
 it('keeps stale and rejected requests reviewable without changing the master', () => {
   expect(reviewPilotRequest(master, { ...request, expectedVersion: 2 }, 'APPROVE')).toMatchObject({ status: 'STALE', master })
-  expect(reviewPilotRequest(master, request, 'REJECT', 'Fictional review reason')).toMatchObject({ status: 'REJECTED', reason: 'Fictional review reason', master })
+  expect(reviewPilotRequest(master, request, 'REJECT', 'Demo review reason')).toMatchObject({ status: 'REJECTED', reason: 'Demo review reason', master })
   expect(reviewPilotRequest({ ...master, activeAssistantIds: [] }, request, 'APPROVE').status).toBe('REVOKED')
 })
 

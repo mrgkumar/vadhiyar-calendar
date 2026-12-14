@@ -85,7 +85,7 @@ async def _security_response() -> Response:
 
 def test_workbook_drift_is_a_structured_retryable_error_not_a_version_conflict() -> None:
     handler = app.exception_handlers[GoogleWorkbookDriftError]
-    response = asyncio.run(handler(None, GoogleWorkbookDriftError("fictional drift")))
+    response = asyncio.run(handler(None, GoogleWorkbookDriftError("demo drift")))
     assert response.status_code == 503
     assert response.headers["retry-after"] == "0"
-    assert json.loads(response.body) == {"detail": "AUTHORITATIVE_WORKBOOK_DRIFT", "message": "fictional drift"}
+    assert json.loads(response.body) == {"detail": "AUTHORITATIVE_WORKBOOK_DRIFT", "message": "demo drift"}

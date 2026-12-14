@@ -18,7 +18,7 @@
 - Use Google Picker before reading an assistant-shared Drive file.
 - The admin device is the only authoritative writer during the pilot.
 - Google Drive is storage and synchronization transport. The browser application remains the operational interface.
-- Use fictional data for all tests and live pilot records.
+- Use demo data for all tests and live pilot records.
 - Assistant, lifecycle, client-confirmation, readiness, task, and operational-risk states remain separate.
 - Assistant projections exclude master-only records and internal notes.
 - Mutation requests remain idempotent and carry expected record versions.
@@ -197,7 +197,7 @@ This plan keeps the backend code available for the original architecture and exi
 - Modify: `docs/24_OPERATIONS_RUNBOOK.md`
 - Modify: `docs/26_SERVERLESS_PILOT_DESIGN.md`
 
-- [ ] Run the admin setup with fictional data.
+- [ ] Run the admin setup with demo data.
 - [ ] Verify admin master creation and unlock.
 - [ ] Verify named assistant projection and request-file sharing through Drive ACL.
 - [ ] Verify assistant must use Picker for both files and cannot open the master file.

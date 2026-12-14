@@ -32,7 +32,7 @@ def test_contact_row_maps_exact_sheet_columns() -> None:
 def test_repository_rejects_column_drift_and_accepts_schema_rows() -> None:
     repository = InMemorySheetRepository()
     repository.append_rows("Clients", [{
-        "ClientID": str(uuid4()), "DisplayName": "Fictional Family", "FamilyName": "Fictional",
+        "ClientID": str(uuid4()), "DisplayName": "Demo Family", "FamilyName": "Demo",
         "PreferredLanguage": "English", "PreferredContactMethod": "PHONE", "AddressLine": "",
         "Locality": "", "City": "", "PostalCode": "", "MapsURL": "", "GeneralNotes": "", "PanchangamRitualProfileJSON": "{}",
         "RecordState": "ACTIVE", "Version": 1, "CreatedAt": "", "CreatedBy": "fixture",
@@ -82,7 +82,7 @@ def test_workbook_gate_rejects_duplicate_active_composite_keys() -> None:
 def test_row_mapper_has_explicit_models_for_core_records() -> None:
     mapped = RowMapper().parse("ClientContacts", {
         "ClientContactID": str(uuid4()), "ClientID": str(uuid4()), "ContactType": "EMAIL",
-        "Label": "Primary", "ContactValue": "fictional@example.test", "NormalizedValue": "fictional@example.test",
+        "Label": "Primary", "ContactValue": "demo@example.test", "NormalizedValue": "demo@example.test",
         "IsPrimary": "TRUE", "WhatsAppEnabled": "FALSE", "RecordState": "ACTIVE", "Version": 1,
     })
     assert mapped.contact_type.value == "EMAIL"
@@ -92,7 +92,7 @@ def test_row_mapper_rejects_invalid_contract_enum_values() -> None:
     with pytest.raises(ValueError):
         RowMapper().parse("Tasks", {
             "TaskID": str(uuid4()), "RelatedEntityType": "NOT_A_TARGET", "RelatedEntityID": None,
-            "Title": "Fictional task", "DueAtUTC": None, "Timezone": None, "AssignedUserID": None,
+            "Title": "Demo task", "DueAtUTC": None, "Timezone": None, "AssignedUserID": None,
             "TaskStatus": "OPEN", "IsBlocking": "FALSE", "WaitingOn": None, "Note": None, "Version": 1,
             "CreatedAt": None, "CreatedBy": None, "UpdatedAt": None, "UpdatedBy": None, "DeletedAt": None,
         })

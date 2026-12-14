@@ -13,9 +13,9 @@ class Store {
 }
 
 const master = {
-  datasetGeneration: 'generation-2', events: [{ id: 'event-1', title: 'Fictional completed ceremony', lifecycleStatus: 'COMPLETED', version: 4 }],
+  datasetGeneration: 'generation-2', events: [{ id: 'event-1', title: 'Demo completed ceremony', lifecycleStatus: 'COMPLETED', version: 4 }],
   assignments: [{ id: 'assignment-1', eventId: 'event-1', assistantId: 'assistant-1', assignmentStatus: 'CONFIRMED', version: 2 }],
-  tasks: [{ id: 'task-1', relatedEntityType: 'ASSIGNMENT', relatedEntityId: 'assignment-1', title: 'Fictional task', version: 1 }],
+  tasks: [{ id: 'task-1', relatedEntityType: 'ASSIGNMENT', relatedEntityId: 'assignment-1', title: 'Demo task', version: 1 }],
 }
 
 it('publishes only the assistant projection with expiry and authorization metadata', async () => {
@@ -36,7 +36,7 @@ it('rejects expired, revoked, and authorization-mismatched projections', () => {
 
 it('locks the local pilot cache when authorization is revoked', async () => {
   const db = new VadhiyarDatabase({ environment: 'test', googleSubject: 'assistant', datasetGeneration: 'pilot' })
-  await db.events.put({ id: 'event-1', time: '06:30', title: 'Fictional', client: 'Fictional', location: 'Fictional', lifecycleStatus: 'CONFIRMED', readinessStatus: 'READY', version: 1 })
+  await db.events.put({ id: 'event-1', time: '06:30', title: 'Demo', client: 'Demo', location: 'Demo', lifecycleStatus: 'CONFIRMED', readinessStatus: 'READY', version: 1 })
   await lockPilotCache(db)
   expect(await db.events.count()).toBe(0)
   expect(await db.syncState.get('current')).toBeUndefined()

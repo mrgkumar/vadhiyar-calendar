@@ -14,18 +14,18 @@ from app.tests_support import client_create_input
 
 
 def admin() -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Demo Admin", role=Role.ADMIN)
 
 
 def test_tasks_support_all_targets_and_explain_waiting_state_without_workflow_engine() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
-    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Demo ceremony",
         start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
         timezone="Asia/Kolkata", lifecycle_status=EventLifecycleStatus.TENTATIVE), request_id=uuid4())
     service = TaskService(repo)
     created = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.EVENT, related_entity_id=event.event_id,
-        title="Confirm fictional client", task_status=TaskStatus.WAITING, is_blocking=True, waiting_on="client confirmation"), request_id=uuid4())
+        title="Confirm demo client", task_status=TaskStatus.WAITING, is_blocking=True, waiting_on="client confirmation"), request_id=uuid4())
     assert created.task_status is TaskStatus.WAITING
     assert service.list(owner)[0]["WaitingOn"] == "client confirmation"
     standalone = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE, title="Review queue",
@@ -38,14 +38,14 @@ def test_task_detail_reuses_authorized_visibility_projection() -> None:
     assistant_access = UserAccessService(repo).create(
         owner,
         UserAccessCreate(google_subject="assistant-detail", email="assistant-detail@example.test",
-                         display_name="Fictional Assistant", role=Role.ASSISTANT, active=True),
+                         display_name="Demo Assistant", role=Role.ASSISTANT, active=True),
         request_id=uuid4(),
     )
     assistant = ApplicationUser(user_id=assistant_access.user_id, google_subject="assistant-detail",
-                                email="assistant-detail@example.test", display_name="Fictional Assistant",
+                                email="assistant-detail@example.test", display_name="Demo Assistant",
                                 role=Role.ASSISTANT, authorization_version=assistant_access.authorization_version)
     other = ApplicationUser(user_id=uuid4(), google_subject="other-detail", email="other-detail@example.test",
-                            display_name="Other Fictional Assistant", role=Role.ASSISTANT)
+                            display_name="Other Demo Assistant", role=Role.ASSISTANT)
     service = TaskService(repo)
     assigned = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE,
         title="Assigned detail", task_status=TaskStatus.OPEN, is_blocking=False,
@@ -60,13 +60,13 @@ def test_task_detail_reuses_authorized_visibility_projection() -> None:
 def test_event_task_mutations_recalculate_readiness_atomically() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
-    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Demo ceremony",
         start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
-        timezone="Asia/Kolkata", location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED,
+        timezone="Asia/Kolkata", location="Demo locality", lifecycle_status=EventLifecycleStatus.CONFIRMED,
         client_confirmation_status="CONFIRMED"), request_id=uuid4())
     service = TaskService(repo)
     created = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.EVENT, related_entity_id=event.event_id,
-        title="Fictional blocking review", task_status=TaskStatus.WAITING, is_blocking=True,
+        title="Demo blocking review", task_status=TaskStatus.WAITING, is_blocking=True,
         waiting_on="client confirmation", due_at_utc=datetime(2026, 8, 7, 10, tzinfo=UTC)), request_id=uuid4(),
         now=datetime(2026, 8, 8, 10, tzinfo=UTC))
     row = repo.get_row("Events", event.event_id)
@@ -96,11 +96,11 @@ def test_assistant_can_update_assigned_progress_but_cannot_archive_task() -> Non
     access = UserAccessService(repo).create(
         owner,
         UserAccessCreate(google_subject="assistant-archive", email="assistant-archive@example.test",
-                         display_name="Fictional Assistant", role=Role.ASSISTANT, active=True),
+                         display_name="Demo Assistant", role=Role.ASSISTANT, active=True),
         request_id=uuid4(),
     )
     assistant = ApplicationUser(user_id=access.user_id, google_subject="assistant-archive",
-                                email="assistant-archive@example.test", display_name="Fictional Assistant",
+                                email="assistant-archive@example.test", display_name="Demo Assistant",
                                 role=Role.ASSISTANT, authorization_version=access.authorization_version)
     task = TaskService(repo).create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE,
         title="Assigned progress", task_status=TaskStatus.OPEN, is_blocking=False,
@@ -115,7 +115,7 @@ def test_assistant_cannot_create_tasks_at_service_boundary() -> None:
     with pytest.raises(PermissionError, match="administrators"):
         TaskService(TransactionalInMemorySheetsRepository()).create(
             assistant, TaskCreate(related_entity_type=TaskRelatedEntityType.NONE,
-                                  title="Fictional task", task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4(),
+                                  title="Demo task", task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4(),
         )
 
 
@@ -144,13 +144,13 @@ def test_task_create_replays_before_target_validation() -> None:
 def test_event_task_update_replays_without_incrementing_event_version_twice() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
     client_id = ClientCreationService(repo).create(client_create_input(), request_id=uuid4()).client_id
-    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Fictional ceremony",
+    event = EventService(repo).create(owner, EventCreate(client_id=client_id, title="Demo ceremony",
         start_datetime_utc=datetime(2026, 8, 8, 10, tzinfo=UTC), end_datetime_utc=datetime(2026, 8, 8, 11, tzinfo=UTC),
-        timezone="Asia/Kolkata", location="Fictional locality", lifecycle_status=EventLifecycleStatus.CONFIRMED,
+        timezone="Asia/Kolkata", location="Demo locality", lifecycle_status=EventLifecycleStatus.CONFIRMED,
         client_confirmation_status="CONFIRMED"), request_id=uuid4())
     service = TaskService(repo)
     task = service.create(owner, TaskCreate(related_entity_type=TaskRelatedEntityType.EVENT, related_entity_id=event.event_id,
-        title="Fictional task", task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4())
+        title="Demo task", task_status=TaskStatus.OPEN, is_blocking=False), request_id=uuid4())
     request_id = uuid4()
     first = service.update(owner, task.task_id, {"TaskStatus": "DONE"}, expected_version=1, request_id=request_id)
     event_version = repo.get_row("Events", event.event_id)["Version"]
@@ -161,7 +161,7 @@ def test_event_task_update_replays_without_incrementing_event_version_twice() ->
 
 def test_task_rejects_string_false_inactive_assignee() -> None:
     repo, owner = TransactionalInMemorySheetsRepository(), admin()
-    user = UserAccessService(repo).create(owner, UserAccessCreate(google_subject="inactive-string", email="inactive-string@example.test", display_name="Fictional Inactive", role=Role.ASSISTANT, active=False), request_id=uuid4())
+    user = UserAccessService(repo).create(owner, UserAccessCreate(google_subject="inactive-string", email="inactive-string@example.test", display_name="Demo Inactive", role=Role.ASSISTANT, active=False), request_id=uuid4())
     # Simulate a Sheets row value after a CSV/manual import has represented the
     # boolean as text rather than a Python bool.
     repo.apply(MutationRequest(request_id=uuid4(), action="fixture.string-active", entity_type="Users", entity_id=user.user_id,

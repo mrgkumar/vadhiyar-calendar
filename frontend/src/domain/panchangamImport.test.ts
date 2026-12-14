@@ -4,7 +4,7 @@ import { parsePanchangamRows, summarizePanchangamRows } from "./panchangamImport
 describe("Panchangam import validation", () => {
   it("accepts adapter-shaped source rows", () => {
     expect(parsePanchangamRows(JSON.stringify([{
-      PanchangamDateID: "vakya-v24-fictional-2027-07-18",
+      PanchangamDateID: "vakya-v24-demo-2027-07-18",
       GregorianDate: "2027-07-18",
       Timezone: "Asia/Kolkata",
       SourceLabel: "Vakya Panchangam",

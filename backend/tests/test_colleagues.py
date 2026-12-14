@@ -14,18 +14,18 @@ from app.api.clients import ContactInput, ContactPatchBody
 
 
 def user(role: Role = Role.ADMIN) -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="fixture", email="fixture@example.test", display_name="Fictional User", role=role)
+    return ApplicationUser(user_id=uuid4(), google_subject="fixture", email="fixture@example.test", display_name="Demo User", role=role)
 
 
 def test_colleague_crud_projection_and_contact_management() -> None:
     repo = TransactionalInMemorySheetsRepository()
     admin = user()
-    created = ColleagueMutationService(repo).create(admin, ColleagueCreate(display_name="Fictional Purohit", notes="admin note", record_state="ACTIVE"), request_id=uuid4())
+    created = ColleagueMutationService(repo).create(admin, ColleagueCreate(display_name="Demo Purohit", notes="admin note", record_state="ACTIVE"), request_id=uuid4())
     reader = ColleagueReadService(repo)
     assert reader.get(admin, created.colleague_id).colleague["Notes"] == "admin note"
     assistant = user(Role.ASSISTANT).model_copy(update={"colleague_id": created.colleague_id})
     assert "Notes" not in reader.get(assistant, created.colleague_id).colleague
-    updated = ColleagueMutationService(repo).update(admin, created.colleague_id, {"Area": "Fictional Area"}, expected_version=1, request_id=uuid4())
+    updated = ColleagueMutationService(repo).update(admin, created.colleague_id, {"Area": "Demo Area"}, expected_version=1, request_id=uuid4())
     assert updated.version == 2
     contacts = ColleagueContactService(repo)
     contact = contacts.create(admin, created.colleague_id, ContactInput.model_validate({"contactType": "PHONE", "contactValue": "98765 43210", "isPrimary": True, "whatsAppEnabled": True}).to_domain(), request_id=uuid4())
@@ -38,10 +38,10 @@ def test_assistant_colleague_reads_are_limited_to_linked_colleague() -> None:
     repo = TransactionalInMemorySheetsRepository()
     admin = user()
     own = ColleagueMutationService(repo).create(
-        admin, ColleagueCreate(display_name="Own Fictional Purohit", record_state="ACTIVE"), request_id=uuid4()
+        admin, ColleagueCreate(display_name="Own Demo Purohit", record_state="ACTIVE"), request_id=uuid4()
     )
     other = ColleagueMutationService(repo).create(
-        admin, ColleagueCreate(display_name="Other Fictional Purohit", record_state="ACTIVE"), request_id=uuid4()
+        admin, ColleagueCreate(display_name="Other Demo Purohit", record_state="ACTIVE"), request_id=uuid4()
     )
     assistant = user(Role.ASSISTANT).model_copy(update={"colleague_id": own.colleague_id})
     reader = ColleagueReadService(repo)
@@ -75,13 +75,13 @@ def test_colleague_api_contract_routes_use_services() -> None:
     repo = TransactionalInMemorySheetsRepository()
     admin = user()
     service = ColleagueMutationService(repo)
-    created = create_colleague(ColleagueInput.model_validate({"displayName": "Fictional Purohit", "recordState": "ACTIVE"}),
+    created = create_colleague(ColleagueInput.model_validate({"displayName": "Demo Purohit", "recordState": "ACTIVE"}),
                                idempotency_key=uuid4(), session=admin_session(admin), _csrf_token="csrf", service=service)
     read_service = ColleagueReadService(repo)
-    assert list_colleagues(session=admin_session(admin), service=read_service)[0]["DisplayName"] == "Fictional Purohit"
-    assert get_colleague(colleague_id=created.colleague_id, session=admin_session(admin), service=read_service).colleague["DisplayName"] == "Fictional Purohit"
+    assert list_colleagues(session=admin_session(admin), service=read_service)[0]["DisplayName"] == "Demo Purohit"
+    assert get_colleague(colleague_id=created.colleague_id, session=admin_session(admin), service=read_service).colleague["DisplayName"] == "Demo Purohit"
     contact_service = ColleagueContactService(repo)
-    result = create_colleague_contact(created.colleague_id, ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "fictional@example.test", "isPrimary": False, "whatsAppEnabled": False}), uuid4(), admin_session(admin), "csrf", contact_service)
+    result = create_colleague_contact(created.colleague_id, ContactInput.model_validate({"contactType": "EMAIL", "contactValue": "demo@example.test", "isPrimary": False, "whatsAppEnabled": False}), uuid4(), admin_session(admin), "csrf", contact_service)
     assert result.version == 1
 
 

@@ -8,7 +8,7 @@ test("renders the required primary navigation and cached command center", async 
   await expect(page.getByRole("link", { name: "Clients" })).toBeVisible();
   await expect(page.getByRole("link", { name: "More" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
-  await expect(page.getByText("Fictional Srinivasan Family")).toBeVisible();
+  await expect(page.getByText("Demo Srinivasan Family")).toBeVisible();
 });
 
 test("assistant Home is assigned-first and Today uses compact field actions", async ({ page }) => {
@@ -39,18 +39,18 @@ test("Compact Field Mode opens Map and WhatsApp targets", async ({ page }) => {
   page.context().on("request", (request) => requests.push(request.url()));
   await page.goto("/today");
   await page.getByTestId("compact-event-row").first().getByRole("button", { name: "Map" }).click();
-  await expect.poll(() => requests).toContain("https://maps.example.test/fictional-whitefield");
+  await expect.poll(() => requests).toContain("https://maps.example.test/demo-whitefield");
 
   await page.getByTestId("compact-event-row").first().getByRole("button", { name: "WhatsApp" }).click();
   await expect.poll(() => requests).toContain("https://wa.me/919000000001");
 });
 
-test("assistant Clients view excludes the unauthorized fictional client", async ({ page }) => {
+test("assistant Clients view excludes the unauthorized demo client", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Role").selectOption("ASSISTANT");
   await page.getByRole("link", { name: "Clients" }).click();
-  await expect(page.getByText("Fictional Srinivasan Family")).toBeVisible();
-  await expect(page.getByText("Fictional Narayan Family")).toHaveCount(0);
+  await expect(page.getByText("Demo Srinivasan Family")).toBeVisible();
+  await expect(page.getByText("Demo Narayan Family")).toHaveCount(0);
 });
 
 test("Today renders cached data without a routine API request", async ({ page }) => {
@@ -60,7 +60,7 @@ test("Today renders cached data without a routine API request", async ({ page })
   });
   await page.goto("/today");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
-  await expect(page.getByText("Fictional Srinivasan Family")).toBeVisible();
+  await expect(page.getByText("Demo Srinivasan Family")).toBeVisible();
   expect(apiRequests).toEqual([]);
 });
 
@@ -81,7 +81,7 @@ test("primary controls expose a visible keyboard focus indicator", async ({ page
 
 test("offline client mutation remains in the outbox after reload", async ({ page }) => {
   await page.goto("/clients");
-  await page.getByLabel("New client display name").fill("Fictional Offline Family");
+  await page.getByLabel("New client display name").fill("Demo Offline Family");
   await page.getByLabel("New client phone").fill("+91 90000 00009");
   await page.getByRole("button", { name: "Queue client" }).click();
   await expect(page.getByText("Client saved locally and queued for authoritative synchronization.")).toBeVisible();

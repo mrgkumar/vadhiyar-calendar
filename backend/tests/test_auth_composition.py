@@ -32,10 +32,10 @@ class FakeSheetsService:
 
 def settings() -> Settings:
     return Settings(
-        auth_mode="google", google_oauth_client_id="fictional-client-id",
-        operational_spreadsheet_id="fictional-sheet", calendar_id="fictional-calendar",
-        panchangam_source_spreadsheet_id="fictional-panchangam",
-        session_secret="fictional-session-secret-long-enough",
+        auth_mode="google", google_oauth_client_id="demo-client-id",
+        operational_spreadsheet_id="demo-sheet", calendar_id="demo-calendar",
+        panchangam_source_spreadsheet_id="demo-panchangam",
+        session_secret="demo-session-secret-long-enough",
     )
 
 
@@ -45,14 +45,14 @@ def test_google_auth_composition_uses_verified_subject_and_users_sheet() -> None
         settings(),
         sheets_service=FakeSheetsService([{
             "UserID": str(user_id), "GoogleSubject": "subject-1", "Email": "admin@example.test",
-            "DisplayName": "Fictional Admin", "Role": "ADMIN", "Active": "TRUE", "AuthorizationVersion": "1",
+            "DisplayName": "Demo Admin", "Role": "ADMIN", "Active": "TRUE", "AuthorizationVersion": "1",
         }]),
         token_verify=lambda token, audience: {
-            "sub": "subject-1", "email": "admin@example.test", "name": "Fictional Admin", "email_verified": True,
+            "sub": "subject-1", "email": "admin@example.test", "name": "Demo Admin", "email_verified": True,
         },
     )
 
-    token, session = service.exchange("fictional-token")
+    token, session = service.exchange("demo-token")
 
     assert isinstance(session.user, ApplicationUser)
     assert session.user.role is Role.ADMIN
@@ -64,4 +64,4 @@ def test_unavailable_auth_mode_does_not_accept_development_credentials() -> None
     clear_auth_service_cache()
 
     with pytest.raises(AuthenticationError, match="AUTH_REQUIRED"):
-        get_auth_service(configured).exchange("fictional-token")
+        get_auth_service(configured).exchange("demo-token")

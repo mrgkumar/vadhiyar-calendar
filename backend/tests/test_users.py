@@ -11,7 +11,7 @@ from app.services.users import UserAccessCreate, UserAccessService, UserAccessCo
 
 
 def admin() -> ApplicationUser:
-    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Fictional Admin", role=Role.ADMIN)
+    return ApplicationUser(user_id=uuid4(), google_subject="admin", email="admin@example.test", display_name="Demo Admin", role=Role.ADMIN)
 
 
 def session(user: ApplicationUser) -> AuthenticatedSession:
@@ -23,7 +23,7 @@ def session(user: ApplicationUser) -> AuthenticatedSession:
 def test_user_access_create_update_increments_authorization_version_and_replays() -> None:
     repo, actor = TransactionalInMemorySheetsRepository(), admin()
     service = UserAccessService(repo)
-    created = service.create(actor, UserAccessCreate(google_subject="assistant-sub", email="assistant@example.test", display_name="Fictional Assistant", role=Role.ASSISTANT, active=True), request_id=uuid4())
+    created = service.create(actor, UserAccessCreate(google_subject="assistant-sub", email="assistant@example.test", display_name="Demo Assistant", role=Role.ASSISTANT, active=True), request_id=uuid4())
     assert created.authorization_version == 1
     request_id = uuid4()
     updated = service.update(actor, created.user_id, {"Active": False}, expected_version=1, request_id=request_id)

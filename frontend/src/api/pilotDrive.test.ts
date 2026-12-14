@@ -5,7 +5,7 @@ import { createPilotDrive, createPilotRequestChannel } from './pilotDrive'
 
 it('creates a read-only named-user permission and rejects malformed emails', async () => {
   const request = vi.fn(async () => new Response('{}', { status: 200 }))
-  const drive = createPilotDrive(() => 'fictional-token', request)
+  const drive = createPilotDrive(() => 'demo-token', request)
   await drive.share('file-1', 'assistant@example.test')
   expect(request).toHaveBeenCalledWith(
     'https://www.googleapis.com/drive/v3/files/file-1/permissions?sendNotificationEmail=true',
@@ -16,7 +16,7 @@ it('creates a read-only named-user permission and rejects malformed emails', asy
 
 it('reads file metadata without downloading encrypted content', async () => {
   const request = vi.fn(async () => new Response(JSON.stringify({ id: 'file-1', name: 'projection.enc', appProperties: { salt: '[1,2]' } }), { status: 200 }))
-  const metadata = await createPilotDrive(() => 'fictional-token', request).metadata('file-1')
+  const metadata = await createPilotDrive(() => 'demo-token', request).metadata('file-1')
   expect(metadata).toEqual({ id: 'file-1', name: 'projection.enc', appProperties: { salt: '[1,2]' } })
   expect(request).toHaveBeenCalledWith('https://www.googleapis.com/drive/v3/files/file-1?fields=id,name,appProperties', expect.anything())
 })
@@ -27,8 +27,8 @@ it('creates a request channel with public-key metadata and writer permission', a
     if (options?.method === 'POST' && url.includes('/permissions')) return new Response('{}', { status: 200 })
     return new Response(JSON.stringify({ id: 'request-file-1' }), { status: 200 })
   })
-  const drive = createPilotDrive(() => 'fictional-token', request)
-  await createPilotRequestChannel(drive, 'workspace-1', 'assistant@example.test', { kty: 'RSA', alg: 'RSA-OAEP-256', n: 'fictional', e: 'AQAB' })
+  const drive = createPilotDrive(() => 'demo-token', request)
+  await createPilotRequestChannel(drive, 'workspace-1', 'assistant@example.test', { kty: 'RSA', alg: 'RSA-OAEP-256', n: 'demo', e: 'AQAB' })
   expect(request).toHaveBeenCalledWith(expect.stringContaining('/upload/drive/v3/files'), expect.objectContaining({ method: 'POST' }))
   expect(request).toHaveBeenCalledWith(
     expect.stringContaining('/permissions'),
@@ -38,5 +38,5 @@ it('creates a request channel with public-key metadata and writer permission', a
 
 it('resolves the current Drive account without reading file content', async () => {
   const request = vi.fn(async () => new Response(JSON.stringify({ user: { emailAddress: 'assistant@example.test', permissionId: 'permission-1' } }), { status: 200 }))
-  await expect(createPilotDrive(() => 'fictional-token', request).about()).resolves.toEqual({ emailAddress: 'assistant@example.test', permissionId: 'permission-1' })
+  await expect(createPilotDrive(() => 'demo-token', request).about()).resolves.toEqual({ emailAddress: 'assistant@example.test', permissionId: 'permission-1' })
 })

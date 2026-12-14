@@ -18,8 +18,8 @@ def workbook_with_event(*, readiness: str = "READY", reasons: list[dict[str, str
     workbook["worksheets"]["Events"]["rows"].append({
         "EventID": event_id, "EventSeriesID": None, "OccurrenceKey": None, "OccurrenceSource": "MANUAL",
         "OccurrenceOverride": False, "GeneratedFromSeriesVersion": None, "ClientID": client_id, "EventTypeID": None,
-        "Title": "Fictional ceremony", "StartDateTimeUTC": NOW.isoformat(), "EndDateTimeUTC": (NOW + timedelta(hours=1)).isoformat(),
-        "Timezone": "Asia/Kolkata", "Location": "Fictional venue", "LocationPending": False, "MapsURL": None,
+        "Title": "Demo ceremony", "StartDateTimeUTC": NOW.isoformat(), "EndDateTimeUTC": (NOW + timedelta(hours=1)).isoformat(),
+        "Timezone": "Asia/Kolkata", "Location": "Demo venue", "LocationPending": False, "MapsURL": None,
         "LifecycleStatus": "CONFIRMED", "ClientConfirmationStatus": "CONFIRMED", "AssistantCoverageStatus": coverage,
         "CoverageRequired": False, "ReadinessStatus": readiness, "ReadinessReasonJSON": json.dumps(reasons if reasons is not None else []),
         "LastOperationalCalculatedAt": None, "Requirements": None, "AssistantVisibleNotes": None, "InternalNotes": None,

@@ -15,8 +15,8 @@ def users() -> tuple[ApplicationUser, ApplicationUser]:
 
 def test_assistant_projection_excludes_admin_notes_and_unassigned_records() -> None:
     _, assistant = users()
-    event = {"id": "event", "internal_notes": "private", "title": "Fictional ceremony"}
-    assert project_event(assistant, event, assigned_colleague_ids={str(assistant.colleague_id)}) == {"id": "event", "title": "Fictional ceremony"}
+    event = {"id": "event", "internal_notes": "private", "title": "Demo ceremony"}
+    assert project_event(assistant, event, assigned_colleague_ids={str(assistant.colleague_id)}) == {"id": "event", "title": "Demo ceremony"}
     assert project_event(assistant, event, assigned_colleague_ids={"other"}) is None
 
 
@@ -28,8 +28,8 @@ def test_assistant_can_update_only_own_assignment() -> None:
 
 def test_assistant_client_and_intake_projection_is_minimal() -> None:
     admin, assistant = users()
-    client = {"id": "client", "display_name": "Fictional Family", "internal_notes": "private", "maps_url": "https://maps.example.test"}
-    assert project_client(assistant, client, authorized_client_ids={"client"}) == {"id": "client", "display_name": "Fictional Family", "maps_url": "https://maps.example.test"}
+    client = {"id": "client", "display_name": "Demo Family", "internal_notes": "private", "maps_url": "https://maps.example.test"}
+    assert project_client(assistant, client, authorized_client_ids={"client"}) == {"id": "client", "display_name": "Demo Family", "maps_url": "https://maps.example.test"}
     assert project_client(assistant, client, authorized_client_ids=set()) is None
     assert project_intake(assistant, {"RawPayloadJSON": "private"}) is None
     assert project_intake(admin, {"RawPayloadJSON": "private"}) == {"RawPayloadJSON": "private"}
@@ -40,7 +40,7 @@ def test_assistant_nested_event_records_exclude_audit_and_rule_metadata() -> Non
     event_id = "event"
     assignment = {"AssignmentID": "assignment", "EventID": event_id, "ColleagueID": str(assistant.colleague_id),
                   "AssignmentStatus": "CONFIRMED", "CreatedBy": "admin", "DeletedAt": None}
-    task = {"TaskID": "task", "RelatedEntityType": "EVENT", "RelatedEntityID": event_id, "Title": "Fictional task",
+    task = {"TaskID": "task", "RelatedEntityType": "EVENT", "RelatedEntityID": event_id, "Title": "Demo task",
             "TaskStatus": "OPEN", "CreatedBy": "admin", "DeletedAt": None}
     conflict = {"ConflictID": "conflict", "EventID": event_id, "ConflictType": "TIME_BUFFER", "ReasonText": "Review",
                 "SuggestedAction": "Review schedule", "RuleID": "admin-only-rule", "CreatedBy": "admin", "DeletedAt": None}

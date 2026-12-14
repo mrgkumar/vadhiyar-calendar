@@ -11,8 +11,8 @@ class MemoryPilotFiles implements PilotFileStore {
 }
 
 it('keeps workspace storage encrypted behind the file store interface', async () => {
-  const material = await createPilotKeyFromPassphrase('fictional-pilot-passphrase')
+  const material = await createPilotKeyFromPassphrase('demo-pilot-passphrase')
   const files = new MemoryPilotFiles()
-  const workspace = new EncryptedPilotWorkspace(files, 'fictional-workspace', material.key)
-  await expect(workspace.create('master-file', 'master', { title: 'Fictional ceremony' })).resolves.toEqual({ id: 'file-master-file' })
+  const workspace = new EncryptedPilotWorkspace(files, 'demo-workspace', material.key)
+  await expect(workspace.create('master-file', 'master', { title: 'Demo ceremony' })).resolves.toEqual({ id: 'file-master-file' })
 })

@@ -35,19 +35,19 @@ class FakeService:
 
 
 def event(**overrides):
-    values = {"event_id": uuid4(), "title": "Fictional Ceremony", "start_datetime_utc": datetime(2026, 8, 7, 10, tzinfo=UTC), "end_datetime_utc": datetime(2026, 8, 7, 11, tzinfo=UTC), "timezone": "Asia/Kolkata", "lifecycle_status": EventLifecycleStatus.CONFIRMED, "calendar_projection_required": True, "calendar_sync_status": CalendarSyncStatus.PENDING}
+    values = {"event_id": uuid4(), "title": "Demo Ceremony", "start_datetime_utc": datetime(2026, 8, 7, 10, tzinfo=UTC), "end_datetime_utc": datetime(2026, 8, 7, 11, tzinfo=UTC), "timezone": "Asia/Kolkata", "lifecycle_status": EventLifecycleStatus.CONFIRMED, "calendar_projection_required": True, "calendar_sync_status": CalendarSyncStatus.PENDING}
     values.update(overrides)
     return CalendarEvent(**values)
 
 
 def test_google_provider_uses_deterministic_external_id_and_maps_projection_fields():
-    service = FakeService(); provider = GoogleCalendarProvider(service, "fictional-calendar")
+    service = FakeService(); provider = GoogleCalendarProvider(service, "demo-calendar")
     item = event()
     assert provider.create(item) == "external-event"
     operation, request = service.events_api.calls[0]
-    assert operation == "insert" and request["calendarId"] == "fictional-calendar"
+    assert operation == "insert" and request["calendarId"] == "demo-calendar"
     assert request["body"]["id"] == item.event_id.hex
-    assert request["body"]["summary"] == "Fictional Ceremony"
+    assert request["body"]["summary"] == "Demo Ceremony"
     assert request["body"]["reminders"] == {"useDefault": True}
     provider.update("external-event", item)
     provider.delete("external-event")
@@ -55,7 +55,7 @@ def test_google_provider_uses_deterministic_external_id_and_maps_projection_fiel
 
 
 def test_google_provider_rejects_missing_end_time_without_external_write():
-    service = FakeService(); provider = GoogleCalendarProvider(service, "fictional-calendar")
+    service = FakeService(); provider = GoogleCalendarProvider(service, "demo-calendar")
     with pytest.raises(CalendarProviderError, match="end time"):
         provider.create(event(end_datetime_utc=None))
     assert service.events_api.calls == []
