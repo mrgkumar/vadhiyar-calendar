@@ -27,9 +27,14 @@ import { readPendingPilotRequests, reviewPilotRequest, type PilotReviewMaster } 
 import type { PilotMutationRequest } from "../domain/pilotRequests";
 import { requestKeyFingerprint, validateRequestChannelMetadata } from "../domain/pilotRequests";
 import { PilotAdminReview } from "../components/PilotAdminReview";
-import { publishAssistantProjection } from "../sync/pilotProjection";
+import { publishAssistantProjection, type PilotProjectionMaster } from "../sync/pilotProjection";
 import { PanchangamCandidateSearch } from "../components/PanchangamCandidateSearch";
 import { PanchangamOverview } from "../components/PanchangamOverview";
+
+// The pilot controls are rendered inside More, while the operational cache is
+// owned by App. Keep this bridge in memory only; IndexedDB remains the cache
+// and Drive remains the encrypted pilot transport.
+let currentPilotProjectionMaster: PilotProjectionMaster = { datasetGeneration: "local-pilot", events: [], assignments: [], tasks: [] };
 
 function BrowserRouter({ children }: { children: ReactNode }) {
   const basename = import.meta.env.BASE_URL === "/" ? undefined : import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -422,6 +427,7 @@ function UserEditForm({ user, colleagues, onSave }: { user: UserRecord; colleagu
 }
 
 function PilotDriveConnectionCore() {
+  const projectionMaster = currentPilotProjectionMaster;
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
   const [state, setState] = useState<"IDLE" | "CONNECTING" | "CONNECTED" | "ERROR">("IDLE");
   const [token, setToken] = useState<string>();
@@ -494,6 +500,7 @@ function PilotDriveConnectionCore() {
       const created = await drive.create("vadhiyar-pilot-assistant-projection.enc", await encryptPilotData(material.key, storedWorkspace.workspaceId, "assistant-projection", { workspaceId: storedWorkspace.workspaceId, recipient: assistantId, version: 1, datasetGeneration: `pilot-${Date.now()}`, authorizationVersion: 1, events: [], assignments: [], tasks: [], requestPublicKeyJwk: requestKeys.publicKeyJwk }), { purpose: "assistant-projection", workspaceId: storedWorkspace.workspaceId, recipient: assistantEmail.trim(), salt: JSON.stringify(material.salt), authorizationVersion: "1", expiresAt, revoked: "false" });
       await drive.share(created.id, assistantEmail.trim());
       const requestChannel = await createPilotRequestChannel(drive, storedWorkspace.workspaceId, assistantEmail.trim(), requestKeys.publicKeyJwk);
+      await publishAssistantProjection(drive, material.key, storedWorkspace.workspaceId, created.id, projectionMaster, { assistantId, email: assistantEmail.trim(), authorizationVersion: 1, expiresAt, requestPublicKeyJwk: requestKeys.publicKeyJwk });
       if (workspaceKey) {
         const privateKeyEnvelope = await encryptPilotData(workspaceKey, storedWorkspace.workspaceId, "admin-request-private-key", await exportAdminPrivateKey(requestKeys.privateKey));
         globalThis.localStorage?.setItem("vadhiyar-pilot-request-private-key", JSON.stringify(privateKeyEnvelope));
@@ -702,6 +709,9 @@ export default function App() {
     void load().catch((error: unknown) => { if (!cancelled) setWorkspaceError(error); });
     return () => { cancelled = true; stopBackgroundSync(); unsubscribeOutbox(); if (db) outboxCoordinatorFor(db).close(); if (dbRef.current === db) dbRef.current = undefined; void db?.close(); };
   }, [role, session.status, sessionSubject, authenticatedUser]);
+  useEffect(() => {
+    currentPilotProjectionMaster = { datasetGeneration: sync?.datasetGeneration ?? "local-pilot", events: events as unknown as Array<Record<string, unknown>>, assignments: assignments as unknown as Array<Record<string, unknown>>, tasks: tasks as unknown as Array<Record<string, unknown>> };
+  }, [sync?.datasetGeneration, events, assignments, tasks]);
   const acceptAuthenticatedUser = (user: CurrentUser) => { setWorkspaceReady(false); setWorkspaceError(undefined); setSession({ status: "AUTHENTICATED", user }); };
   const clearWorkspaceState = () => { setEvents([]); setClients([]); setClientDetails([]); setClientImportantDates([]); setPanchangamDates([]); setAssignments([]); setTasks([]); setIntakeRequests([]); setConflicts([]); setCalendarQueue([]); setSeries([]); setColleagues([]); setColleagueContacts([]); setEventTypes([]); setUsers([]); setSync(undefined); setOutbox({ pending: 0, needsReview: 0, scheduledRetry: 0, needsReviewIds: [] }); };
   const signOut = async () => { try { await createAuthClient().logout(); clearWorkspaceState(); setSessionActionError(undefined); setWorkspaceReady(false); setWorkspaceError(undefined); setSession({ status: "AUTH_REQUIRED" }); } catch { setSessionActionError("Sign out could not be completed. Your local session remains active."); } };
