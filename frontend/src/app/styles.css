@@ -140,11 +140,11 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .timeline-day-shade { fill: rgba(224, 173, 82, .09); }
 .timeline-night-shade { fill: rgba(57, 116, 170, .09); }
 .timeline-grid { stroke: rgba(71, 121, 157, .18); stroke-width: 1; stroke-dasharray: 3 5; }
-.timeline-tick { fill: var(--muted); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.timeline-anchor { fill: var(--muted); font-size: 12px; font-weight: 800; }
+.timeline-tick { fill: var(--muted); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.timeline-anchor { fill: var(--muted); font-size: 13px; font-weight: 800; }
 .timeline-anchor.sunrise { fill: var(--blue-deep); }
 .timeline-anchor.sunset { fill: var(--blue-deep); }
-.timeline-track-label { fill: var(--ink); font-size: 15px; font-weight: 850; }
+.timeline-track-label { fill: var(--ink); font-size: 17px; font-weight: 850; }
 .timeline-track-base { stroke: var(--line); stroke-width: 1; }
 .timeline-segment { stroke-width: 1; }
 .timeline-segment-current { fill: #e6def7; stroke: #8065bf; }
@@ -153,15 +153,15 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .timeline-track-nakshatra .timeline-segment-next { fill: #edf5fa; stroke: #5d94c7; }
 .timeline-track-yoga .timeline-segment-single { fill: #e0f0df; stroke: #78aa7a; }
 .timeline-track-karana .timeline-segment-single { fill: #fcebd9; stroke: #d4924e; }
-.timeline-segment-label { fill: var(--ink); font-size: 13px; font-weight: 800; }
+.timeline-segment-label { fill: var(--ink); font-size: 15px; font-weight: 800; }
 .timeline-transition { stroke: var(--blue); stroke-width: 1.5; }
 .timeline-transition-pill rect { fill: var(--surface); stroke: #c98563; stroke-width: 1; }
-.timeline-transition-pill text { fill: var(--muted); font-size: 11px; font-weight: 850; }
+.timeline-transition-pill text { fill: var(--muted); font-size: 12px; font-weight: 850; }
 .timeline-window rect { fill: #e8def7; stroke: #8065bf; stroke-width: 1.2; }
 .timeline-window.yamaganda rect { fill: #f9dede; stroke: #c46c6c; }
 .timeline-window.gulika rect { fill: #fde8cc; stroke: #d4924e; }
-.timeline-window-label { fill: var(--ink); font-size: 12px; font-weight: 850; }
-.timeline-window-time { fill: var(--muted); font-size: 10px; font-weight: 800; }
+.timeline-window-label { fill: var(--ink); font-size: 14px; font-weight: 850; }
+.timeline-window-time { fill: var(--muted); font-size: 11px; font-weight: 800; }
 .reference-timeline-mobile { display: none; }
 @media (max-width: 560px) {
   .gantt-lane { grid-template-columns: 76px minmax(0, 1fr); gap: 6px; }
