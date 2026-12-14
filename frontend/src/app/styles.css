@@ -97,7 +97,7 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .day-gantt { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; margin-top: 8px; }
 .timeline-current-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .timeline-current-heading span { color: var(--blue-deep); font-size: .78rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.gantt-axis { display: flex; flex-direction: column; justify-content: space-between; padding: 2px 0 8px; color: var(--muted); font-size: .7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.gantt-axis { display: flex; flex-direction: column; justify-content: space-between; padding: 2px 0 8px; color: var(--muted); font-size: .68rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .gantt-lanes { display: grid; gap: 12px; }
 .gantt-lane { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; align-items: center; }
 .gantt-lane > strong { color: var(--ink); font-size: .76rem; line-height: 1.15; }
