@@ -219,7 +219,8 @@ Evidence templates are ready at:
 
 - [x] Document lost passphrase recovery without claiming passphrase recovery
   is technically possible when it is not.
-- [ ] Document lost admin device recovery.
+- [x] Document lost admin device recovery and the current no-escrow limitation;
+  an audited encrypted key-backup/rebind flow remains future work.
 - [x] Document deleted master/projection/request file recovery.
 - [x] Document projection expiry and re-publication.
 - [x] Document assistant revocation and cache clearing.

@@ -219,6 +219,32 @@ Two-account manual smoke, using demo records only:
 6. Repeat the same request ID, change the assignment version, use a wrong
    passphrase, and remove the assistant Drive permission. Record each outcome.
 
+### Lost admin device recovery
+
+The browser-only pilot does not escrow the workspace passphrase, workspace
+key, request private key, or projection key. The browser stores only encrypted
+key material and workspace/file metadata in local storage. Losing the admin
+device therefore does not expose those secrets, but it also does not provide
+automatic key recovery.
+
+Recovery is possible only when the admin still has all of the following:
+
+1. the master-file ID (or an authorized Drive Picker path to the same file);
+2. the original workspace passphrase; and
+3. the Google account permission needed to read the master file.
+
+The current pilot UI can unlock a workspace from its locally stored workspace
+metadata. If that metadata was lost with the device, the owner must preserve
+the master-file ID and salt metadata separately or treat the workspace as
+unrecoverable and create a new workspace. Do not delete the old master until
+the new workspace has been verified. Reissue assistant projections and request
+channels after recovery; never copy browser local storage or private keys into
+GitHub, email, or an unencrypted file.
+
+This limitation is an explicit pilot constraint. A future recovery feature
+must add an audited, encrypted admin-key backup/rebind flow before claiming
+device-loss recovery.
+
 Treat the pilot as single-admin and single-writer for each request channel. A
 writable encrypted Drive file does not provide append serialization or sender
 authentication. If two assistant devices write the same channel, reconcile the
