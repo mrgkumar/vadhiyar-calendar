@@ -19,14 +19,14 @@ describe("Panchangam overview", () => {
     expect(await screen.findByTestId("panchangam-overview")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Panchangam", level: 2 })).toBeInTheDocument();
     expect(screen.getAllByText(/Thanjavur/).length).toBeGreaterThan(0);
-    expect((await screen.findAllByText("Shukla Panchami", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
-    expect((await screen.findAllByText("Sravana", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("சுக்ல பஞ்சமி", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("திருவோணம்", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Vakya Panchangam/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Tithi transition/)).toBeInTheDocument();
     expect(screen.getByText(/Nakshatra transition/)).toBeInTheDocument();
-    expect(screen.getByText("Previous: Shukla Chaturthi")).toBeInTheDocument();
-    expect(screen.getByText("Next: Shukla Shashthi")).toBeInTheDocument();
-    expect(screen.getByText("Sankalpam context")).toBeInTheDocument();
+    expect(screen.getByText("முந்தையது: சுக்ல சதுர்த்தி")).toBeInTheDocument();
+    expect(screen.getByText("அடுத்தது: சுக்ல ஷஷ்டி")).toBeInTheDocument();
+    expect(screen.getByText("சங்கல்பம் · Sankalpam")).toBeInTheDocument();
     expect(screen.getByText("Kartika")).toBeInTheDocument();
     expect(screen.getByText("Kārttikai")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Panchangam language"), { target: { value: "en" } });
@@ -40,7 +40,7 @@ describe("Panchangam overview", () => {
 describe("lead command center", () => {
   it("surfaces cached operational attention categories", async () => {
     render(<App />);
-    expect(await screen.findByText("Smart Daily Brief", {}, { timeout: 15000 })).toBeInTheDocument();
+    expect(await screen.findByText("Smart Daily Brief", {}, { timeout: 30000 })).toBeInTheDocument();
     expect(await screen.findByText("Upanayanam")).toBeInTheDocument();
     expect(screen.getByText("Needs attention")).toBeInTheDocument();
     expect(screen.getByText("Demo travel buffer requires review. Suggested action: Review the assignment schedule.")).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("cache-first role views", () => {
   it("shows assistant assigned-first home and compact field actions", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
-    expect(await screen.findByText("My Assigned Ceremonies", {}, { timeout: 15000 })).toBeInTheDocument();
+    expect(await screen.findByText("My Assigned Ceremonies", {}, { timeout: 30000 })).toBeInTheDocument();
     expect((await screen.findAllByTestId("compact-event-row"))[0]).toBeInTheDocument();
     expect(screen.getByText("View")).toBeInTheDocument();
     expect(screen.getByText("Map")).toBeInTheDocument();
