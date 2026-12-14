@@ -1,9 +1,11 @@
 # Release Status and Pending Work
 
-**Date:** 2026-12-13  
+**Date:** 2026-12-14
 **Repository:** Vadhiyar Calendar / Purohit Coordination Hub  
 **Current branch:** `serverless-pilot-completion`  
-**Latest implementation commit:** `b04cc46` (`feat: refine mobile-first application shell`)
+**Latest implementation commit:** `f91b5ff` (`fix: stabilize CI contract and browser checks`)
+
+The maintained execution checklist is [`docs/30_DETAILED_PENDING_TASKLIST.md`](30_DETAILED_PENDING_TASKLIST.md).
 
 ## Executive status
 
@@ -27,7 +29,7 @@ The following checks passed after the UI refinement:
 ```text
 frontend lint                 PASS
 frontend typecheck            PASS
-frontend unit tests           157 passed / 157
+frontend unit/integration tests 168 passed / 168
 frontend Playwright E2E       10 passed / 10
 frontend production build     PASS
 git diff --check              PASS
@@ -36,8 +38,8 @@ git diff --check              PASS
 Earlier foundation validation also passed:
 
 ```text
-backend pytest                293 passed
-contract validator             OK (46 requirements, 21 worksheets, 45 paths)
+backend + contract tests       310 passed
+contract validator             OK (46 requirements, 21 worksheets, 47 paths)
 ```
 
 These are local/repository checks. They do not prove external Google
