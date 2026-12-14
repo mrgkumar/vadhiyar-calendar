@@ -5,6 +5,11 @@
 **Validated commit:** `f91b5ff`  
 **Purpose:** single execution checklist for moving from a green local repository to a verified pilot and then to the complete v1.2 product.
 
+**Current product decision:** proceed with the browser-only pilot. The owner
+reports that the two-account Google flow has already been tested. The remaining
+pilot work is evidence capture, deployment confirmation, safeguards, and
+limited-user observation—not full v1.2 implementation.
+
 ## Current position
 
 ```text
@@ -38,6 +43,7 @@ Cloud Run, Sheets, Calendar, or GitHub Pages.
 ```text
 [DONE]       implemented and covered by local evidence
 [READY]      code/harness exists; external setup is required
+[REPORTED]   owner reports completion; reproducible evidence still needs recording
 [PENDING]    implementation or verification remains
 [BLOCKED]    cannot complete until the named external input exists
 [DEFERRED]   explicitly outside the current pilot scope
@@ -110,6 +116,11 @@ Admin master ──publish──► assistant projection
 ```
 
 #### P0.3 Real two-account smoke
+
+**Status:** `[REPORTED]` owner reports that this has been tested with two Google
+accounts. Before calling the pilot operationally ready, record the exact date,
+accounts/roles (without storing tokens), deployed origin, result, and any
+known deviations in the operations runbook.
 
 - [ ] Admin account signs in through GIS.
 - [ ] Assistant test account signs in through GIS.

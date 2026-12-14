@@ -13,10 +13,11 @@ The repository has a tested browser-only serverless pilot foundation. The static
 frontend, encrypted Drive-file contracts, local cache/outbox primitives, role
 projections, request encryption, and mobile-first shell are implemented.
 
-The project is **not yet live for real users**. Local checks are green, but the
-real two-account Google OAuth, Picker, Drive permission, offline request, admin
-review, projection refresh, and revocation workflow has not yet been completed
-against the configured Google accounts.
+The project is being taken forward as a **controlled browser-only pilot**. The
+owner reports that the two-account Google OAuth/Drive flow has been tested. The
+remaining work is to record reproducible evidence, confirm the deployed origin
+and ACL safeguards, and observe a limited pilot. This does not claim that every
+full v1.2 Sheets/backend integration has been verified.
 
 The browser-only implementation is an accepted pilot overlay. It is not a
 claim that the complete v1.2 Sheets + FastAPI + Cloud Run architecture has been
@@ -74,7 +75,7 @@ integration.
    OAuth client ID and restricted Picker API key.
 5. Confirm the exact GitHub Pages origin in the Google OAuth client and Picker
    API-key restrictions.
-6. Run the real two-account smoke test using demo records:
+6. Record the already-tested two-account smoke test using demo records:
    sign-in, projection unlock, request-channel selection, assignment
    confirmation, airplane-mode queueing, reconnect, admin review, projection
    refresh, duplicate request, stale version, wrong passphrase, and revocation.
