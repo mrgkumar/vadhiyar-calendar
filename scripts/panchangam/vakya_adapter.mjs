@@ -222,6 +222,20 @@ export function exportVakyaDates({ sourceRoot, startDate, endDate, timezone = DE
   if (startDate > endDate) throw new Error("startDate must not be after endDate");
   const vakya = loadVakyaRuntime(sourceRoot);
   const rows = [];
+  const boundarySeedDate = dateShift(startDate, -1);
+  const boundarySeedSourceDay = vakya.Engines.V017.rawDay(boundarySeedDate);
+  const boundarySeed = normalizeVakyaDay({
+    date: boundarySeedDate,
+    timezone,
+    sourceLabel,
+    sourceVersion,
+    sourceRevision,
+    locationProfileId,
+    sourceDay: boundarySeedSourceDay,
+    previousSourceDay: vakya.Engines.V017.rawDay(dateShift(boundarySeedDate, -1)),
+    nextSourceDay: vakya.Engines.V017.rawDay(startDate),
+    importedAt,
+  });
   for (let date = startDate; date <= endDate; date = dateShift(date, 1)) {
     const sourceDay = vakya.Engines.V017.rawDay(date);
     const solar = vakya.Muhurta?.SolarPeriods?.computeSolarMuhurtas({ weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), sunriseMs: sourceDay.sunriseMs, sunsetMs: sourceDay.sunsetMs, nextSunriseMs: sourceDay.nextSunriseMs });
@@ -234,6 +248,16 @@ export function exportVakyaDates({ sourceRoot, startDate, endDate, timezone = DE
     const previousSourceDay = vakya.Engines.V017.rawDay(dateShift(date, -1));
     const nextSourceDay = vakya.Engines.V017.rawDay(dateShift(date, 1));
     rows.push(normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, sourceRevision, locationProfileId, sourceDay, previousSourceDay, nextSourceDay, importedAt }));
+  }
+  // A source day can carry the same anga across a civil-date boundary while
+  // exposing the transition only on the first day of that interval. Carry the
+  // audited interval start forward when the adjacent source row confirms the
+  // same tithi/nakshatra; never invent a timestamp for a changed anga.
+  for (let index = 0; index < rows.length; index += 1) {
+    const previous = rows[index - 1] ?? boundarySeed;
+    const current = rows[index];
+    if (current.Tithi === previous.Tithi && !current.TithiStartLocal && previous.TithiStartLocal) current.TithiStartLocal = previous.TithiStartLocal;
+    if (current.Nakshatra === previous.Nakshatra && !current.NakshatraStartLocal && previous.NakshatraStartLocal) current.NakshatraStartLocal = previous.NakshatraStartLocal;
   }
   const validation = validateVakyaRows(rows);
   if (!validation.valid) throw new Error(`VAKYA_EXPORT_INVALID: ${validation.errors.join("; ")}`);

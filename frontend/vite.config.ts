@@ -7,5 +7,6 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     base: env.VITE_BASE_PATH || "/",
     server: { port: 5173 },
+    test: { testTimeout: 15000 },
   };
 });

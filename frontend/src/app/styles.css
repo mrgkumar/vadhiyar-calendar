@@ -28,6 +28,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .brand { display: block; color: var(--ink); font-size: .96rem; font-weight: 800; letter-spacing: -.01em; }
 .brand-caption { display: block; margin-top: 2px; color: var(--muted); font-size: .68rem; letter-spacing: .02em; }
 .session-actions { display: flex; align-items: center; gap: 11px; }
+.header-panchangam { display: inline-flex; align-items: center; gap: 5px; padding: 8px 10px; border: 1px solid #cfe0ef; border-radius: 10px; color: var(--blue-deep); background: #f5faff; font-size: .76rem; font-weight: 800; text-decoration: none; }
+.header-panchangam:hover, .header-panchangam.active { color: #fff; background: var(--blue); border-color: var(--blue); }
 .user-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 190px; overflow: hidden; color: var(--muted); font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #35a66b; box-shadow: 0 0 0 3px #e2f5eb; }
 .role-switcher { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
@@ -49,13 +51,13 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .panchangam-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
 .panchangam-grid > div { display: grid; gap: 3px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdff; }
 .panchangam-grid small { color: var(--muted); font-size: .67rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }
-.panchangam-grid strong { color: var(--ink); font-size: .88rem; }
+.panchangam-grid strong { color: var(--ink); font-size: .88rem; overflow-wrap: anywhere; }
 .panchangam-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
 .panchangam-detail-block { padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdff; }
 .panchangam-detail-block h3 { margin: 0 0 8px; color: var(--ink); font-size: .8rem; }
 .transition-line { display: grid; gap: 3px; }
 .transition-line strong { color: var(--blue-deep); font-size: .84rem; }
-.transition-line span { color: var(--muted); font-size: .75rem; line-height: 1.45; }
+.transition-line span { color: var(--muted); font-size: .75rem; line-height: 1.45; overflow-wrap: anywhere; }
 .sankalpam-block { margin: 10px 0; }
 .sankalpam-block .section-heading h3 { margin: 0; }
 .sankalpam-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -138,6 +140,7 @@ nav a.active { color: #fff; background: var(--blue); box-shadow: 0 5px 12px rgba
   .site-header { align-items: flex-start; margin-bottom: 25px; }
   .brand-caption { display: none; }
   .session-actions { align-items: flex-end; flex-direction: column; gap: 5px; }
+  .header-panchangam { order: 2; }
   .user-chip { max-width: 125px; }
   .role-switcher { display: block; text-align: right; }
   .role-switcher select { display: block; width: auto; min-width: 102px; margin-top: 5px; }
@@ -150,7 +153,9 @@ nav a.active { color: #fff; background: var(--blue); box-shadow: 0 5px 12px rgba
   .client-row { grid-template-columns: 1fr auto; gap: 7px 10px; }
   .client-row span { grid-column: 1; }
   .client-row a, .client-row button { grid-row: 1 / span 2; grid-column: 2; }
-  .panchangam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panchangam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .panchangam-grid > div { min-width: 0; padding: 10px 9px; }
+  .panchangam-grid strong { font-size: .82rem; }
   .panchangam-detail-grid { grid-template-columns: 1fr; }
   .sankalpam-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panchangam-controls { align-items: stretch; flex-direction: column; }
