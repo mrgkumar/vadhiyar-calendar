@@ -74,6 +74,8 @@ function assertIsoDate(date, name) {
 }
 
 const WEEKDAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+const TAMIL_SOLAR_MASA = ["Cittirai", "Vaikāsi", "Āni", "Ādi", "Āvaṇi", "Purattāsi", "Aippasi", "Kārttikai", "Mārgaḻi", "Tai", "Māsi", "Paṅguni"];
+const SOLAR_MASA = ["Chaitra", "Vaishakha", "Jyeshtha", "Ashadha", "Shravana", "Bhadrapada", "Ashvayuja", "Kartika", "Margashirsha", "Pushya", "Magha", "Phalguna"];
 
 function localDateTime(date, time, dayOffset = 0, utcOffset = "+05:30") {
   if (!time) return "";
@@ -145,6 +147,8 @@ export function normalizeVakyaDay({ date, timezone, sourceLabel, sourceVersion, 
     CalendarTradition: "VAKYA",
     Vara: WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()],
     Masa: "",
+    SolarMasa: SOLAR_MASA[TAMIL_SOLAR_MASA.indexOf(sourceDay.tamilMonth)] ?? "",
+    TamilMasa: sourceDay.tamilMonth ?? "",
     Paksha: pakshaFor(tithi),
     Tithi: tithi,
     Nakshatra: nakshatra,

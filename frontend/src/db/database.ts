@@ -6,7 +6,7 @@ export interface PanchangamRitualProfileRecord { familyTradition?: FamilyTraditi
 export interface ClientRecord { id: string; displayName: string; familyName?: string; preferredLanguage?: string; preferredContactMethod?: string; addressLine?: string; locality?: string; city?: string; postalCode?: string; mapsUrl?: string; generalNotes?: string; panchangamRitualProfile?: PanchangamRitualProfileRecord; recordState?: string; version: number; }
 export interface ClientContactRecord { id: string; clientId: string; contactType: "PHONE" | "EMAIL"; contactValue: string; label?: string; isPrimary: boolean; whatsAppEnabled: boolean; version: number; }
 export interface ClientImportantDateRecord { id: string; clientId: string; label: string; dateMode: ImportantDateMode; gregorianMonth: number; gregorianDay: number; linkedEventSeriesId?: string; notes?: string; recordState?: string; version: number; }
-export interface PanchangamDateRecord { id: string; gregorianDate: string; timezone: string; panchangamProfileId?: string; calendarTradition?: string; vara?: string; masa?: string; paksha?: string; tithi?: string; tithiStartLocal?: string; tithiEndLocal?: string; nakshatra?: string; nakshatraStartLocal?: string; nakshatraEndLocal?: string; yoga?: string; karana?: string; isAmavasya: boolean; sourceLabel?: string; sourceVersion: string; sourceRevision?: string; sunriseLocal?: string; sunsetLocal?: string; panchangamDayStartLocal?: string; panchangamDayEndLocal?: string; sourceWarningJSON?: string; boundaryAuditJSON?: string; rahuKalamJSON?: string; yamagandamJSON?: string; gulikaKalamJSON?: string; durmuhurthamJSON?: string; varjyamJSON?: string; abhijitJSON?: string; verified: boolean; recordState?: string; version: number; }
+export interface PanchangamDateRecord { id: string; gregorianDate: string; timezone: string; panchangamProfileId?: string; calendarTradition?: string; vara?: string; masa?: string; solarMasa?: string; tamilMasa?: string; paksha?: string; tithi?: string; tithiStartLocal?: string; tithiEndLocal?: string; nakshatra?: string; nakshatraStartLocal?: string; nakshatraEndLocal?: string; yoga?: string; karana?: string; isAmavasya: boolean; sourceLabel?: string; sourceVersion: string; sourceRevision?: string; sunriseLocal?: string; sunsetLocal?: string; panchangamDayStartLocal?: string; panchangamDayEndLocal?: string; sourceWarningJSON?: string; boundaryAuditJSON?: string; rahuKalamJSON?: string; yamagandamJSON?: string; gulikaKalamJSON?: string; durmuhurthamJSON?: string; varjyamJSON?: string; abhijitJSON?: string; verified: boolean; recordState?: string; version: number; }
 export interface EventDetailRecord extends EventSummary { id: string; version: number; }
 export interface AssignmentRecord { id: string; eventId: string; colleagueId: string; assignedRole: string; assignmentStatus: AssignmentStatus; assistantNote?: string; version: number; }
 export interface TaskRecord { id: string; title: string; status: TaskStatus; relatedEntityType: "EVENT" | "CLIENT" | "ASSIGNMENT" | "INTAKE" | "NONE"; relatedEntityId?: string; assignedUserId?: string; isBlocking: boolean; waitingOn?: string; note?: string; version: number; }
@@ -24,7 +24,7 @@ export interface SyncState { id: "current"; cursor: number; environment: string;
 export interface OutboxLease { id: "flush"; owner: string; expiresAt: string; }
 export interface LocalSeedProgress { label: string; percent: number; detail: string; }
 
-export const VAKYA_SOURCE_VERSION = "v24.12.0-local";
+export const VAKYA_SOURCE_VERSION = "v24.12.0-local-solar-masa";
 export const VAKYA_SOURCE_START_DATE = "2026-12-14";
 export const VAKYA_SOURCE_END_DATE = "2036-12-13";
 export const VAKYA_SOURCE_ROW_COUNT = 3653;
@@ -80,6 +80,8 @@ async function loadVakyaPanchangamDates(): Promise<PanchangamDateRecord[]> {
     calendarTradition: String(row.CalendarTradition),
     vara: String(row.Vara ?? ""),
     masa: String(row.Masa ?? ""),
+    solarMasa: String(row.SolarMasa ?? ""),
+    tamilMasa: String(row.TamilMasa ?? ""),
     paksha: String(row.Paksha ?? ""),
     tithi: String(row.Tithi ?? ""),
     tithiStartLocal: String(row.TithiStartLocal ?? ""),

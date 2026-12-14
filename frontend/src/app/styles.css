@@ -47,6 +47,9 @@ p.muted { margin: 7px 0; }
 main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .panel > h2 + .muted { margin-top: 7px; }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.panchangam-heading-actions { display: flex; align-items: flex-start; gap: 8px; }
+.language-picker { display: grid; gap: 3px; margin: 0; color: var(--muted); font-size: .64rem; font-weight: 750; }
+.language-picker select { min-width: 92px; padding: 5px 7px; font-size: .72rem; }
 .status-badge { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; color: var(--blue); background: var(--blue-soft); font-size: .72rem; font-weight: 800; white-space: nowrap; }
 .panchangam-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
 .panchangam-grid > div { display: grid; gap: 3px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdff; }
@@ -56,8 +59,18 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .panchangam-detail-block { padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbfdff; }
 .panchangam-detail-block h3 { margin: 0 0 8px; color: var(--ink); font-size: .8rem; }
 .transition-line { display: grid; gap: 3px; }
+.transition-sequence { display: grid; gap: 2px; }
+.transition-sequence span { color: var(--muted); font-size: .72rem; }
+.transition-sequence strong { color: var(--blue-deep); font-size: .84rem; }
 .transition-line strong { color: var(--blue-deep); font-size: .84rem; }
 .transition-line span { color: var(--muted); font-size: .75rem; line-height: 1.45; overflow-wrap: anywhere; }
+.transition-window { display: block; }
+.transition-time { font-weight: 750; }
+.transition-time.past { color: #718398; }
+.transition-time.current { color: var(--blue-deep); }
+.transition-time.future { color: #9a641c; }
+.transition-time.neutral { color: var(--muted); }
+.transition-arrow { color: #9aabba; }
 .sankalpam-block { margin: 10px 0; }
 .sankalpam-block .section-heading h3 { margin: 0; }
 .sankalpam-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -160,6 +173,7 @@ nav a.active { color: #fff; background: var(--blue); box-shadow: 0 5px 12px rgba
   .sankalpam-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panchangam-controls { align-items: stretch; flex-direction: column; }
   .panchangam-controls label { max-width: none; }
+  .panchangam-heading-actions { align-items: flex-end; flex-direction: column; }
   nav { justify-content: space-between; gap: 1px; padding-left: 5px; padding-right: 5px; }
   nav a { min-width: 0; flex: 1; padding: 9px 4px; font-size: .68rem; }
 }

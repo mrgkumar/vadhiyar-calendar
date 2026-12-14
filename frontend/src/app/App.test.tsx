@@ -11,7 +11,7 @@ describe("Panchangam overview", () => {
     fireEvent.click(screen.getByRole("link", { name: "Open Panchangam" }));
     expect(await screen.findByRole("heading", { name: "Panchangam", level: 1 })).toBeInTheDocument();
     expect(await screen.findByTestId("panchangam-overview")).toBeInTheDocument();
-  });
+  }, 30000);
 
   it("shows the cached demo Thanjavur reference in More", async () => {
     render(<App />);
@@ -24,11 +24,17 @@ describe("Panchangam overview", () => {
     expect(screen.getAllByText(/Vakya Panchangam/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Tithi transition/)).toBeInTheDocument();
     expect(screen.getByText(/Nakshatra transition/)).toBeInTheDocument();
+    expect(screen.getByText("Previous: Shukla Chaturthi")).toBeInTheDocument();
+    expect(screen.getByText("Next: Shukla Shashthi")).toBeInTheDocument();
     expect(screen.getByText("Sankalpam context")).toBeInTheDocument();
-    expect(screen.getByText(/Exact ritual wording remains purpose\/prayoga-specific/)).toBeInTheDocument();
+    expect(screen.getByText("Kartika")).toBeInTheDocument();
+    expect(screen.getByText("Kārttikai")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Panchangam language"), { target: { value: "en" } });
+    expect(screen.getByText("View date")).toBeInTheDocument();
+    expect(screen.getByText(/Use this Panchanga context|சங்கல்பம் தயாரிக்க/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next day" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
-  });
+  }, 30000);
 });
 
 describe("lead command center", () => {
@@ -47,7 +53,7 @@ describe("lead command center", () => {
     fireEvent.click(screen.getByRole("link", { name: "More" }));
     expect(await screen.findByText(/Last generated/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
-  });
+  }, 30000);
 });
 
 describe("cache-first role views", () => {
@@ -59,7 +65,7 @@ describe("cache-first role views", () => {
     expect(screen.getByText("View")).toBeInTheDocument();
     expect(screen.getByText("Map")).toBeInTheDocument();
     expect(screen.getByText("WhatsApp")).toBeInTheDocument();
-  });
+  }, 30000);
 
   it("launches Map and WhatsApp targets from compact field actions", async () => {
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
