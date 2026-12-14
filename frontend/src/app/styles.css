@@ -82,6 +82,8 @@ main > .panel:first-of-type { border-top: 3px solid #3478bd; }
 .sankalpam-preview { margin-top: 10px; padding: 14px; border: 1px solid #e4bc7a; border-radius: 12px; background: linear-gradient(135deg, #fffaf0, #fff5e5); }
 .sankalpam-preview .section-heading { margin-bottom: 8px; }
 .sankalpam-preview h3 { margin: 0; }
+.sankalpam-actions { display: flex; align-items: center; gap: 8px; }
+.sankalpam-copy { min-height: 32px; padding: 5px 9px; font-size: .72rem; }
 .sankalpam-recitation { margin: 0; color: #182f52; font-size: .98rem; font-weight: 700; line-height: 1.9; }
 .sankalpam-variable { position: relative; display: inline-block; margin: 0 1px; padding: 0 4px; border: 1px solid #75aee0; border-radius: 5px; color: #075c9f; background: #e7f3ff; text-decoration: none; }
 .sankalpam-variable small { display: none; }
