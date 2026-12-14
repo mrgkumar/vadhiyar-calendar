@@ -1,6 +1,6 @@
 # Panchangam Product Task List
 
-**Status:** MVP implemented; later enhancements pending
+**Status:** MVP implemented; rolling ten-year local reference cache wired; later enhancements pending
 **Priority:** P1 after the serverless pilot integration loop  
 **Source implementation:** `/home/ganesh/Documents/Research/vakiya_panchangam`  
 **Primary source boundary:** curated, versioned Panchangam data; no silent date invention
@@ -145,6 +145,20 @@ prediction.
 - [ ] Candidate comparison and family-facing share view.
 - [ ] Additional calculation traditions after explicit source and ADR review.
 - [ ] Horoscope or compatibility features only as a separately approved scope.
+
+## Rolling local cache baseline
+
+- [x] Generate a rolling ten-year Vakya reference window for the default
+  Thanjavur profile.
+- [x] Persist the daily records in the browser's Dexie/IndexedDB cache.
+- [x] Compare cached source version and coverage before replacing rows.
+- [x] Show first-load progress while the local source window is cached.
+- [x] Reuse the cached window on later loads and refresh it when a newer
+  deployed source export changes the version or coverage.
+
+The current local reference export covers 2026-12-14 through 2036-12-13.
+The browser displays and filters these source-generated rows; it does not
+recalculate Panchangam dates independently.
 
 ## Exit criteria
 

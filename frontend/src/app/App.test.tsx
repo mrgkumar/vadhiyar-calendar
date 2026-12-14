@@ -11,9 +11,11 @@ describe("Panchangam overview", () => {
     fireEvent.click(screen.getByRole("link", { name: "More" }));
     expect(await screen.findByTestId("panchangam-overview")).toBeInTheDocument();
     expect(screen.getByText("Panchangam")).toBeInTheDocument();
-    expect(screen.getByText("Thanjavur")).toBeInTheDocument();
-    expect(await screen.findByText("Demo Tithi")).toBeInTheDocument();
-    expect(screen.getByText("Demo Nakshatra")).toBeInTheDocument();
+    expect(screen.getAllByText(/Thanjavur/).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("SHUKLA_PANCHAMI", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("SRAVANA", {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Vakya Panchangam/).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Next day" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
   });
 });
@@ -41,7 +43,7 @@ describe("cache-first role views", () => {
   it("shows assistant assigned-first home and compact field actions", async () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText("Role"), { target: { value: "ASSISTANT" } });
-    expect(await screen.findByText("My Assigned Ceremonies")).toBeInTheDocument();
+    expect(await screen.findByText("My Assigned Ceremonies", {}, { timeout: 5000 })).toBeInTheDocument();
     expect((await screen.findAllByTestId("compact-event-row"))[0]).toBeInTheDocument();
     expect(screen.getByText("View")).toBeInTheDocument();
     expect(screen.getByText("Map")).toBeInTheDocument();

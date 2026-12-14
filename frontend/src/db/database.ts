@@ -22,6 +22,12 @@ export type PendingMutationStatus = "PENDING" | "NEEDS_REVIEW";
 export interface PendingMutation { requestId: string; entityType: string; entityId?: string; operation: string; baseVersion?: number; payload: unknown; createdAt: string; retryCount: number; nextAttemptAt?: string; lastError?: string; status: PendingMutationStatus; optimisticPrevious?: unknown | null; }
 export interface SyncState { id: "current"; cursor: number; environment: string; subject: string; datasetGeneration: string; lastSyncAt?: string; }
 export interface OutboxLease { id: "flush"; owner: string; expiresAt: string; }
+export interface LocalSeedProgress { label: string; percent: number; detail: string; }
+
+export const VAKYA_SOURCE_VERSION = "v24.12.0-local";
+export const VAKYA_SOURCE_START_DATE = "2026-12-14";
+export const VAKYA_SOURCE_END_DATE = "2036-12-13";
+export const VAKYA_SOURCE_ROW_COUNT = 3653;
 
 export class VadhiyarDatabase extends Dexie {
   clients!: Table<ClientRecord, string>; clientDetails!: Table<ClientContactRecord, string>; clientImportantDates!: Table<ClientImportantDateRecord, string>;
@@ -64,7 +70,49 @@ function todayInDefaultTimezone(): string {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promise<void> {
+async function loadVakyaPanchangamDates(): Promise<PanchangamDateRecord[]> {
+  const module = await import("../data/vakya-panchangam.json");
+  return (module.default as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.PanchangamDateID),
+    gregorianDate: String(row.GregorianDate),
+    timezone: String(row.Timezone),
+    panchangamProfileId: String(row.PanchangamProfileID),
+    calendarTradition: String(row.CalendarTradition),
+    vara: String(row.Vara ?? ""),
+    masa: String(row.Masa ?? ""),
+    paksha: String(row.Paksha ?? ""),
+    tithi: String(row.Tithi ?? ""),
+    tithiStartLocal: String(row.TithiStartLocal ?? ""),
+    tithiEndLocal: String(row.TithiEndLocal ?? ""),
+    nakshatra: String(row.Nakshatra ?? ""),
+    nakshatraStartLocal: String(row.NakshatraStartLocal ?? ""),
+    nakshatraEndLocal: String(row.NakshatraEndLocal ?? ""),
+    yoga: String(row.Yoga ?? ""),
+    karana: String(row.Karana ?? ""),
+    isAmavasya: row.IsAmavasya === true,
+    sourceLabel: String(row.SourceLabel),
+    sourceVersion: String(row.SourceVersion),
+    sourceRevision: String(row.SourceRevision),
+    sunriseLocal: String(row.SunriseLocal ?? ""),
+    sunsetLocal: String(row.SunsetLocal ?? ""),
+    panchangamDayStartLocal: String(row.PanchangamDayStartLocal ?? ""),
+    panchangamDayEndLocal: String(row.PanchangamDayEndLocal ?? ""),
+    sourceWarningJSON: String(row.SourceWarningJSON ?? "[]"),
+    boundaryAuditJSON: String(row.BoundaryAuditJSON ?? "{}"),
+    rahuKalamJSON: String(row.RahuKalamJSON ?? ""),
+    yamagandamJSON: String(row.YamagandamJSON ?? ""),
+    gulikaKalamJSON: String(row.GulikaKalamJSON ?? ""),
+    durmuhurthamJSON: String(row.DurmuhurthamJSON ?? ""),
+    varjyamJSON: String(row.VarjyamJSON ?? ""),
+    abhijitJSON: String(row.AbhijitJSON ?? ""),
+    verified: row.Verified === true,
+    recordState: String(row.RecordState ?? "INCOMPLETE"),
+    version: Number(row.Version ?? 1),
+  }));
+}
+
+export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role, onProgress?: (progress: LocalSeedProgress) => void): Promise<void> {
+  onProgress?.({ label: "Preparing local workspace", percent: 8, detail: "Opening the browser cache." });
   const fixtureDate = todayInDefaultTimezone();
   const fixtureStart = `${fixtureDate}T01:00:00.000Z`;
   const fixtureEnd = `${fixtureDate}T02:00:00.000Z`;
@@ -80,7 +128,7 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   await db.tasks.clear();
   await db.intakeRequests.clear();
   await db.eventTypes.clear();
-  await db.panchangamDates.clear();
+  onProgress?.({ label: "Preparing local workspace", percent: 20, detail: "Loading cached ceremony records." });
   await db.clients.bulkPut(role === "ASSISTANT" ? [{ id: "client-1", displayName: "Demo Srinivasan Family", locality: "Whitefield", version: 1 }] : [
     { id: "client-1", displayName: "Demo Srinivasan Family", locality: "Whitefield", version: 1 },
     { id: "client-2", displayName: "Demo Narayan Family", locality: "Varthur", version: 1 },
@@ -92,7 +140,22 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   ]);
   await db.clientImportantDates.clear();
   await db.clientImportantDates.put({ id: "important-date-1", clientId: "client-1", label: "Demo anniversary", dateMode: "GREGORIAN_ANNUAL", gregorianMonth: 8, gregorianDay: 15, notes: "Demo fixture date.", recordState: "ACTIVE", version: 1 });
-  await db.panchangamDates.put({ id: "panchangam-fixture-1", gregorianDate: fixtureDate, timezone: "Asia/Kolkata", panchangamProfileId: "vakya-thanjavur", calendarTradition: "VAKYA", vara: "Demo Vara", masa: "Demo Masa", paksha: "SHUKLA", tithi: "Demo Tithi", tithiStartLocal: `${fixtureDate}T00:00:00+05:30`, tithiEndLocal: `${fixtureDate}T23:59:00+05:30`, nakshatra: "Demo Nakshatra", yoga: "Demo Yoga", karana: "Demo Karana", isAmavasya: false, sourceLabel: "Vakya Panchangam (demo local fixture)", sourceVersion: "fixture-vakya-v1", sourceRevision: "demo-fixture-revision", sunriseLocal: "06:02", sunsetLocal: "18:48", rahuKalamJSON: JSON.stringify({ startLocal: "16:21", endLocal: "17:56", source: "demo-source", evidenceStatus: "SOURCE_AUDITED" }), yamagandamJSON: JSON.stringify({ startLocal: "11:40", endLocal: "13:15", source: "demo-source", evidenceStatus: "SOURCE_AUDITED" }), gulikaKalamJSON: JSON.stringify({ startLocal: "14:00", endLocal: "15:35", source: "demo-source", evidenceStatus: "SOURCE_AUDITED" }), verified: true, recordState: "ACTIVE", version: 1 });
+  const cachedPanchangam = await db.panchangamDates.toArray();
+  const cacheMatchesSource = cachedPanchangam.length === VAKYA_SOURCE_ROW_COUNT
+    && cachedPanchangam[0]?.sourceVersion === VAKYA_SOURCE_VERSION
+    && cachedPanchangam[0]?.gregorianDate === VAKYA_SOURCE_START_DATE
+    && cachedPanchangam.at(-1)?.gregorianDate === VAKYA_SOURCE_END_DATE;
+  if (!cacheMatchesSource) {
+    await db.panchangamDates.clear();
+    const rows = await loadVakyaPanchangamDates();
+    for (let offset = 0; offset < rows.length; offset += 500) {
+      await db.panchangamDates.bulkPut(rows.slice(offset, offset + 500));
+      const percent = 20 + Math.round(((Math.min(offset + 500, rows.length)) / rows.length) * 65);
+      onProgress?.({ label: "Caching Vakya Panchangam", percent, detail: `${Math.min(offset + 500, rows.length).toLocaleString()} of ${rows.length.toLocaleString()} daily records cached.` });
+    }
+  } else {
+    onProgress?.({ label: "Caching Vakya Panchangam", percent: 85, detail: `${cachedPanchangam.length.toLocaleString()} daily records already cached.` });
+  }
   await db.events.bulkPut(role === "ASSISTANT" ? [{ id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Demo Srinivasan Family", clientId: "client-1", location: "Whitefield", mapsUrl: "https://maps.example.test/demo-whitefield", startDateTimeUtc: fixtureStart, endDateTimeUtc: fixtureEnd, timezone: "Asia/Kolkata", requirements: "Demo requirements.", assistantVisibleNotes: "Demo visible note.", coverageRequired: true, lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", lastOperationalCalculatedAt: fixtureCalculatedAt, version: 1 }] : [
     { id: "fixture-1", time: "06:30", title: "Ganapathi Homam", client: "Demo Srinivasan Family", clientId: "client-1", location: "Whitefield", mapsUrl: "https://maps.example.test/demo-whitefield", startDateTimeUtc: fixtureStart, endDateTimeUtc: fixtureEnd, timezone: "Asia/Kolkata", requirements: "Demo requirements.", assistantVisibleNotes: "Demo visible note.", internalNotes: "Demo internal note.", coverageRequired: true, lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "CONFIRMED", readinessStatus: "READY", lastOperationalCalculatedAt: fixtureCalculatedAt, version: 1 },
     { id: "fixture-2", time: "10:30", title: "Upanayanam", client: "Demo Narayan Family", clientId: "client-2", location: "Varthur", mapsUrl: "https://maps.example.test/demo-varthur", startDateTimeUtc: secondFixtureStart, endDateTimeUtc: secondFixtureEnd, timezone: "Asia/Kolkata", requirements: "Demo requirements.", assistantVisibleNotes: "Demo visible note.", internalNotes: "Demo internal note.", coverageRequired: true, lifecycleStatus: "CONFIRMED", clientConfirmationStatus: "CONFIRMED", coverageStatus: "PENDING", readinessStatus: "AT_RISK", reason: "Assistant confirmation is pending.", lastOperationalCalculatedAt: secondFixtureCalculatedAt, version: 1 },
@@ -118,4 +181,5 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role): Promi
   await db.eventSeries.clear();
   if (role === "ADMIN") await db.eventSeries.put({ id: "series-1", clientId: "client-1", title: "Demo Amavasya observance", health: "WARNING", healthReason: "Curated source coverage ends before the required horizon.", lastGeneratedAt: new Date().toISOString(), lastCalculatedAt: new Date().toISOString(), version: 2 });
   await db.syncState.put({ id: "current", cursor: 0, environment: "local", subject: "fixture-user", datasetGeneration: "fixture", lastSyncAt: new Date().toISOString() });
+  onProgress?.({ label: "Workspace ready", percent: 100, detail: "Cached data is ready for offline-first use." });
 }
