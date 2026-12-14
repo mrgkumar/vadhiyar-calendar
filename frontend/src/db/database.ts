@@ -146,7 +146,9 @@ export async function seedLocalFixtures(db: VadhiyarDatabase, role: Role, onProg
   const cacheMatchesSource = cachedPanchangam.length === VAKYA_SOURCE_ROW_COUNT
     && cachedPanchangam[0]?.sourceVersion === VAKYA_SOURCE_VERSION
     && cachedPanchangam[0]?.gregorianDate === VAKYA_SOURCE_START_DATE
-    && cachedPanchangam.at(-1)?.gregorianDate === VAKYA_SOURCE_END_DATE;
+    && cachedPanchangam.at(-1)?.gregorianDate === VAKYA_SOURCE_END_DATE
+    && cachedPanchangam[0]?.boundaryAuditJSON?.includes('"yogaEndLocal"')
+    && cachedPanchangam[0]?.boundaryAuditJSON?.includes('"karanaEndLocal"');
   if (!cacheMatchesSource) {
     await db.panchangamDates.clear();
     const rows = await loadVakyaPanchangamDates();
