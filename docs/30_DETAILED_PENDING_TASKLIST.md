@@ -92,19 +92,20 @@ Google OAuth test users + exact origins
 
 #### P0.1 Live admin review loop
 
-- [ ] Load the encrypted admin master and request-channel files through the
+- [x] Load the encrypted admin master and request-channel files through the
   existing Drive/Picker path.
-- [ ] Wire `PilotAdminReview` to display pending assistant requests from the
+- [x] Wire `PilotAdminReview` to display pending assistant requests from the
   live request channel.
-- [ ] Approve, reject, stale, duplicate, and revoked requests through the
+- [x] Approve, reject, stale, duplicate, and revoked requests through the
   encrypted request protocol.
-- [ ] Persist the decision and refreshed authorization/projection metadata.
-- [ ] Add a visible decision result and retry-safe error state.
+- [x] Persist approved decisions and publish refreshed projection metadata.
+- [x] Add a visible decision result and projection-pending retry state.
 - [ ] Verify duplicate request IDs do not create duplicate decisions.
 
 Current implementation note: request encryption, binding validation, idempotent
-append, and pure approval decisions are covered locally. The live admin Drive
-read/review/publish wiring remains pending.
+append, admin Drive read/review/publish wiring, and projection-pending error
+handling are implemented. Real-account evidence and duplicate replay evidence
+remain pending.
 
 The reusable local seam `reviewAndPublishPilotRequest` now proves approval,
 assignment-version advancement, and refreshed projection publication together
@@ -115,17 +116,18 @@ and produces one authoritative decision.
 
 #### P0.2 Connect projection data to operational screens
 
-- [ ] Use the unlocked assistant projection as the source for Today and This
+- [x] Use the unlocked assistant projection as the source for Today and This
   Week when the user is an assistant.
-- [ ] Keep assistant-visible fields limited to the approved projection.
-- [ ] Keep admin screens on the admin master view.
+- [x] Keep assistant-visible fields limited to the approved projection.
+- [x] Keep admin screens on the admin master view.
 - [ ] Ensure projection expiry or authorization-version mismatch clears the
   operational cache and returns the user to unlock/reconnect.
 - [ ] Add E2E coverage for projection data appearing in Today and This Week.
 
 Current implementation note: projection bootstrap now replaces and locks the
-full authorized cache safely, but assistant operational screens still need to
-be switched explicitly to the unlocked projection state.
+full authorized cache safely, and an unlocked projection now feeds the active
+Today/This Week/Home state through the browser session. Narrow-device E2E for
+projection data and expiry-triggered screen reset remain pending.
 
 #### P0.6 Hardening code completed in this iteration
 
@@ -144,9 +146,12 @@ be switched explicitly to the unlocked projection state.
 
 Validation evidence for this iteration: contract validator passed; backend and
 contract tests passed (310); frontend lint/typecheck passed; frontend tests
-passed (177); Playwright passed (10); production build and asset audit passed.
+passed (178); Playwright passed (10); production build and asset audit passed.
 The build reports a known 8.2 MB raw Vakya Panchangam chunk and needs a later
 split/lazy-load decision.
+
+Vitest file execution is serialized because the Dexie/fake-indexeddb tests use
+shared browser-like globals; this removes cross-file cache teardown flakiness.
 
 ```text
 Admin master ──publish──► assistant projection

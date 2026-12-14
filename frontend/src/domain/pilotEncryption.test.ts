@@ -1,6 +1,7 @@
 // @vitest-environment node
+/* global JsonWebKey */
 import { expect, it } from 'vitest'
-import { createPilotKey, createPilotKeyFromPassphrase, decryptPilotData, encryptPilotData, derivePilotKey } from './pilotEncryption'
+import { createPilotKey, createPilotKeyFromPassphrase, decryptPilotData, encryptPilotData, derivePilotKey, exportPilotKey, importPilotKey } from './pilotEncryption'
 
 it('round-trips encrypted data and binds it to its workspace and file purpose', async () => {
   const key = await createPilotKey()
@@ -19,4 +20,12 @@ it('derives the same key from a passphrase and rejects short passphrases', async
   const envelope = await encryptPilotData(material.key, 'pilot', 'master', { version: 1 })
   expect(await decryptPilotData(rederived, 'pilot', 'master', envelope)).toEqual({ version: 1 })
   await expect(derivePilotKey('short', material.salt)).rejects.toThrow('PILOT_PASSPHRASE_TOO_SHORT')
+})
+
+it('round-trips an assistant projection key through an admin-encrypted envelope', async () => {
+  const adminKey = await createPilotKey()
+  const projectionKey = await createPilotKey()
+  const envelope = await encryptPilotData(adminKey, 'pilot', 'assistant-projection-key', await exportPilotKey(projectionKey))
+  const restored = await importPilotKey(await decryptPilotData(adminKey, 'pilot', 'assistant-projection-key', envelope) as JsonWebKey)
+  expect(await decryptPilotData(restored, 'pilot', 'assistant-projection', await encryptPilotData(projectionKey, 'pilot', 'assistant-projection', { ok: true }))).toEqual({ ok: true })
 })

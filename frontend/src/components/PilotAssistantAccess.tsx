@@ -1,4 +1,4 @@
-/* global JsonWebKey */
+/* global JsonWebKey, CustomEvent */
 
 import { useState, type FormEvent } from "react";
 import { requestPilotDriveToken } from "../auth/googleIdentity";
@@ -47,6 +47,7 @@ export function PilotAssistantAccess({ onProjectionUnlocked }: { onProjectionUnl
       const database = new VadhiyarDatabase({ environment: import.meta.env.VITE_ENVIRONMENT || "production", googleSubject: account.permissionId ?? account.emailAddress, datasetGeneration: projection.datasetGeneration });
       await bootstrapPilotProjection(database, projection, { environment: import.meta.env.VITE_ENVIRONMENT || "production", googleSubject: account.permissionId ?? account.emailAddress, accountEmail: account.emailAddress });
       await onProjectionUnlocked?.(projection);
+      globalThis.dispatchEvent?.(new CustomEvent("pilot-projection-unlocked", { detail: projection }));
       setProjection(projection);
       setPassphrase("");
       setState("UNLOCKED");

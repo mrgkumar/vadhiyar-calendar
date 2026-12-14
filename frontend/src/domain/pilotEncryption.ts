@@ -1,4 +1,4 @@
-/* global CryptoKey, crypto, TextEncoder, TextDecoder */
+/* global CryptoKey, JsonWebKey, crypto, TextEncoder, TextDecoder */
 
 export interface PilotEnvelope {
   version: 1
@@ -13,7 +13,15 @@ export interface PilotKeyMaterial {
 }
 
 export function createPilotKey(): Promise<CryptoKey> {
-  return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+  return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])
+}
+
+export async function exportPilotKey(key: CryptoKey): Promise<JsonWebKey> {
+  return await crypto.subtle.exportKey('jwk', key)
+}
+
+export async function importPilotKey(jwk: JsonWebKey): Promise<CryptoKey> {
+  return await crypto.subtle.importKey('jwk', jwk, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
 }
 
 export async function derivePilotKey(passphrase: string, salt: number[]): Promise<CryptoKey> {
@@ -23,7 +31,7 @@ export async function derivePilotKey(passphrase: string, salt: number[]): Promis
     { name: 'PBKDF2', salt: Uint8Array.from(salt), iterations: 310_000, hash: 'SHA-256' },
     material,
     { name: 'AES-GCM', length: 256 },
-    false,
+    true,
     ['encrypt', 'decrypt'],
   )
 }

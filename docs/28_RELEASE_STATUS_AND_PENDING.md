@@ -30,7 +30,7 @@ The following checks passed after the UI refinement:
 ```text
 frontend lint                 PASS
 frontend typecheck            PASS
-frontend unit/integration tests 177 passed / 177
+frontend unit/integration tests 178 passed / 178
 frontend Playwright E2E       10 passed / 10
 frontend production build     PASS
 git diff --check              PASS
