@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-14  
 **Repository:** Vadhiyar Calendar / Purohit Coordination Hub  
-**Validated commit:** `0bd661d`
+**Validated commit:** `80c908b`
 **Purpose:** single execution checklist for moving from a green local repository to a verified pilot and then to the complete v1.2 product.
 
 **Current product decision:** proceed with the browser-only pilot. The owner
