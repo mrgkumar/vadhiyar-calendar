@@ -87,6 +87,8 @@ Google OAuth test users + exact origins
 - [x] Add local access-context validation for workspace, active assistant,
   recipient, authorization version, and expiry.
 - [x] Bind request-channel metadata to the named assistant and workspace.
+- [x] Bind the request channel to the canonical public-key fingerprint and
+  reject tampered outer request IDs or malformed channel records.
 - [x] Constrain request-channel write concurrency to one named assistant/writer
   and surface unknown write outcomes.
 
