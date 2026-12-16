@@ -102,12 +102,13 @@ Google OAuth test users + exact origins
   encrypted request protocol.
 - [x] Persist approved decisions and publish refreshed projection metadata.
 - [x] Add a visible decision result and projection-pending retry state.
-- [ ] Verify duplicate request IDs do not create duplicate decisions.
+- [x] Verify duplicate request IDs do not create duplicate decisions.
 
 Current implementation note: request encryption, binding validation, idempotent
 append, admin Drive read/review/publish wiring, and projection-pending error
-handling are implemented. Real-account evidence and duplicate replay evidence
-remain pending.
+handling are implemented. Real-account evidence remains pending; the local
+approval-loop test now verifies that replaying a request produces a duplicate
+status without a second projection publication.
 
 The reusable local seam `reviewAndPublishPilotRequest` now proves approval,
 assignment-version advancement, and refreshed projection publication together
