@@ -10,6 +10,9 @@ export function describePilotError(error: unknown): PilotUserError {
   if (code.includes('PASS') || code.includes('decrypt') || code.includes('OperationError')) {
     return { message: 'The passphrase did not unlock this file. Re-enter it or contact the admin; it cannot be recovered by this app.', action: 'CONTACT_ADMIN' }
   }
+  if (code.includes('PILOT_ENVELOPE_INVALID')) {
+    return { message: 'The selected pilot file is malformed or incomplete. Reselect the dedicated pilot file and try again.', action: 'RESELECT_FILE' }
+  }
   if (code.includes('EXPIRED') || code.includes('REVOKED') || code.includes('AUTHORIZATION_VERSION')) {
     return { message: 'This projection is no longer authorized. Contact the admin for a refreshed projection.', action: 'CONTACT_ADMIN' }
   }

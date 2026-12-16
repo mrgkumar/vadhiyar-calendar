@@ -14,6 +14,12 @@ it('round-trips encrypted data and binds it to its workspace and file purpose', 
   await expect(decryptPilotData(key, 'pilot', 'master', envelope)).rejects.toThrow()
 })
 
+it('rejects malformed encrypted envelopes with a stable recovery code', async () => {
+  const key = await createPilotKey()
+  await expect(decryptPilotData(key, 'pilot', 'master', { version: 1, iv: [], ciphertext: [] })).rejects.toThrow('PILOT_ENVELOPE_INVALID')
+  await expect(decryptPilotData(key, 'pilot', 'master', { version: 1, iv: [1, 2, 3], ciphertext: [1] })).rejects.toThrow('PILOT_ENVELOPE_INVALID')
+})
+
 it('derives the same key from a passphrase and rejects short passphrases', async () => {
   const material = await createPilotKeyFromPassphrase('demo-pilot-passphrase')
   const rederived = await derivePilotKey('demo-pilot-passphrase', material.salt)

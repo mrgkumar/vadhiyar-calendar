@@ -60,7 +60,9 @@ export async function encryptPilotData(
 export async function decryptPilotData(
   key: CryptoKey, workspaceId: string, filePurpose: string, envelope: PilotEnvelope,
 ): Promise<unknown> {
-  if (envelope.version !== 1 || envelope.iv.length !== 12) throw new Error('Invalid pilot envelope')
+  if (!envelope || envelope.version !== 1 || !Array.isArray(envelope.iv) || envelope.iv.length !== 12 || !Array.isArray(envelope.ciphertext) || envelope.ciphertext.length === 0) {
+    throw new Error('PILOT_ENVELOPE_INVALID')
+  }
   const plaintext = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: Uint8Array.from(envelope.iv), additionalData: context(workspaceId, filePurpose) },
     key,
