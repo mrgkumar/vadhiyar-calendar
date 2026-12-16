@@ -9,7 +9,7 @@ IDs, private keys, and client/family data. Use role labels only.
 
 | Field | Value |
 | --- | --- |
-| Git commit | `6048f9d` plus uncommitted cache-lock slice; commit pending writable Git metadata |
+| Git commit | `80c908b` (validated local implementation candidate) |
 | Deployed origin | NOT PROVIDED |
 | Browser/device | NOT RUN |
 | Admin role | NOT RUN |
