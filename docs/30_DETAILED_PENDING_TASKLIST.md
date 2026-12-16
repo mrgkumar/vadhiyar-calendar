@@ -156,7 +156,7 @@ expiry/revocation rehearsal remains pending.
 
 Validation evidence for this iteration: contract validator passed; backend and
 contract tests passed (310); frontend lint/typecheck passed; frontend tests
-passed (181); Playwright passed (11, including projection-to-Today); production
+passed (183); Playwright passed (11, including projection-to-Today); production
 build and asset audit passed.
 The build reports a known 8.2 MB raw Vakya Panchangam chunk and needs a later
 split/lazy-load decision.
