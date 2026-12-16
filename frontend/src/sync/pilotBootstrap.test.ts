@@ -39,6 +39,14 @@ it('rejects an expired projection before opening a cache transaction', async () 
   await database.delete()
 })
 
+it('rejects malformed projection metadata before touching the cache', async () => {
+  const database = db()
+  await expect(bootstrapPilotProjection(database, { ...projection, recipient: undefined as unknown as string }, { environment: 'test', googleSubject: 'assistant', accountEmail: 'assistant@example.test' })).rejects.toThrow('PROJECTION_METADATA_INVALID')
+  await expect(bootstrapPilotProjection(database, { ...projection, events: 'invalid' as unknown as [] }, { environment: 'test', googleSubject: 'assistant', accountEmail: 'assistant@example.test' })).rejects.toThrow('PROJECTION_METADATA_INVALID')
+  expect(await database.events.count()).toBe(0)
+  await database.delete()
+})
+
 it('keeps newer cached records when a same-generation projection is stale', async () => {
   const database = db()
   await bootstrapPilotProjection(database, projection, { environment: 'test', googleSubject: 'assistant', accountEmail: 'assistant@example.test' })

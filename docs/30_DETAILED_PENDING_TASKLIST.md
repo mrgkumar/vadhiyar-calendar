@@ -149,6 +149,8 @@ expiry/revocation rehearsal remains pending.
   assistant, recipient, and single-writer metadata before use.
 - [x] Malformed encrypted envelopes produce a stable recovery error and guide
   the user to reselect the dedicated pilot file.
+- [x] Malformed projection metadata is rejected before any IndexedDB mutation
+  with a stable validation error.
 - [x] Built-asset audit script added and current candidate build scanned.
 - [x] CI now runs the built-asset audit after the frontend build.
 

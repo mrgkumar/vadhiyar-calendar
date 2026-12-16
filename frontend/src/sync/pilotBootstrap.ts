@@ -32,8 +32,9 @@ function versionOf(record: Record<string, unknown>): number | undefined {
 }
 
 function validateProjection(projection: PilotProjection, identity: PilotCacheIdentity): void {
-  if (!projection.workspaceId || !projection.datasetGeneration) throw new Error('PROJECTION_METADATA_INVALID')
-  if (projection.recipient.trim().toLowerCase() !== identity.accountEmail.trim().toLowerCase()) throw new Error('PROJECTION_RECIPIENT_MISMATCH')
+  const arrays = [projection?.events, projection?.clients, projection?.clientDetails, projection?.colleagues, projection?.colleagueDetails, projection?.assignments, projection?.tasks, projection?.eventSeries]
+  if (!projection || typeof projection.workspaceId !== 'string' || !projection.workspaceId || typeof projection.datasetGeneration !== 'string' || !projection.datasetGeneration || typeof projection.recipient !== 'string' || !projection.recipient || arrays.some((value) => value !== undefined && !Array.isArray(value))) throw new Error('PROJECTION_METADATA_INVALID')
+  if (typeof identity.accountEmail !== 'string' || projection.recipient.trim().toLowerCase() !== identity.accountEmail.trim().toLowerCase()) throw new Error('PROJECTION_RECIPIENT_MISMATCH')
   if (!Number.isInteger(projection.authorizationVersion)) throw new Error('PROJECTION_AUTHORIZATION_VERSION_INVALID')
   if (projection.expiresAt && Date.parse(projection.expiresAt) <= (identity.now ?? new Date()).getTime()) throw new Error('PROJECTION_EXPIRED')
   if ((projection.events ?? []).some((event) => 'internalNotes' in event || 'requestHistory' in event)) throw new Error('PROJECTION_MASTER_FIELD_PRESENT')
