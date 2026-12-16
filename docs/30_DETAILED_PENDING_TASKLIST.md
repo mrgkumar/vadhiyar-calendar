@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-14  
 **Repository:** Vadhiyar Calendar / Purohit Coordination Hub  
-**Validated commit:** `f91b5ff`  
+**Validated commit:** `f87b69f`
 **Purpose:** single execution checklist for moving from a green local repository to a verified pilot and then to the complete v1.2 product.
 
 **Current product decision:** proceed with the browser-only pilot. The owner
@@ -147,13 +147,13 @@ expiry/revocation rehearsal remains pending.
   projection publication.
 - [x] Assistant request-channel selection validates purpose, workspace,
   assistant, recipient, and single-writer metadata before use.
-- [x] Built-asset audit script added; full release gate remains pending until
-  the current candidate build is scanned.
+- [x] Built-asset audit script added and current candidate build scanned.
 - [x] CI now runs the built-asset audit after the frontend build.
 
 Validation evidence for this iteration: contract validator passed; backend and
 contract tests passed (310); frontend lint/typecheck passed; frontend tests
-passed (179); Playwright passed (11, including projection-to-Today); production build and asset audit passed.
+passed (181); Playwright passed (11, including projection-to-Today); production
+build and asset audit passed.
 The build reports a known 8.2 MB raw Vakya Panchangam chunk and needs a later
 split/lazy-load decision.
 
