@@ -125,6 +125,8 @@ and produces one authoritative decision.
 - [x] Ensure projection expiry or authorization-version mismatch clears the
   operational cache and returns the user to unlock/reconnect.
 - [x] Add E2E coverage for projection data appearing in Today and This Week.
+- [x] Prevent fixture/cache refreshes from overwriting an active unlocked
+  projection during the browser session.
 
 Current implementation note: projection bootstrap now replaces and locks the
 full authorized cache safely, and an unlocked projection now feeds the active

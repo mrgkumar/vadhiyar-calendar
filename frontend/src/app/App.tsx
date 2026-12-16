@@ -639,10 +639,12 @@ export default function App() {
   const [sessionActionError, setSessionActionError] = useState<string>();
   const [outbox, setOutbox] = useState<OutboxSnapshot>({ pending: 0, needsReview: 0, scheduledRetry: 0, needsReviewIds: [] });
   const dbRef = useRef<VadhiyarDatabase | undefined>(undefined);
+  const pilotProjectionActiveRef = useRef(false);
   useEffect(() => {
     const receiveProjection = (event: Event) => {
       const projection = (event as CustomEvent<PilotProjection>).detail;
       if (!projection) return;
+      pilotProjectionActiveRef.current = true;
       setEvents((projection.events ?? []) as unknown as EventSummary[]);
       setClients((projection.clients ?? []) as unknown as ClientRecord[]);
       setClientDetails((projection.clientDetails ?? []) as unknown as ClientContactRecord[]);
@@ -653,7 +655,7 @@ export default function App() {
       setSeries((projection.eventSeries ?? []) as unknown as EventSeriesRecord[]);
       setSync({ id: "current", cursor: 0, environment: import.meta.env.VITE_ENVIRONMENT || "production", subject: projection.recipient, datasetGeneration: projection.datasetGeneration, lastSyncAt: new Date().toISOString() });
     };
-    const clearProjection = () => { setEvents([]); setClients([]); setClientDetails([]); setAssignments([]); setTasks([]); setColleagues([]); setColleagueContacts([]); setSeries([]); setSync(undefined); };
+    const clearProjection = () => { pilotProjectionActiveRef.current = false; setEvents([]); setClients([]); setClientDetails([]); setAssignments([]); setTasks([]); setColleagues([]); setColleagueContacts([]); setSeries([]); setSync(undefined); };
     globalThis.addEventListener?.("pilot-projection-unlocked", receiveProjection);
     globalThis.addEventListener?.("pilot-projection-locked", clearProjection);
     return () => { globalThis.removeEventListener?.("pilot-projection-unlocked", receiveProjection); globalThis.removeEventListener?.("pilot-projection-locked", clearProjection); };
@@ -662,7 +664,7 @@ export default function App() {
   useEffect(() => {
     if (session.status !== "FIXTURE" && session.status !== "AUTHENTICATED") return;
     let db: VadhiyarDatabase | undefined; let cancelled = false;
-    const refresh = async (database: VadhiyarDatabase) => { const [nextEvents, nextClients, nextClientDetails, nextClientImportantDates, nextPanchangamDates, nextAssignments, nextTasks, nextIntakeRequests, nextConflicts, nextCalendarQueue, nextSeries, nextColleagues, nextColleagueContacts, nextEventTypes, nextUsers, nextSync, nextOutbox] = await Promise.all([database.events.toArray(), database.clients.toArray(), database.clientDetails.toArray(), database.clientImportantDates.toArray(), database.panchangamDates.toArray(), database.assignments.toArray(), database.tasks.toArray(), database.intakeRequests.toArray(), database.detectedConflicts.toArray(), database.calendarQueue.toArray(), database.eventSeries.toArray(), database.colleagues.toArray(), database.colleagueDetails.toArray(), database.eventTypes.toArray(), database.users.toArray(), database.syncState.get("current"), readOutboxSnapshot(database)]); if (!cancelled) { setEvents(nextEvents); setClients(nextClients); setClientDetails(nextClientDetails); setClientImportantDates(nextClientImportantDates); setPanchangamDates(nextPanchangamDates); setAssignments(nextAssignments); setTasks(nextTasks); setIntakeRequests(nextIntakeRequests); setConflicts(nextConflicts); setCalendarQueue(nextCalendarQueue); setSeries(nextSeries); setColleagues(nextColleagues); setColleagueContacts(nextColleagueContacts); setEventTypes(nextEventTypes); setUsers(nextUsers); setSync(nextSync); setOutbox(nextOutbox); } };
+    const refresh = async (database: VadhiyarDatabase) => { const [nextEvents, nextClients, nextClientDetails, nextClientImportantDates, nextPanchangamDates, nextAssignments, nextTasks, nextIntakeRequests, nextConflicts, nextCalendarQueue, nextSeries, nextColleagues, nextColleagueContacts, nextEventTypes, nextUsers, nextSync, nextOutbox] = await Promise.all([database.events.toArray(), database.clients.toArray(), database.clientDetails.toArray(), database.clientImportantDates.toArray(), database.panchangamDates.toArray(), database.assignments.toArray(), database.tasks.toArray(), database.intakeRequests.toArray(), database.detectedConflicts.toArray(), database.calendarQueue.toArray(), database.eventSeries.toArray(), database.colleagues.toArray(), database.colleagueDetails.toArray(), database.eventTypes.toArray(), database.users.toArray(), database.syncState.get("current"), readOutboxSnapshot(database)]); if (!cancelled && !pilotProjectionActiveRef.current) { setEvents(nextEvents); setClients(nextClients); setClientDetails(nextClientDetails); setClientImportantDates(nextClientImportantDates); setPanchangamDates(nextPanchangamDates); setAssignments(nextAssignments); setTasks(nextTasks); setIntakeRequests(nextIntakeRequests); setConflicts(nextConflicts); setCalendarQueue(nextCalendarQueue); setSeries(nextSeries); setColleagues(nextColleagues); setColleagueContacts(nextColleagueContacts); setEventTypes(nextEventTypes); setUsers(nextUsers); setSync(nextSync); setOutbox(nextOutbox); } };
     let unsubscribeOutbox: () => void = () => undefined;
     let stopBackgroundSync: () => void = () => undefined;
     const replaceCacheForReset = async (): Promise<VadhiyarDatabase> => {
