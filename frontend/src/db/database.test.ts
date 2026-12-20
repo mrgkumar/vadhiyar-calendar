@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { databaseName, VAKYA_SOURCE_END_DATE, VAKYA_SOURCE_ROW_COUNT, VAKYA_SOURCE_START_DATE, VadhiyarDatabase } from "./database";
+import { databaseName, ensureVakyaPanchangamCache, VAKYA_SOURCE_END_DATE, VAKYA_SOURCE_ROW_COUNT, VAKYA_SOURCE_START_DATE, VAKYA_SOURCE_VERSION, VadhiyarDatabase } from "./database";
 
 describe("database identity", () => {
   it("partitions by environment, Google subject, and dataset generation", () => {
@@ -15,5 +15,13 @@ describe("database identity", () => {
     expect(VAKYA_SOURCE_ROW_COUNT).toBe(3653);
     expect(VAKYA_SOURCE_START_DATE).toBe("2026-12-14");
     expect(VAKYA_SOURCE_END_DATE).toBe("2036-12-13");
+  });
+  it("bootstraps the curated Vakya cache without demo workspace records", async () => {
+    const db = new VadhiyarDatabase({ environment: "test", googleSubject: "panchangam", datasetGeneration: "pilot" });
+    await ensureVakyaPanchangamCache(db);
+    expect(await db.panchangamDates.count()).toBe(VAKYA_SOURCE_ROW_COUNT);
+    expect(await db.panchangamDates.where("gregorianDate").equals(VAKYA_SOURCE_START_DATE).first()).toMatchObject({ gregorianDate: VAKYA_SOURCE_START_DATE, sourceVersion: VAKYA_SOURCE_VERSION });
+    expect(await db.clients.count()).toBe(0);
+    await db.delete();
   });
 });

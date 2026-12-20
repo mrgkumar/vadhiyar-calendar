@@ -11,7 +11,7 @@ import { resolveSession, type SessionState } from "../auth/session";
 import { recordOutreachLaunch } from "../api/outreach";
 import { importIntake, type IntakeImportResult } from "../api/intake";
 import { importPanchangam, previewSeriesReconciliation, type PanchangamImportResult, type SeriesReconciliationPreview } from "../api/series";
-import { VadhiyarDatabase, seedLocalFixtures, type AssignmentRecord, type CalendarQueueRecord, type ClientContactRecord, type ClientImportantDateRecord, type ClientRecord, type ColleagueContactRecord, type ColleagueRecord, type ConflictRecord, type EventSeriesRecord, type EventTypeRecord, type IntakeRequestRecord, type LocalSeedProgress, type PanchangamDateRecord, type SyncState, type TaskRecord, type UserRecord } from "../db/database";
+import { VadhiyarDatabase, ensureVakyaPanchangamCache, seedLocalFixtures, VAKYA_SOURCE_VERSION, type AssignmentRecord, type CalendarQueueRecord, type ClientContactRecord, type ClientImportantDateRecord, type ClientRecord, type ColleagueContactRecord, type ColleagueRecord, type ConflictRecord, type EventSeriesRecord, type EventTypeRecord, type IntakeRequestRecord, type LocalSeedProgress, type PanchangamDateRecord, type SyncState, type TaskRecord, type UserRecord } from "../db/database";
 import type { AssignmentStatus, EventSummary, OperationalConflictStatus, OutreachChannel, RecordState, RecurrenceMode, Role, TaskStatus } from "../domain/enums";
 import { buildSuggestedActions, enrichEventClientLabels, isActionableConflict, isAttentionTask } from "../domain/presentations";
 import { parsePanchangamRows, summarizePanchangamRows } from "../domain/panchangamImport";
@@ -661,6 +661,21 @@ export default function App() {
     return () => { globalThis.removeEventListener?.("pilot-projection-unlocked", receiveProjection); globalThis.removeEventListener?.("pilot-projection-locked", clearProjection); };
   }, []);
   useEffect(() => { if (fixtureMode) return; let cancelled = false; void resolveSession().then((next) => { if (!cancelled) setSession(next); }); return () => { cancelled = true; }; }, [fixtureMode]);
+  useEffect(() => {
+    if (session.status !== "PILOT") return;
+    let cancelled = false;
+    const database = new VadhiyarDatabase({ environment: import.meta.env.VITE_ENVIRONMENT || "production", googleSubject: "panchangam-cache", datasetGeneration: VAKYA_SOURCE_VERSION });
+    const loadPanchangam = async () => {
+      setWorkspaceProgress({ label: "Preparing Vakya Panchangam", percent: 5, detail: "Opening the local Panchangam cache." });
+      await ensureVakyaPanchangamCache(database, (progress) => { if (!cancelled) setWorkspaceProgress(progress); });
+      if (!cancelled) {
+        setPanchangamDates(await database.panchangamDates.toArray());
+        setWorkspaceProgress({ label: "Panchangam ready", percent: 100, detail: "Vakya dates are available offline in this browser." });
+      }
+    };
+    void loadPanchangam().catch((error: unknown) => { if (!cancelled) setSessionActionError(error instanceof Error ? error.message : "PANCHANGAM_CACHE_FAILED"); });
+    return () => { cancelled = true; void database.close(); };
+  }, [session.status]);
   useEffect(() => {
     if (session.status !== "FIXTURE" && session.status !== "AUTHENTICATED") return;
     let db: VadhiyarDatabase | undefined; let cancelled = false;
