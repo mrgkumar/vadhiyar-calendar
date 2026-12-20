@@ -32,11 +32,11 @@ serverless pilot, local-first, and free of additional backend infrastructure.
 
 | Metric | Count |
 |---|---:|
-| Total tasks | 13 |
+| Total tasks | 14 |
 | Ready | 0 |
 | In progress | 0 |
 | Fixed, unverified | 0 |
-| Verified | 11 |
+| Verified | 12 |
 | Blocked | 1 |
 | Deferred | 1 |
 | Confirmed P0/P1 bugs unresolved | 0 |
@@ -61,6 +61,7 @@ serverless pilot, local-first, and free of additional backend infrastructure.
 | DRIVE-001 | Re-verify two-account Drive authorization and revocation against live pilot | P1 | BLOCKED | external Google accounts | Requires user-assisted live smoke; no destructive operations allowed |
 | MORE-001 | Redesign More as a compact, grouped control centre without changing business logic | P2 | VERIFIED | browser visual review | Grouped control-centre layout, truthful cache-state labels and full-width desktop admin sections; local Google Chrome review at 390px and 1440px showed no horizontal overflow; frontend checks pass |
 | UI-002 | Extend visual audit across primary and detail routes | P2 | VERIFIED | BASE-002 | Installed Google Chrome checked primary routes at 320/390/768/1440px and detail routes at 390/1440px; no horizontal overflow or page errors; tightened first-load cache loading spacing |
+| CLEAN-001 | Remove unused pre-SVG DayTimeline comparison implementation and add route-refresh/accessibility smoke coverage | P2 | VERIFIED | UI-002 | Removed dead component and unused Gantt CSS; local Chrome E2E 19/19 passed, including six primary routes at 390px with reload and overflow assertions |
 
 ## 5. Confirmed bug register
 
@@ -123,6 +124,11 @@ serverless pilot, local-first, and free of additional backend infrastructure.
   Week, Clients, Panchangam, More, ceremony detail, task detail and intake
   detail routes. No horizontal overflow or page errors were observed at the
   tested widths.
+- CLEAN-001 removed the unused pre-SVG timeline implementation and its CSS;
+  the active `ReferenceDayTimeline` remains the single timeline renderer.
+  Added a primary-route reload/overflow smoke and corrected an ambiguous pilot
+  E2E locator exposed by the More-page daily-tool shortcut. Local Chrome E2E:
+  19/19 passed.
 
 ## 9. Session history
 
@@ -149,7 +155,7 @@ serverless pilot, local-first, and free of additional backend infrastructure.
 ## 10. Next-session handoff
 
 1. Schedule the user-assisted two-account Drive revocation smoke.
-2. Deploy the reviewed source only after explicit approval, then repeat the
+2. Deploy this reviewed source only after explicit approval, then repeat the
    deployed-host smoke against the new candidate.
 
 Recovery:

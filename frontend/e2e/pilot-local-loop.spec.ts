@@ -22,10 +22,10 @@ test("unlocked pilot projection feeds the cached Today screen", async ({ page })
       },
     }));
   });
-  await page.getByRole("link", { name: "Today" }).click();
+  await page.getByRole("link", { name: "Today", exact: true }).click();
   await expect(page.getByText("Pilot ceremony")).toBeVisible();
   await expect(page.getByText("Pilot family · Pilot area")).toBeVisible();
-  await page.getByRole("link", { name: "This Week" }).click();
+  await page.getByRole("link", { name: "This Week", exact: true }).click();
   await expect(page.getByText("Pilot ceremony")).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("pilot-projection-locked")));
   await expect(page.getByText("No ceremonies in this cached window.")).toBeVisible();

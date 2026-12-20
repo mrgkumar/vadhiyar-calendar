@@ -79,6 +79,26 @@ test("primary controls expose a visible keyboard focus indicator", async ({ page
   await expect.poll(() => today.evaluate((element) => globalThis.getComputedStyle(element).outlineWidth)).toBe("3px");
 });
 
+test("primary routes remain refreshable and fit the mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const routes = [
+    ["/", "Command Center"],
+    ["/today", "Today"],
+    ["/week", "This Week"],
+    ["/clients", "Clients"],
+    ["/more", "More"],
+    ["/panchangam", "Panchangam"],
+  ] as const;
+
+  for (const [route, heading] of routes) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
+  }
+});
+
 test("offline client mutation remains in the outbox after reload", async ({ page }) => {
   await page.goto("/clients");
   await page.getByLabel("New client display name").fill("Demo Offline Family");
