@@ -70,6 +70,7 @@ const SANKALPAM_TITHI: Record<string, string> = { SHUKLA_PRATHAMA: "ப்ரத
 const SANKALPAM_NAKSHATRA: Record<string, string> = { ASVINI: "அஶ்விநீ", BHARANI: "பரணீ", KRTTIKA: "க்ருத்திகா", ROHINI: "ரோஹிணீ", MRGASIRSA: "ம்ருகஶீர்ஷ", ARDRA: "ஆர்த்ரா", PUNARVASU: "புநர்வஸு", PUSYA: "புஷ்ய", ASLESA: "ஆஶ்லேஷா", MAGHA: "மகா", PURVAPHALGUNI: "பூர்வபல்குணீ", UTTARAPHALGUNI: "உத்தரபல்குணீ", HASTA: "ஹஸ்த", CITRA: "சித்ரா", SVATI: "ஸ்வாதீ", VISAKHA: "விஶாகா", ANURADHA: "அநூராதா", JYESHTHA: "ஜ்யேஷ்டா", MULA: "மூல", PURVASADHA: "பூர்வாஷாடா", UTTARASADHA: "உத்தராஷாடா", SRAVANA: "ச்ரவண", DHANISTHA: "சரவிஷ்டா", SATABHISAJ: "ஶதபிஷக்", PURVABHADRAPADA: "பூர்வபாத்ரபதா", UTTARABHADRAPADA: "உத்தரபாத்ரபதா", REVATI: "ரேவதீ" };
 const SANKALPAM_YOGA: Record<string, string> = { VYAGHATA: "வ்யாகாத", VAJRA: "வஜ்ர", SIDDHI: "ஸித்தி", SHUBHA: "ஶுப", ATIGANDA: "அதிகண்ட", SUKARMA: "ஸுகர்ம", DHRUVA: "த்ருவ", HARSHANA: "ஹர்ஷண" };
 const SANKALPAM_KARANA: Record<string, string> = { BALAVA: "பாலவ", BAVA: "பவ", KAULAVA: "கௌலவ", TAITILA: "தைதில", GARA: "கர", VANIJA: "வணிஜ", VISHTI: "விஷ்டி", KIMSTUGHNA: "கிம்ஸ்துக்ன" };
+const SANKALPAM_VARASA: Record<string, string> = { SUNDAY: "பானு", MONDAY: "இந்து", TUESDAY: "பௌம", WEDNESDAY: "ஸௌம்ய", THURSDAY: "குரு", FRIDAY: "ப்ருகு", SATURDAY: "ஸ்திர" };
 const SANKALPAM_MASA: Record<string, string> = { Caitra: "சைத்ர", Vaiśākha: "வைஶாக", Jyeṣṭha: "ஜ்யேஷ்ட", Āṣāḍha: "ஆஷாட", Śrāvaṇa: "ஶ்ராவண", Bhādrapada: "பாத்ரபத", Āśvayuja: "ஆஶ்வயுஜ", Kārttika: "கார்த்திக", Mārgaśīrṣa: "மார்கஶீர்ஷ", Pauṣa: "பௌஷ", Māgha: "மாக", Phālguna: "பால்குண" };
 const SANKALPAM_SOLAR_RASI: Record<string, string> = { Cittirai: "மேஷ", Vaikāsi: "வ்ருஷப", Āni: "மிதுன", Ādi: "கடக", Āvaṇi: "சிம்ஹ", Purattāsi: "கன்யா", Aippasi: "துலா", Kārttikai: "வ்ருச்சிக", Mārgaḻi: "தனுர்", Tai: "மகர", Māsi: "கும்ப", Paṅguni: "மீன" };
 const SAMVATSARA_NAMES = ["ப்ரபவ", "விபவ", "ஶுக்ல", "ப்ரமோதூத", "ப்ரஜோத்பத்தி", "ஆங்கீரஸ", "ஶ்ரீமுக", "பவ", "யுவ", "தாது", "ஈஶ்வர", "பஹுதான்ய", "ப்ரமாதி", "விக்ரம", "வ்ருஷ", "சித்ரபானு", "ஸ்வபானு", "தாரண", "பார்த்திவ", "வ்யய", "ஸர்வஜித்", "ஸர்வதாரி", "விரோதி", "விக்ருதி", "கர", "நந்தன", "விஜய", "ஜய", "மன்மத", "துர்முகி", "ஹேவிளம்பி", "விளம்பி", "விகாரி", "ஶார்வரி", "ப்லவ", "ஶுபக்ருத்", "ஶோபக்ருத்", "க்ரோதி", "விஶ்வாவஸு", "பராபவ", "ப்லவங்க", "கீலக", "ஸௌம்ய", "ஸாதாரண", "விரோதிக்ருத்", "பரிதாவி", "ப்ரமாதீச", "ஆநந்த", "ராக்ஷஸ", "நள", "பிங்கள", "காளயுக்தி", "ஸித்தார்த்தி", "ரௌத்ரி", "துர்மதி", "துந்துபி", "ருதிரோத்காரி", "ரக்தாக்ஷி", "க்ரோதன", "க்ஷய"];
@@ -86,13 +87,13 @@ function todayInThanjavur(): string {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-function sankalpamPreview(row: PanchangamDateRecord, nextTithi?: string, nextNakshatra?: string, nextYoga?: string, nextKarana?: string): Array<{ text: string; field?: string; active?: boolean }> {
+export function sankalpamPreview(row: PanchangamDateRecord, nextTithi?: string, nextNakshatra?: string, nextYoga?: string, nextKarana?: string): Array<{ text: string; field?: string; active?: boolean }> {
   const paksha = row.paksha === "KRISHNA" ? "க்ருஷ்ண-பக்ஷே" : "ஶுக்ல-பக்ஷே";
   const tithi = SANKALPAM_TITHI[row.tithi ?? ""] ?? `${formatToken(row.tithi, true)}-திதௌ`;
   const nakshatra = SANKALPAM_NAKSHATRA[row.nakshatra ?? ""] ?? formatToken(row.nakshatra, true);
   const yoga = SANKALPAM_YOGA[row.yoga ?? ""] ?? formatToken(row.yoga, true);
   const karana = SANKALPAM_KARANA[row.karana ?? ""] ?? formatToken(row.karana, true);
-  const vara = row.vara === "MONDAY" ? "இந்து-வாஸர-யுக்தாயாம்" : `${formatWeekday(row.vara, true)}-வாஸர-யுக்தாயாம்`;
+  const vara = `${SANKALPAM_VARASA[row.vara ?? ""] ?? formatWeekday(row.vara, true)}-வாஸர-யுக்தாயாம்`;
   const masa = row.tamilMasa ? `${SANKALPAM_SOLAR_RASI[row.tamilMasa] ?? SANKALPAM_MASA[row.masa ?? ""] ?? row.tamilMasa}-மாஸே` : row.masa ? `${SANKALPAM_MASA[row.masa] ?? row.masa}-மாஸே` : "மாஸே";
   const year = Number(row.gregorianDate.slice(0, 4)) - (Number(row.gregorianDate.slice(5, 7)) < 4 ? 1 : 0);
   const samvatsara = SAMVATSARA_NAMES[(year - 1987 + SAMVATSARA_NAMES.length) % SAMVATSARA_NAMES.length] ?? "பராபவ";

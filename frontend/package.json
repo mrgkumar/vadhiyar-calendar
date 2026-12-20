@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:fast": "vitest run src/components/PanchangamOverview.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
