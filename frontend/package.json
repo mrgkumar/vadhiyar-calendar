@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:fast": "vitest run src/components/PanchangamOverview.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:local-chrome": "PLAYWRIGHT_EXECUTABLE_PATH=/usr/bin/google-chrome playwright test"
   },
   "dependencies": {
     "dexie": "latest",

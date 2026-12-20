@@ -13,32 +13,15 @@ describe("Panchangam overview", () => {
     expect(await screen.findByTestId("panchangam-overview")).toBeInTheDocument();
   }, 30000);
 
-  it("shows the cached demo Thanjavur reference in More", async () => {
+  it("keeps More compact and links to the dedicated Panchangam workspace", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "More" }));
-    expect(await screen.findByTestId("panchangam-overview")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Panchangam", level: 2 })).toBeInTheDocument();
-    expect(screen.getAllByText(/Thanjavur/).length).toBeGreaterThan(0);
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    expect(await screen.findByDisplayValue(today, {}, { timeout: 30000 })).toBeInTheDocument();
-    expect((await screen.findAllByText(/சுக்ல|கிருஷ்ண/, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
-    expect((await screen.findAllByText(/அசுவினி|பரணி|கார்த்திகை|திருவோண|அவிட்டம்|சதயம்/, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Vakya Panchangam/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Tithi transition/)).toBeInTheDocument();
-    expect(screen.getByText(/Nakshatra transition/)).toBeInTheDocument();
-    expect(screen.getAllByText(/முந்தையது:/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/அடுத்தது:/).length).toBeGreaterThan(0);
-    expect(screen.getByRole("region", { name: "நாள் காலவரிசை" })).toBeInTheDocument();
-    expect(screen.getByText("திதி")).toBeInTheDocument();
-    expect(screen.getByText("நட்சத்திரம்")).toBeInTheDocument();
-    expect(screen.getByText("சங்கல்பம் · Sankalpam")).toBeInTheDocument();
-    expect(screen.getByText("Margashirsha")).toBeInTheDocument();
-    expect(screen.getByText("Mārgaḻi")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Panchangam language"), { target: { value: "en" } });
-    expect(screen.getByText("View date")).toBeInTheDocument();
-    expect(screen.getByText(/Use this Panchanga context|சங்கல்பம் தயாரிக்க/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next day" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "More", level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Panchangam.*Vakya daily reference/ })).toHaveAttribute("href", "/panchangam");
+    expect(screen.getByText("Workspace connection")).toBeInTheDocument();
+    expect(screen.queryByTestId("panchangam-overview")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    expect(await screen.findByText("Upanayanam", {}, { timeout: 30000 })).toBeInTheDocument();
   }, 30000);
 });
 

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { PanchangamDateRecord } from "../db/database";
+import { solarMonthIndex } from "../domain/panchangamVisualization";
+import { KalaCakra, MechanicalPanchangam, RecitationMode, type PanchangamViewMode } from "./PanchangamVisualizations";
 
 type PanchangamLanguage = "ta" | "en";
 
@@ -31,6 +33,16 @@ function boundaryValue(value: string | undefined, key: string): string | undefin
   try {
     const parsed = JSON.parse(value) as Record<string, unknown>;
     return typeof parsed[key] === "string" ? parsed[key].match(/T(\d{2}:\d{2})/)?.[1] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function boundaryTimestamp(value: string | undefined, key: string): string | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown>;
+    return typeof parsed[key] === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(parsed[key]) ? parsed[key] : undefined;
   } catch {
     return undefined;
   }
@@ -73,6 +85,7 @@ const SANKALPAM_KARANA: Record<string, string> = { BALAVA: "பாலவ", BAVA:
 const SANKALPAM_VARASA: Record<string, string> = { SUNDAY: "பானு", MONDAY: "இந்து", TUESDAY: "பௌம", WEDNESDAY: "ஸௌம்ய", THURSDAY: "குரு", FRIDAY: "ப்ருகு", SATURDAY: "ஸ்திர" };
 const SANKALPAM_MASA: Record<string, string> = { Caitra: "சைத்ர", Vaiśākha: "வைஶாக", Jyeṣṭha: "ஜ்யேஷ்ட", Āṣāḍha: "ஆஷாட", Śrāvaṇa: "ஶ்ராவண", Bhādrapada: "பாத்ரபத", Āśvayuja: "ஆஶ்வயுஜ", Kārttika: "கார்த்திக", Mārgaśīrṣa: "மார்கஶீர்ஷ", Pauṣa: "பௌஷ", Māgha: "மாக", Phālguna: "பால்குண" };
 const SANKALPAM_SOLAR_RASI: Record<string, string> = { Cittirai: "மேஷ", Vaikāsi: "வ்ருஷப", Āni: "மிதுன", Ādi: "கடக", Āvaṇi: "சிம்ஹ", Purattāsi: "கன்யா", Aippasi: "துலா", Kārttikai: "வ்ருச்சிக", Mārgaḻi: "தனுர்", Tai: "மகர", Māsi: "கும்ப", Paṅguni: "மீன" };
+const SANKALPAM_SOLAR_RASI_BY_INDEX = ["மேஷ", "வ்ருஷப", "மிதுன", "கடக", "சிம்ஹ", "கன்யா", "துலா", "வ்ருச்சிக", "தனுர்", "மகர", "கும்ப", "மீன"];
 const SAMVATSARA_NAMES = ["ப்ரபவ", "விபவ", "ஶுக்ல", "ப்ரமோதூத", "ப்ரஜோத்பத்தி", "ஆங்கீரஸ", "ஶ்ரீமுக", "பவ", "யுவ", "தாது", "ஈஶ்வர", "பஹுதான்ய", "ப்ரமாதி", "விக்ரம", "வ்ருஷ", "சித்ரபானு", "ஸ்வபானு", "தாரண", "பார்த்திவ", "வ்யய", "ஸர்வஜித்", "ஸர்வதாரி", "விரோதி", "விக்ருதி", "கர", "நந்தன", "விஜய", "ஜய", "மன்மத", "துர்முகி", "ஹேவிளம்பி", "விளம்பி", "விகாரி", "ஶார்வரி", "ப்லவ", "ஶுபக்ருத்", "ஶோபக்ருத்", "க்ரோதி", "விஶ்வாவஸு", "பராபவ", "ப்லவங்க", "கீலக", "ஸௌம்ய", "ஸாதாரண", "விரோதிக்ருத்", "பரிதாவி", "ப்ரமாதீச", "ஆநந்த", "ராக்ஷஸ", "நள", "பிங்கள", "காளயுக்தி", "ஸித்தார்த்தி", "ரௌத்ரி", "துர்மதி", "துந்துபி", "ருதிரோத்காரி", "ரக்தாக்ஷி", "க்ரோதன", "க்ஷய"];
 
 function localNowFor(date: string): { isDate: boolean; minutes: number } {
@@ -94,10 +107,11 @@ export function sankalpamPreview(row: PanchangamDateRecord, nextTithi?: string, 
   const yoga = SANKALPAM_YOGA[row.yoga ?? ""] ?? formatToken(row.yoga, true);
   const karana = SANKALPAM_KARANA[row.karana ?? ""] ?? formatToken(row.karana, true);
   const vara = `${SANKALPAM_VARASA[row.vara ?? ""] ?? formatWeekday(row.vara, true)}-வாஸர-யுக்தாயாம்`;
-  const masa = row.tamilMasa ? `${SANKALPAM_SOLAR_RASI[row.tamilMasa] ?? SANKALPAM_MASA[row.masa ?? ""] ?? row.tamilMasa}-மாஸே` : row.masa ? `${SANKALPAM_MASA[row.masa] ?? row.masa}-மாஸே` : "மாஸே";
+  const solarIndex = solarMonthIndex(row.tamilMasa) ?? solarMonthIndex(row.solarMasa) ?? -1;
+  const solarRasi = solarIndex >= 0 ? SANKALPAM_SOLAR_RASI_BY_INDEX[solarIndex] : undefined;
+  const masa = row.tamilMasa ? `${solarRasi ?? SANKALPAM_SOLAR_RASI[row.tamilMasa] ?? SANKALPAM_MASA[row.masa ?? ""] ?? row.tamilMasa}-மாஸே` : row.masa ? `${SANKALPAM_MASA[row.masa] ?? row.masa}-மாஸே` : "மாஸே";
   const year = Number(row.gregorianDate.slice(0, 4)) - (Number(row.gregorianDate.slice(5, 7)) < 4 ? 1 : 0);
   const samvatsara = SAMVATSARA_NAMES[(year - 1987 + SAMVATSARA_NAMES.length) % SAMVATSARA_NAMES.length] ?? "பராபவ";
-  const solarIndex = ["Cittirai", "Vaikāsi", "Āni", "Ādi", "Āvaṇi", "Purattāsi", "Aippasi", "Kārttikai", "Mārgaḻi", "Tai", "Māsi", "Paṅguni"].indexOf(row.tamilMasa ?? "");
   const ayana = solarIndex >= 3 && solarIndex <= 8 ? "தக்ஷிணாயனே" : "உத்தராயணே";
   const ritu = solarIndex >= 6 && solarIndex <= 7 ? "ஸரத்-ருதௌ" : solarIndex >= 8 && solarIndex <= 9 ? "ஹேமந்த-ருதௌ" : solarIndex >= 10 || solarIndex < 1 ? "ஶிஶிர-ருதௌ" : "வஸந்த-ருதௌ";
   const nextTithiText = nextTithi ? SANKALPAM_TITHI[nextTithi] ?? formatToken(nextTithi, true) : "";
@@ -157,6 +171,11 @@ function localClock(value: string | undefined, selectedDate: string): string | u
   return match?.[1] === selectedDate ? match[2] : undefined;
 }
 
+function localPoint(value: string | undefined): { date: string; time: string } | undefined {
+  const match = value?.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+  return match ? { date: match[1], time: match[2] } : undefined;
+}
+
 function clockMinutes(value: string | undefined): number | undefined {
   const match = value?.match(/^(\d{2}):(\d{2})$/);
   return match ? Number(match[1]) * 60 + Number(match[2]) : undefined;
@@ -174,6 +193,11 @@ function ganttPercent(value: string | undefined, valueDate: string, start: strin
   const pointMinutes = dayOffset(valueDate, startDate) * 1440 + point;
   const endMinutes = dayOffset(endDate, startDate) * 1440 + last + endExtraMinutes;
   return Math.min(100, Math.max(0, ((pointMinutes - first) / (endMinutes - first)) * 100));
+}
+
+export function timelineBoundaryPercent(value: string | undefined, start: string | undefined, startDate: string, end: string | undefined, endDate: string): number {
+  const point = localPoint(value);
+  return point ? ganttPercent(point.time, point.date, start, startDate, end, endDate, 0) : 100;
 }
 
 function GanttLane({ label, current, next, transition, transitionPercent, start, end, startPercent, endPercent, tone = "blue", tamil }: { label: string; current: string; next?: string; transition?: string; transitionPercent?: number; start?: string; end?: string; startPercent?: number; endPercent?: number; tone?: "blue" | "purple" | "green" | "amber"; tamil: boolean }) {
@@ -252,17 +276,20 @@ function ReferenceDayTimeline({ row, tamil, nextTithi, nextNakshatra, nextDaySun
   const axisHeight = 58;
   const rowHeight = 48;
   const rangePercent = (value: string | undefined, date = row.gregorianDate) => ganttPercent(value, date, row.sunriseLocal, row.gregorianDate, nextDaySunrise, nextDayDate, 0);
-  const next = (value: string | undefined, date: string) => rangePercent(value, date);
-  const tithiEnd = localClock(row.tithiEndLocal, row.gregorianDate);
-  const nakshatraEnd = localClock(row.nakshatraEndLocal, row.gregorianDate);
-  const yogaEnd = boundaryValue(row.boundaryAuditJSON, "yogaEndLocal");
-  const karanaEnd = boundaryValue(row.boundaryAuditJSON, "karanaEndLocal");
+  const tithiPoint = localPoint(row.tithiEndLocal);
+  const nakshatraPoint = localPoint(row.nakshatraEndLocal);
+  const yogaPoint = localPoint(boundaryTimestamp(row.boundaryAuditJSON, "yogaEndLocal"));
+  const karanaPoint = localPoint(boundaryTimestamp(row.boundaryAuditJSON, "karanaEndLocal"));
+  const tithiEnd = tithiPoint?.time;
+  const nakshatraEnd = nakshatraPoint?.time;
+  const yogaEnd = yogaPoint?.time;
+  const karanaEnd = karanaPoint?.time;
   const yogaNext = boundaryText(row.boundaryAuditJSON, "yogaNext");
   const karanaNext = boundaryText(row.boundaryAuditJSON, "karanaNext");
-  const tithiPct = tithiEnd ? next(tithiEnd, row.gregorianDate) : 100;
-  const nakshatraPct = nakshatraEnd ? next(nakshatraEnd, row.gregorianDate) : 100;
-  const yogaPct = yogaEnd ? next(yogaEnd, row.gregorianDate) : 100;
-  const karanaPct = karanaEnd ? next(karanaEnd, row.gregorianDate) : 100;
+  const tithiPct = timelineBoundaryPercent(row.tithiEndLocal, row.sunriseLocal, row.gregorianDate, nextDaySunrise, nextDayDate);
+  const nakshatraPct = timelineBoundaryPercent(row.nakshatraEndLocal, row.sunriseLocal, row.gregorianDate, nextDaySunrise, nextDayDate);
+  const yogaPct = timelineBoundaryPercent(boundaryTimestamp(row.boundaryAuditJSON, "yogaEndLocal"), row.sunriseLocal, row.gregorianDate, nextDaySunrise, nextDayDate);
+  const karanaPct = timelineBoundaryPercent(boundaryTimestamp(row.boundaryAuditJSON, "karanaEndLocal"), row.sunriseLocal, row.gregorianDate, nextDaySunrise, nextDayDate);
   const decodedWindows = [
     { id: "rahu", label: tamil ? "ராகு காலம்" : "Rahu Kalam", short: tamil ? "ராகு" : "Rahu", value: row.rahuKalamJSON, className: "rahu" },
     { id: "yama", label: tamil ? "யமகண்டம்" : "Yamagandam", short: tamil ? "யமம்" : "Yama", value: row.yamagandamJSON, className: "yamaganda" },
@@ -307,6 +334,7 @@ export function PanchangamOverview({ dates }: { dates: PanchangamDateRecord[] })
   const selectedIndex = Math.max(0, ordered.findIndex((date) => date.gregorianDate === activeDate));
   const row = ordered[selectedIndex];
   const [language, setLanguage] = useState<PanchangamLanguage>("ta");
+  const [viewMode, setViewMode] = useState<PanchangamViewMode>("mechanical");
   const [sankalpamCopied, setSankalpamCopied] = useState(false);
   const tamil = language === "ta";
   const previousTithi = adjacentValue(row?.tithi, TITHI_SEQUENCE, -1);
@@ -315,6 +343,10 @@ export function PanchangamOverview({ dates }: { dates: PanchangamDateRecord[] })
   const nextNakshatra = adjacentValue(row?.nakshatra, NAKSHATRA_SEQUENCE, 1);
   const nextYoga = boundaryText(row?.boundaryAuditJSON, "yogaNext") ?? ordered[selectedIndex + 1]?.yoga;
   const nextKarana = boundaryText(row?.boundaryAuditJSON, "karanaNext") ?? ordered[selectedIndex + 1]?.karana;
+  const sankalpamParts = row ? sankalpamPreview(row, nextTithi, nextNakshatra, nextYoga, nextKarana) : [];
+  const yearName = sankalpamParts.find((part) => part.field === "Samvatsara")?.text.split(" நாம")[0] ?? "—";
+  const ayanaName = sankalpamParts.find((part) => part.field === "Ayana")?.text ?? "—";
+  const rituName = sankalpamParts.find((part) => part.field === "Ṛtu")?.text ?? "—";
   const timeline = ordered.slice(Math.max(0, selectedIndex - 2), Math.min(ordered.length, selectedIndex + 3));
   const moveDate = (offset: number) => {
     const next = Math.min(Math.max(selectedIndex + offset, 0), ordered.length - 1);
@@ -325,6 +357,11 @@ export function PanchangamOverview({ dates }: { dates: PanchangamDateRecord[] })
     <p className="muted">{tamil ? "தஞ்சாவூர், தமிழ்நாடு · Asia/Kolkata. தேதிகளும் மாற்ற நேரங்களும் இறக்குமதி செய்யப்பட்ட வாக்கிய மூலத்திலிருந்து பெறப்படுகின்றன." : "Vakya Panchangam for Thanjavur, Tamil Nadu · Asia/Kolkata. Dates and transitions come from the imported source."}</p>
     {!row ? <p className="muted">No Vakya Panchangam rows are available in the authorized cache yet.</p> : <>
       <div className="panchangam-controls"><label>{tamil ? "தேதி" : "View date"}<input aria-label="Panchangam date" type="date" min={ordered[0].gregorianDate} max={ordered.at(-1)?.gregorianDate} value={row.gregorianDate} onChange={(event) => setSelectedDate(event.target.value)} /></label><div className="row-actions"><button type="button" className="secondary icon-button" aria-label={tamil ? "முந்தைய நாள்" : "Previous day"} title={tamil ? "முந்தைய நாள்" : "Previous day"} onClick={() => moveDate(-1)} disabled={selectedIndex === 0}><span aria-hidden="true">←</span></button><button type="button" className="secondary icon-button" aria-label={tamil ? "அடுத்த நாள்" : "Next day"} title={tamil ? "அடுத்த நாள்" : "Next day"} onClick={() => moveDate(1)} disabled={selectedIndex === ordered.length - 1}><span aria-hidden="true">→</span></button></div></div>
+      <div className="panchangam-view-tabs" role="tablist" aria-label={tamil ? "பஞ்சாங்க காட்சி" : "Pañcāṅgam view"}><button type="button" role="tab" aria-selected={viewMode === "mechanical"} className={viewMode === "mechanical" ? "active" : ""} onClick={() => setViewMode("mechanical")}>{tamil ? "இயந்திரம்" : "Mechanical"}</button><button type="button" role="tab" aria-selected={viewMode === "cakra"} className={viewMode === "cakra" ? "active" : ""} onClick={() => setViewMode("cakra")}>{tamil ? "கால சக்கரம்" : "Kāla Cakra"}</button><button type="button" role="tab" aria-selected={viewMode === "read"} className={viewMode === "read" ? "active" : ""} onClick={() => setViewMode("read")}>{tamil ? "வாசிப்பு" : "Read"}</button></div>
+      {viewMode === "mechanical" && <MechanicalPanchangam row={row} nextTithi={nextTithi} nextNakshatra={nextNakshatra} formatToken={(value) => formatToken(value, tamil)} tamil={tamil} yearName={yearName} ayana={ayanaName} rituName={rituName} onRead={() => setViewMode("read")} />}
+      {viewMode === "cakra" && <KalaCakra row={row} nextTithi={nextTithi} formatToken={(value) => formatToken(value, tamil)} tamil={tamil} yearName={yearName} ayana={ayanaName} rituName={rituName} />}
+      {viewMode === "read" && <RecitationMode parts={sankalpamParts} tamil={tamil} onBack={() => setViewMode("mechanical")} />}
+      {viewMode !== "read" && <div className="panchangam-reading-content">
       <div className="panchangam-grid">
         <div><small>{tamil ? "கிரிகோரியன் தேதி" : "Gregorian date"}</small><strong>{formatDate(row.gregorianDate)}</strong></div>
         <div><small>{tamil ? "வாரம்" : "Vara"}</small><strong>{formatWeekday(row.vara, tamil)}</strong></div>
@@ -344,6 +381,7 @@ export function PanchangamOverview({ dates }: { dates: PanchangamDateRecord[] })
       <div className="panchangam-windows"><WindowLine label="Rahu Kalam" value={row.rahuKalamJSON} /><WindowLine label="Yamagandam" value={row.yamagandamJSON} /><WindowLine label="Gulika Kalam" value={row.gulikaKalamJSON} /></div>
       <p className="muted">Source: {row.sourceLabel ?? "Vakya Panchangam"} · {row.sourceVersion}{row.sourceRevision ? ` · revision ${row.sourceRevision}` : ""}{row.verified ? " · verified" : " · awaiting review"}</p>
       <div className="panchangam-timeline" aria-label="Panchangam timeline"><div className="timeline-heading"><small>{tamil ? "அருகிலுள்ள தேதிகள் / Nearby dates" : "Nearby dates"}</small><span>{selectedIndex + 1} of {ordered.length}</span></div>{timeline.map((date) => <button type="button" key={date.id} className={date.gregorianDate === row.gregorianDate ? "timeline-day active" : "timeline-day"} onClick={() => setSelectedDate(date.gregorianDate)}><strong>{formatDate(date.gregorianDate)}</strong><span>{formatToken(date.tithi, tamil) || "Tithi pending"}</span><span>{formatToken(date.nakshatra, tamil) || "Nakshatra pending"}</span></button>)}</div>
+      </div>}
     </>}
   </section>;
 }

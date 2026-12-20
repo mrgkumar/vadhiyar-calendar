@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sankalpamPreview } from "./PanchangamOverview";
+import { sankalpamPreview, timelineBoundaryPercent } from "./PanchangamOverview";
 import type { PanchangamDateRecord } from "../db/database";
 
 describe("Sankalpam terminology", () => {
@@ -34,5 +34,38 @@ describe("Sankalpam terminology", () => {
     expect(text).toContain("அடுத்த யோகம்: ஸித்தம்");
     expect(text).toContain("விஷ்டி(16:07) கரண யுக்தாயாம்");
     expect(text).toContain("அடுத்த கரணம்: பவ");
+  });
+
+  it("normalizes Tamil solar-month labels for Sankalpam season and Rāśi", () => {
+    const row = {
+      gregorianDate: "2026-12-20",
+      tamilMasa: "மார்கழி",
+      masa: "Mārgaśīrṣa",
+      paksha: "SHUKLA",
+      vara: "SUNDAY",
+      tithi: "SHUKLA_EKADASHI",
+      nakshatra: "ASVINI",
+      yoga: "SIVA",
+      karana: "VISTI",
+      boundaryAuditJSON: "{}",
+    } as PanchangamDateRecord;
+
+    const text = sankalpamPreview(row).map((part) => part.text).join("");
+
+    expect(text).toContain("ஹேமந்த-ருதௌ");
+    expect(text).toContain("தனுர்-மாஸே");
+  });
+
+  it("plots a next-day transition in the overnight portion of the sunrise day", () => {
+    const percent = timelineBoundaryPercent(
+      "2026-12-21T02:38:00+05:30",
+      "06:30",
+      "2026-12-20",
+      "06:30",
+      "2026-12-21",
+    );
+
+    expect(percent).toBeGreaterThan(80);
+    expect(percent).toBeLessThan(90);
   });
 });
