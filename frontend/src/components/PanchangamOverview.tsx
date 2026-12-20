@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { PanchangamDateRecord } from "../db/database";
 
 type PanchangamLanguage = "ta" | "en";
@@ -78,6 +78,12 @@ function localNowFor(date: string): { isDate: boolean; minutes: number } {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
   const values = Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
   return { isDate: `${values.year}-${values.month}-${values.day}` === date, minutes: Number(values.hour) * 60 + Number(values.minute) };
+}
+
+function todayInThanjavur(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
 }
 
 function sankalpamPreview(row: PanchangamDateRecord, nextTithi?: string, nextNakshatra?: string, nextYoga?: string, nextKarana?: string): Array<{ text: string; field?: string; active?: boolean }> {
@@ -233,6 +239,11 @@ function DayTimeline({ row, tamil, nextTithi, nextNakshatra, previousDaySunset, 
 void DayTimeline;
 
 function ReferenceDayTimeline({ row, tamil, nextTithi, nextNakshatra, nextDaySunrise, nextDayDate }: { row: PanchangamDateRecord; tamil: boolean; nextTithi?: string; nextNakshatra?: string; nextDaySunrise?: string; nextDayDate: string }) {
+  const [, setClockTick] = useState(0);
+  useEffect(() => {
+    const timer = globalThis.setInterval(() => setClockTick((value) => value + 1), 60_000);
+    return () => globalThis.clearInterval(timer);
+  }, []);
   const width = 1080;
   const left = 150;
   const right = 18;
@@ -290,7 +301,7 @@ function ReferenceDayTimeline({ row, tamil, nextTithi, nextNakshatra, nextDaySun
 
 export function PanchangamOverview({ dates }: { dates: PanchangamDateRecord[] }) {
   const ordered = useMemo(() => [...dates].sort((left, right) => left.gregorianDate.localeCompare(right.gregorianDate)), [dates]);
-  const [selectedDate, setSelectedDate] = useState(ordered[0]?.gregorianDate ?? "");
+  const [selectedDate, setSelectedDate] = useState(todayInThanjavur);
   const activeDate = ordered.some((date) => date.gregorianDate === selectedDate) ? selectedDate : ordered[0]?.gregorianDate ?? "";
   const selectedIndex = Math.max(0, ordered.findIndex((date) => date.gregorianDate === activeDate));
   const row = ordered[selectedIndex];
