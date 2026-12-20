@@ -9,8 +9,8 @@ IDs, private keys, and client/family data. Use role labels only.
 
 | Field | Value |
 | --- | --- |
-| Git commit | `80c908b` (validated local implementation candidate) |
-| Deployed origin | NOT PROVIDED |
+| Git commit | `3112b9c` (deployed Pages commit) |
+| Deployed origin | `https://mrgkumar.github.io/vadhiyar-calendar/` |
 | Browser/device | NOT RUN |
 | Admin role | NOT RUN |
 | Assistant role | NOT RUN |

@@ -215,14 +215,20 @@ Evidence templates are ready at:
 
 - [x] Add a discoverable `.github/workflows/pages.yml` GitHub Actions deployment
   workflow; configuring the repository Pages source remains an owner action.
-- [ ] Set only public frontend configuration:
+- [x] Set only public frontend configuration:
   `VITE_GOOGLE_CLIENT_ID` and restricted Picker API key.
-- [ ] Confirm no passphrase, token, private key, master data, or secret enters
+- [x] Confirm no passphrase, token, private key, master data, or secret enters
   the built assets.
 - [ ] Add the exact Pages origin to OAuth JavaScript origins.
 - [ ] Restrict the Picker API key to the exact Pages origin and required API.
-- [ ] Publish the frontend and record the deployed commit.
+- [x] Publish the frontend and record the deployed commit.
 - [ ] Run the two-account smoke against the deployed origin.
+
+Deployment evidence: Pages is live at
+`https://mrgkumar.github.io/vadhiyar-calendar/`; workflow run `50590968583`
+passed lint, typecheck, unit tests, build, asset audit, artifact upload, and
+deployment for commit `3112b9c`. The root HTML and JavaScript asset returned
+HTTP 200 in a post-deployment smoke check.
 
 #### P0.5 Recovery and operations
 
